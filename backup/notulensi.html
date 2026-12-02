@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notulensi Morning Meeting - Internal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #2575fc 0%, #ff6b8b 100%);
+        }
+        body {
+            background-color: #f4f7fc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .header-title {
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 0.5rem 1rem rgba(37, 117, 252, 0.08);
+        }
+        .btn-custom-gradient {
+            background: var(--primary-gradient);
+            border: none;
+            color: white;
+            font-weight: 600;
+            transition: opacity 0.2s;
+        }
+        .btn-custom-gradient:hover {
+            opacity: 0.9;
+            color: white;
+        }
+        .table-custom th {
+            background-color: #eef2f7;
+            color: #333;
+        }
+        .autosave-indicator {
+            font-size: 12px;
+            font-weight: 600;
+            color: #198754;
+            transition: opacity 0.3s;
+        }
+        #qrCanvasBox img, #qrCanvasBox canvas {
+            margin: 0 auto;
+        }
+
+        /* Kanvas A4: Atas 5mm, Kanan 2.5cm, Bawah 2.5cm, Kiri 4cm */
+        .a4-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            padding: 5mm 2.5cm 2.5cm 4cm;
+            background: #ffffff;
+            color: #000000;
+            font-family: "Times New Roman", Times, serif;
+            font-size: 12pt;
+            line-height: 1.4;
+            box-sizing: border-box;
+            box-shadow: 0 0.35rem 1.2rem rgba(0, 0, 0, 0.12);
+        }
+        .kop-wrap {
+            width: 100%;
+            margin-bottom: 4px;
+            text-align: center;
+        }
+        .kop-img {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+        .doc-title {
+            font-family: "Times New Roman", Times, serif;
+            font-size: 14pt;
+            font-weight: bold;
+            text-align: center;
+            margin: 4px 0 10px 0;
+            text-decoration: underline;
+        }
+        .doc-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: none;
+            table-layout: fixed;
+            font-family: "Times New Roman", Times, serif;
+            font-size: 12pt;
+        }
+        .doc-table td {
+            border: 1px solid transparent;
+            padding: 5px 8px;
+            vertical-align: top;
+            font-family: "Times New Roman", Times, serif;
+            font-size: 12pt;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+        .col-label {
+            width: 28%;
+            font-weight: bold;
+        }
+        .col-val {
+            width: 72%;
+        }
+        .bahasan-item {
+            margin-bottom: 8px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid transparent;
+        }
+        .bahasan-item:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+        .bahasan-row {
+            margin-bottom: 3px;
+        }
+        .bahasan-row:last-child {
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container my-5">
+        <div class="row mb-5">
+            <div class="col-md-12 text-center">
+                <h1 class="header-title display-6">Sistem Notulensi Morning Meeting</h1>
+                <p class="text-muted fw-medium">RS Cikarang Medika - Google Apps Script</p>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Form Input (Kiri) -->
+            <div class="col-lg-6">
+                <div class="card p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="card-title fw-bold text-primary mb-0" id="form-title">Buat Notulen Baru</h5>
+                        <span id="saveStatus" class="autosave-indicator opacity-0">● Cache Aman</span>
+                    </div>
+
+                    <form id="notulenForm">
+                        <input type="hidden" id="notulenId">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Tanggal Meeting <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="tanggal" required onchange="handleTanggalChanged()">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Pemimpin Rapat <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="pemimpin" placeholder="Nama lengkap pemimpin" required oninput="handleHeaderChangeForQr()">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Notulis <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="Notulis" placeholder="Nama lengkap notulis" required oninput="saveBrowserCache()">
+                        </div>
+
+                        <!-- Tabel Input Peserta Rapat -->
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
+                                <label class="form-label fw-semibold mb-0">Daftar Peserta Hadir <span class="text-danger">*</span></label>
+                                <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3" id="btnSyncAbsen" onclick="syncAbsenFromGoogleForm(true)">🔄 Sinkron Absen QR</button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered align-middle mb-2">
+                                    <thead>
+                                        <tr class="table-light">
+                                            <th class="ps-2">Nama Peserta (Nama &amp; Unit)</th>
+                                            <th style="width: 50px;" class="text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="pesertaTbody"></tbody>
+                                </table>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="tambahBarisPeserta(''); saveBrowserCache();">+ Tambah Peserta</button>
+                        </div>
+
+                        <!-- Form Input / Edit 1 Pembahasan Aktif -->
+                        <div class="card border p-3 mb-3 bg-light" id="bahasanFormCard">
+                            <h6 class="fw-bold text-secondary mb-3" id="bahasanFormTitle">Input Poin Pembahasan</h6>
+                            <input type="hidden" id="editBahasanIndex" value="-1">
+                            <div class="mb-2">
+                                <label class="form-label small fw-semibold">Topik Pembahasan: <span class="text-danger">*</span></label>
+                                <textarea class="form-control form-control-sm" id="input-pembahasan" rows="2" placeholder="Tuliskan topik pembahasan..."></textarea>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small fw-semibold text-muted">Tindak Lanjut / Action Plan: <span class="text-danger">*</span></label>
+                                <textarea class="form-control form-control-sm" id="input-tindakLanjut" rows="2" placeholder="Tuliskan rencana tindak lanjut..."></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold text-success">Konfirmasi / Verifikasi Unit Terkait: <span class="text-danger">*</span></label>
+                                <textarea class="form-control form-control-sm" id="input-verifikasi" rows="2" placeholder="Tuliskan status konfirmasi/verifikasi..."></textarea>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-success rounded-pill w-100 fw-semibold" id="btnPushBahasan" onclick="pushPembahasan()">+ Tambah ke Daftar Pembahasan</button>
+                            <button type="button" class="btn btn-sm btn-secondary rounded-pill w-100 fw-semibold mt-2 d-none" id="btnCancelEditBahasan" onclick="resetBahasanInput()">Batal Edit Poin</button>
+                        </div>
+
+                        <button type="submit" class="btn btn-custom-gradient w-100 py-2 rounded-pill shadow-sm" id="btn-save">Selesai / Simpan ke Arsip</button>
+                        <button type="button" class="btn btn-outline-secondary w-100 py-2 rounded-pill mt-2 d-none" id="btn-cancel" onclick="resetFormCompletely()">Batal Edit</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Panel Kanan -->
+            <div class="col-lg-6">
+                <!-- Kotak List Pembahasan yang Sedang Dibuat -->
+                <div class="card p-4 mb-4 border border-primary">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="card-title fw-bold text-primary mb-0">Daftar Pembahasan Rapat Ini</h5>
+                        <span class="badge bg-primary rounded-pill" id="counter-bahasan">0 Poin</span>
+                    </div>
+                    <div id="bahasanListContainer" style="max-height: 280px; overflow-y: auto;" class="pe-1">
+                        <p class="text-muted text-center py-3 small fst-italic">Belum ada pembahasan ditambahkan. Ketik di sebelah kiri lalu klik tombol Tambah.</p>
+                    </div>
+                </div>
+
+                <!-- Arsip Riwayat Notulen -->
+                <div class="card p-4 mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+                        <h5 class="card-title mb-0 fw-bold text-primary">Arsip Riwayat Notulen</h5>
+                        <div class="d-flex align-items-center gap-1">
+                            <input type="date" class="form-control form-control-sm" id="filterTanggalArsip" title="Filter tanggal rapat" onchange="renderArsipTable()">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearFilterTanggalArsip()" title="Tampilkan semua">Reset</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                        <table class="table table-hover align-middle table-custom">
+                            <thead>
+                                <tr>
+                                    <th class="ps-3">Tanggal Rapat</th>
+                                    <th class="text-center" style="width: 140px;">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="notulenTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Kotak QR Absen (Kanan Bawah) -->
+                <div class="card p-4 border border-danger" id="qrAbsenBox">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold text-danger mb-0">QR Code Absensi Peserta</h6>
+                        <span class="badge bg-danger rounded-pill" id="qrCountBadge">0 Hadir</span>
+                    </div>
+                    <div id="qrPlaceholder" class="text-muted small fst-italic py-2">
+                        Isi <strong>Tanggal Meeting</strong> dan <strong>Pemimpin Rapat</strong> untuk memunculkan QR Code absen secara otomatis.
+                    </div>
+                    <div id="qrActiveArea" class="d-none text-center">
+                        <div id="qrCanvasBox" class="d-inline-block p-2 bg-white border rounded mb-2"></div>
+                        <div class="small fw-semibold text-dark mb-1">silahkan scan qr code ini dan isi kode sesi dibawah nya</div>
+                        <div class="fw-bold text-primary fs-6" id="qrSessionCodeText"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Preview A4, Print & Save PDF -->
+    <div class="modal fade" id="printModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold">Pratinjau Dokumen Notulensi (A4)</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 bg-secondary bg-opacity-10" style="overflow-x: auto;">
+                    <div class="a4-sheet" id="printableArea">
+                        <div class="kop-wrap" id="kopSuratPreviewBox" style="display: none;">
+                            <img id="kopSuratImg" src="" alt="Kop Surat" class="kop-img">
+                        </div>
+                        <div class="doc-title">NOTULENSI MORNING MEETING - RS CIKARANG MEDIKA</div>
+                        <table class="doc-table">
+                            <tr>
+                                <td class="col-label">Hari / Tanggal</td>
+                                <td class="col-val" id="p-tanggal"></td>
+                            </tr>
+                            <tr>
+                                <td class="col-label">Pemimpin Rapat</td>
+                                <td class="col-val" id="p-pemimpin"></td>
+                            </tr>
+                            <tr>
+                                <td class="col-label">Notulis</td>
+                                <td class="col-val" id="p-Notulis"></td>
+                            </tr>
+                            <tr>
+                                <td class="col-label">Peserta Hadir</td>
+                                <td class="col-val" id="p-peserta-list"></td>
+                            </tr>
+                            <tr>
+                                <td class="col-label">Pembahasan, Tindak Lanjut &amp; Verifikasi</td>
+                                <td class="col-val" id="p-bahasan-list"></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light flex-wrap gap-2">
+                    <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Tutup</button>
+                    <button type="button" class="btn btn-outline-primary rounded-pill px-3" onclick="printDirectPDF()">🖨️ Print</button>
+                    <button type="button" class="btn btn-success rounded-pill px-3" id="btnSavePdfLaptop" onclick="savePdfToLaptop()">📥 Save ke Laptop</button>
+                    <button type="button" class="btn btn-custom-gradient rounded-pill px-4" id="btnSavePdfDrive" onclick="savePdfToGoogleDrive()">☁️ Save ke Google Drive</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const QR_STATIC_FORM_URL = 'https://forms.gle/JnJ1eUxH9Z7Ls17G6';
+
+        let allData = [];
+        let bahasanListArray = [];
+        let currentPreviewItem = null;
+        let qrPollTimer = null;
+        let activeSessionCode = '';
+        let qrRendered = false;
+        let cachedKopDataUrl = '';
+        let isProgrammaticFormUpdate = false;
+
+        function escapeText(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;')
+                .replace(/\r?\n/g, '<br>');
+        }
+
+        function normalizeArrayField(val) {
+            if (Array.isArray(val)) return val;
+            if (typeof val === 'string' && val.trim() !== '') {
+                try {
+                    const parsed = JSON.parse(val);
+                    if (Array.isArray(parsed)) return parsed;
+                } catch (_) {}
+            }
+            return [];
+        }
+
+        function createSessionCode() {
+            return 'MM-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+        }
+
+        function resetFieldsForNewDate(newDateValue) {
+            if (qrPollTimer) clearInterval(qrPollTimer);
+            activeSessionCode = '';
+            qrRendered = false;
+
+            document.getElementById('qrActiveArea').classList.add('d-none');
+            document.getElementById('qrPlaceholder').classList.remove('d-none');
+            document.getElementById('qrCountBadge').textContent = '0 Hadir';
+            document.getElementById('qrSessionCodeText').textContent = '';
+
+            localStorage.removeItem('rscm_notulen_cache');
+
+            isProgrammaticFormUpdate = true;
+            document.getElementById('notulenId').value = '';
+            document.getElementById('tanggal').value = newDateValue || '';
+            document.getElementById('pemimpin').value = '';
+            document.getElementById('Notulis').value = '';
+            document.getElementById('pesertaTbody').innerHTML = '';
+            bahasanListArray = [];
+            tambahBarisPeserta('');
+            renderBahasanListUI();
+            resetBahasanInput();
+            document.getElementById('form-title').innerText = 'Buat Notulen Baru';
+            document.getElementById('btn-save').innerText = 'Selesai / Simpan ke Arsip';
+            document.getElementById('btn-cancel').classList.add('d-none');
+            isProgrammaticFormUpdate = false;
+
+            if (newDateValue) {
+                saveBrowserCache();
+            }
+        }
+
+        function handleTanggalChanged() {
+            if (isProgrammaticFormUpdate) return;
+            const newDate = document.getElementById('tanggal').value.trim();
+            resetFieldsForNewDate(newDate);
+        }
+
+        function loadKopSuratPreview() {
+            if (cachedKopDataUrl) {
+                const imgEl = document.getElementById('kopSuratImg');
+                const boxEl = document.getElementById('kopSuratPreviewBox');
+                if (imgEl && boxEl) {
+                    imgEl.src = cachedKopDataUrl;
+                    boxEl.style.display = 'block';
+                }
+                return;
+            }
+            google.script.run
+                .withSuccessHandler((info) => {
+                    if (info && info.dataUrl) {
+                        cachedKopDataUrl = info.dataUrl;
+                        const imgEl = document.getElementById('kopSuratImg');
+                        const boxEl = document.getElementById('kopSuratPreviewBox');
+                        if (imgEl && boxEl) {
+                            imgEl.src = cachedKopDataUrl;
+                            boxEl.style.display = 'block';
+                        }
+                    }
+                })
+                .getKopSuratInfo();
+        }
+
+        function handleHeaderChangeForQr() {
+            if (isProgrammaticFormUpdate) return;
+            saveBrowserCache();
+
+            const tanggal = document.getElementById('tanggal').value.trim();
+            const pemimpin = document.getElementById('pemimpin').value.trim();
+            if (!tanggal || !pemimpin) return;
+
+            if (!activeSessionCode) {
+                activeSessionCode = createSessionCode();
+            }
+
+            saveBrowserCache();
+            renderQrCodeBox(activeSessionCode);
+            startAutoSyncAbsen();
+        }
+
+        function renderQrCodeBox(sessionCode) {
+            document.getElementById('qrPlaceholder').classList.add('d-none');
+            document.getElementById('qrActiveArea').classList.remove('d-none');
+            document.getElementById('qrSessionCodeText').textContent = `Kode Sesi: ${sessionCode}`;
+
+            if (!qrRendered) {
+                const box = document.getElementById('qrCanvasBox');
+                box.innerHTML = '';
+                new QRCode(box, {
+                    text: QR_STATIC_FORM_URL,
+                    width: 155,
+                    height: 155,
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+                qrRendered = true;
+            }
+        }
+
+        function startAutoSyncAbsen() {
+            if (qrPollTimer) clearInterval(qrPollTimer);
+            if (!activeSessionCode) return;
+            qrPollTimer = setInterval(() => {
+                if (activeSessionCode) {
+                    syncAbsenFromGoogleForm(false);
+                }
+            }, 6000);
+        }
+
+        function syncAbsenFromGoogleForm(showAlertWhenEmpty = false) {
+            const code = activeSessionCode || (document.getElementById('notulenId').value ? `MM-${document.getElementById('notulenId').value}` : '');
+            if (!code) {
+                if (showAlertWhenEmpty) {
+                    alert('Isi Tanggal Meeting dan Pemimpin Rapat dulu untuk membuat Kode Sesi QR.');
+                }
+                return;
+            }
+
+            const btn = document.getElementById('btnSyncAbsen');
+            if (btn) btn.disabled = true;
+
+            google.script.run
+                .withSuccessHandler((res) => {
+                    if (btn) btn.disabled = false;
+                    if (!res || !res.success) return;
+
+                    const incomingList = Array.isArray(res.peserta) ? res.peserta : [];
+                    document.getElementById('qrCountBadge').textContent = `${incomingList.length} Hadir`;
+
+                    if (incomingList.length === 0) {
+                        if (showAlertWhenEmpty) {
+                            alert(`Belum ada peserta yang mengisi absen untuk Kode Sesi: ${code}`);
+                        }
+                        return;
+                    }
+
+                    const existingInputs = Array.from(document.querySelectorAll('.peserta-nama'));
+                    const existingNames = existingInputs
+                        .map(inp => inp.value.trim())
+                        .filter(v => v !== '');
+
+                    if (existingNames.length === 0 && existingInputs.length === 1) {
+                        existingInputs[0].closest('tr').remove();
+                    }
+
+                    let addedCount = 0;
+                    incomingList.forEach(label => {
+                        if (!existingNames.includes(label)) {
+                            tambahBarisPeserta(label);
+                            existingNames.push(label);
+                            addedCount++;
+                        }
+                    });
+
+                    saveBrowserCache();
+                    if (showAlertWhenEmpty) {
+                        alert(addedCount > 0
+                            ? `${addedCount} peserta baru berhasil ditarik dari Google Form.`
+                            : 'Semua peserta dari Google Form sudah ada di daftar.');
+                    }
+                })
+                .withFailureHandler((err) => {
+                    if (btn) btn.disabled = false;
+                    if (showAlertWhenEmpty) {
+                        alert('Gagal sinkron absen: ' + err.message);
+                    }
+                })
+                .getAbsenBySessionCode(code);
+        }
+
+        function sortNotulenByTanggalDesc(list) {
+            return [...list].sort((a, b) => {
+                const tglA = (a.tanggal || '').trim();
+                const tglB = (b.tanggal || '').trim();
+                if (!tglA && !tglB) return Number(b.id) - Number(a.id);
+                if (!tglA) return 1;
+                if (!tglB) return -1;
+                if (tglA !== tglB) {
+                    return tglB.localeCompare(tglA);
+                }
+                return Number(b.id) - Number(a.id);
+            });
+        }
+
+        function renderArsipTable() {
+            const tbody = document.getElementById('notulenTableBody');
+            const filterTgl = (document.getElementById('filterTanggalArsip')?.value || '').trim();
+            tbody.innerHTML = '';
+
+            const sorted = sortNotulenByTanggalDesc(allData);
+            const filtered = filterTgl
+                ? sorted.filter(item => (item.tanggal || '').trim() === filterTgl)
+                : sorted;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="2" class="text-center text-muted py-4">${filterTgl ? 'Tidak ada arsip pada tanggal tersebut.' : 'Belum ada arsip notulen.'}</td></tr>`;
+                return;
+            }
+
+            filtered.forEach(item => {
+                const displayTanggal = item.tanggal && item.tanggal.trim() !== '' ? item.tanggal : 'Draft Tanpa Tanggal';
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="ps-3 fw-medium">${displayTanggal} <br><small class="text-muted fw-normal">Pemimpin: ${item.pemimpin || '-'}</small></td>
+                        <td class="text-center">
+                            <button class="btn btn-sm btn-info text-white rounded-pill px-2 py-1" onclick="previewData(${item.id})" title="Lihat/PDF">PDF</button>
+                            <button class="btn btn-sm btn-warning rounded-pill px-2 py-1 text-white" onclick="editData(${item.id})" title="Edit Data">Edit</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function clearFilterTanggalArsip() {
+            const el = document.getElementById('filterTanggalArsip');
+            if (el) el.value = '';
+            renderArsipTable();
+        }
+
+        function loadData() {
+            google.script.run
+                .withSuccessHandler((data) => {
+                    allData = Array.isArray(data) ? data : [];
+                    renderArsipTable();
+                })
+                .withFailureHandler((err) => {
+                    alert('Gagal memuat data notulen: ' + err.message);
+                })
+                .getAllNotulen();
+        }
+
+        function tambahBarisPeserta(nama = '') {
+            const tbody = document.getElementById('pesertaTbody');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="ps-2"><input type="text" class="form-control form-control-sm border-0 peserta-nama" value="${nama}" placeholder="Nama lengkap peserta (atau sinkron dari QR)" required oninput="saveBrowserCache()"></td>
+                <td class="text-center"><button type="button" class="btn btn-sm text-danger fw-bold" onclick="this.closest('tr').remove(); saveBrowserCache();" title="Hapus baris">✕</button></td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        function saveBrowserCache() {
+            const tanggal = document.getElementById('tanggal').value;
+            const pemimpin = document.getElementById('pemimpin').value;
+            const notulis = document.getElementById('Notulis').value;
+            const notulenId = document.getElementById('notulenId').value;
+
+            const pesertaInputs = document.querySelectorAll('.peserta-nama');
+            let pesertaList = [];
+            pesertaInputs.forEach(input => {
+                if (input.value.trim() !== '') pesertaList.push(input.value.trim());
+            });
+
+            localStorage.setItem('rscm_notulen_cache', JSON.stringify({
+                notulenId,
+                sessionCode: activeSessionCode,
+                tanggal,
+                pemimpin,
+                notulis,
+                peserta: pesertaList,
+                bahasan: bahasanListArray
+            }));
+            showCacheNotification();
+        }
+
+        function loadBrowserCache() {
+            const saved = localStorage.getItem('rscm_notulen_cache');
+            if (!saved) {
+                tambahBarisPeserta();
+                return;
+            }
+            try {
+                const cache = JSON.parse(saved);
+                isProgrammaticFormUpdate = true;
+                document.getElementById('notulenId').value = cache.notulenId || '';
+                document.getElementById('tanggal').value = cache.tanggal || '';
+                document.getElementById('pemimpin').value = cache.pemimpin || '';
+                document.getElementById('Notulis').value = cache.notulis || '';
+                activeSessionCode = cache.sessionCode || '';
+
+                document.getElementById('pesertaTbody').innerHTML = '';
+                if (cache.peserta && cache.peserta.length > 0) {
+                    cache.peserta.forEach(p => tambahBarisPeserta(p));
+                } else {
+                    tambahBarisPeserta();
+                }
+
+                bahasanListArray = normalizeArrayField(cache.bahasan);
+                renderBahasanListUI();
+                isProgrammaticFormUpdate = false;
+
+                if (cache.tanggal && cache.pemimpin && activeSessionCode) {
+                    renderQrCodeBox(activeSessionCode);
+                    startAutoSyncAbsen();
+                }
+            } catch (e) {
+                isProgrammaticFormUpdate = false;
+                tambahBarisPeserta();
+            }
+        }
+
+        function showCacheNotification() {
+            const status = document.getElementById('saveStatus');
+            status.classList.remove('opacity-0');
+            setTimeout(() => status.classList.add('opacity-0'), 1000);
+        }
+
+        function pushPembahasan() {
+            const pembahasan = document.getElementById('input-pembahasan').value.trim();
+            const tindakLanjut = document.getElementById('input-tindakLanjut').value.trim();
+            const verifikasi = document.getElementById('input-verifikasi').value.trim();
+            const editIndex = parseInt(document.getElementById('editBahasanIndex').value);
+
+            if (!pembahasan || !tindakLanjut || !verifikasi) {
+                alert('Semua field pada poin pembahasan wajib diisi!');
+                return;
+            }
+
+            if (editIndex === -1) {
+                bahasanListArray.push({ pembahasan, tindakLanjut, verifikasi });
+            } else {
+                bahasanListArray[editIndex] = { pembahasan, tindakLanjut, verifikasi };
+                resetBahasanInput();
+            }
+
+            document.getElementById('input-pembahasan').value = '';
+            document.getElementById('input-tindakLanjut').value = '';
+            document.getElementById('input-verifikasi').value = '';
+
+            renderBahasanListUI();
+            saveBrowserCache();
+        }
+
+        function editBahasanItem(index) {
+            const item = bahasanListArray[index];
+            document.getElementById('input-pembahasan').value = item.pembahasan;
+            document.getElementById('input-tindakLanjut').value = item.tindakLanjut;
+            document.getElementById('input-verifikasi').value = item.verifikasi;
+            document.getElementById('editBahasanIndex').value = index;
+
+            document.getElementById('bahasanFormTitle').innerText = `Edit Poin Pembahasan #${index + 1}`;
+            document.getElementById('btnPushBahasan').innerText = 'Simpan Perubahan Poin';
+            document.getElementById('btnPushBahasan').className = 'btn btn-sm btn-warning text-white rounded-pill w-100 fw-semibold';
+            document.getElementById('btnCancelEditBahasan').classList.remove('d-none');
+            document.getElementById('bahasanFormCard').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function resetBahasanInput() {
+            document.getElementById('input-pembahasan').value = '';
+            document.getElementById('input-tindakLanjut').value = '';
+            document.getElementById('input-verifikasi').value = '';
+            document.getElementById('editBahasanIndex').value = '-1';
+            document.getElementById('bahasanFormTitle').innerText = 'Input Poin Pembahasan';
+            document.getElementById('btnPushBahasan').innerText = '+ Tambah ke Daftar Pembahasan';
+            document.getElementById('btnPushBahasan').className = 'btn btn-sm btn-success rounded-pill w-100 fw-semibold';
+            document.getElementById('btnCancelEditBahasan').classList.add('d-none');
+        }
+
+        function hapusBahasanItem(index) {
+            bahasanListArray.splice(index, 1);
+            renderBahasanListUI();
+            saveBrowserCache();
+        }
+
+        function renderBahasanListUI() {
+            const container = document.getElementById('bahasanListContainer');
+            const counter = document.getElementById('counter-bahasan');
+            counter.innerText = `${bahasanListArray.length} Poin`;
+
+            if (bahasanListArray.length === 0) {
+                container.innerHTML = `<p class="text-muted text-center py-3 small fst-italic">Belum ada pembahasan ditambahkan. Ketik di sebelah kiri lalu klik tombol Tambah.</p>`;
+                return;
+            }
+
+            container.innerHTML = '';
+            bahasanListArray.forEach((item, idx) => {
+                container.innerHTML += `
+                    <div class="card border p-2 mb-2 bg-white shadow-sm">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <span class="fw-bold small text-primary">#${idx + 1}. Pembahasan</span>
+                            <div>
+                                <button type="button" class="btn btn-sm text-warning fw-bold p-0 lh-1 me-2" onclick="editBahasanItem(${idx})" title="Edit Poin">✏️</button>
+                                <button type="button" class="btn btn-sm text-danger fw-bold p-0 lh-1" onclick="hapusBahasanItem(${idx})" title="Hapus Poin">✕</button>
+                            </div>
+                        </div>
+                        <p class="mb-1 small text-dark" style="white-space: pre-wrap;">${item.pembahasan}</p>
+                        <p class="mb-1 small text-muted"><strong>TL:</strong> ${item.tindakLanjut || '-'}</p>
+                        <p class="mb-0 small text-success"><strong>Verifikasi:</strong> ${item.verifikasi || '-'}</p>
+                    </div>
+                `;
+            });
+        }
+
+        document.getElementById('notulenForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const draftBahasan = document.getElementById('input-pembahasan').value.trim();
+            const draftTL = document.getElementById('input-tindakLanjut').value.trim();
+            const draftVerif = document.getElementById('input-verifikasi').value.trim();
+            const editIdx = parseInt(document.getElementById('editBahasanIndex').value);
+
+            if (draftBahasan || draftTL || draftVerif) {
+                if (!draftBahasan || !draftTL || !draftVerif) {
+                    alert('Lengkapi Topik Pembahasan, Tindak Lanjut, dan Verifikasi pada poin yang sedang diketik (atau klik + Tambah ke Daftar Pembahasan).');
+                    return;
+                }
+                if (editIdx === -1) {
+                    bahasanListArray.push({ pembahasan: draftBahasan, tindakLanjut: draftTL, verifikasi: draftVerif });
+                } else {
+                    bahasanListArray[editIdx] = { pembahasan: draftBahasan, tindakLanjut: draftTL, verifikasi: draftVerif };
+                }
+                resetBahasanInput();
+                renderBahasanListUI();
+            }
+
+            const pesertaInputs = document.querySelectorAll('.peserta-nama');
+            let pesertaList = [];
+            pesertaInputs.forEach(input => {
+                if (input.value.trim() !== '') pesertaList.push(input.value.trim());
+            });
+
+            if (pesertaList.length === 0) {
+                alert('Mohon masukkan minimal 1 nama peserta hadir!');
+                return;
+            }
+
+            if (bahasanListArray.length === 0) {
+                alert('Mohon tambahkan minimal 1 poin pembahasan ke daftar sebelah kanan!');
+                return;
+            }
+
+            const idVal = document.getElementById('notulenId').value || String(Date.now());
+            const existing = allData.find(d => String(d.id) === String(idVal));
+
+            const payload = {
+                id: Number(idVal),
+                tanggal: document.getElementById('tanggal').value,
+                pemimpin: document.getElementById('pemimpin').value,
+                Notulis: document.getElementById('Notulis').value,
+                peserta: pesertaList,
+                bahasan: bahasanListArray.map(b => ({
+                    pembahasan: b.pembahasan || '',
+                    tindakLanjut: b.tindakLanjut || '',
+                    verifikasi: b.verifikasi || ''
+                })),
+                kehadiran: existing ? normalizeArrayField(existing.kehadiran) : [],
+                absenToken: activeSessionCode || (existing ? (existing.absenToken || '') : ''),
+                absenOpen: true
+            };
+
+            const btnSave = document.getElementById('btn-save');
+            btnSave.disabled = true;
+            btnSave.innerText = 'Menyimpan...';
+
+            google.script.run
+                .withSuccessHandler(() => {
+                    localStorage.removeItem('rscm_notulen_cache');
+                    alert('Notulensi berhasil disimpan ke Arsip!');
+                    resetFormCompletely();
+                    loadData();
+                    btnSave.disabled = false;
+                })
+                .withFailureHandler((err) => {
+                    alert('Gagal menyimpan: ' + err.message);
+                    btnSave.disabled = false;
+                    btnSave.innerText = existing ? 'Update Final Notulen' : 'Selesai / Simpan ke Arsip';
+                })
+                .saveNotulen(payload);
+        });
+
+        function editData(id) {
+            const item = allData.find(d => String(d.id) === String(id));
+            if (!item) return;
+
+            isProgrammaticFormUpdate = true;
+            document.getElementById('notulenId').value = item.id;
+            document.getElementById('tanggal').value = item.tanggal || '';
+            document.getElementById('pemimpin').value = item.pemimpin || '';
+            document.getElementById('Notulis').value = item.Notulis || '';
+
+            document.getElementById('pesertaTbody').innerHTML = '';
+            const pesertaArr = normalizeArrayField(item.peserta);
+            if (pesertaArr.length > 0) {
+                pesertaArr.forEach(p => tambahBarisPeserta(p));
+            } else {
+                tambahBarisPeserta();
+            }
+
+            bahasanListArray = [...normalizeArrayField(item.bahasan)];
+            renderBahasanListUI();
+            isProgrammaticFormUpdate = false;
+
+            activeSessionCode = item.absenToken || createSessionCode();
+            saveBrowserCache();
+
+            if (item.tanggal && item.pemimpin) {
+                renderQrCodeBox(activeSessionCode);
+                startAutoSyncAbsen();
+            }
+
+            document.getElementById('form-title').innerText = 'Edit Arsip Notulen';
+            document.getElementById('btn-save').innerText = 'Update Final Notulen';
+            document.getElementById('btn-cancel').classList.remove('d-none');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetFormCompletely() {
+            resetFieldsForNewDate('');
+        }
+
+        function previewData(id) {
+            const item = allData.find(d => String(d.id) === String(id));
+            if (!item) return;
+
+            const pesertaArr = normalizeArrayField(item.peserta);
+            const bahasanArr = normalizeArrayField(item.bahasan);
+            const normalizedItem = {
+                ...item,
+                peserta: pesertaArr,
+                bahasan: bahasanArr
+            };
+            currentPreviewItem = normalizedItem;
+
+            loadKopSuratPreview();
+
+            document.getElementById('p-tanggal').innerHTML = escapeText(normalizedItem.tanggal || '-');
+            document.getElementById('p-pemimpin').innerHTML = escapeText(normalizedItem.pemimpin || '-');
+            document.getElementById('p-Notulis').innerHTML = escapeText(normalizedItem.Notulis || '-');
+
+            const pList = document.getElementById('p-peserta-list');
+            if (pesertaArr.length > 0) {
+                pList.innerHTML = pesertaArr.map((p, i) => `<div>${i + 1}. ${escapeText(p)}</div>`).join('');
+            } else {
+                pList.innerHTML = `<div>-</div>`;
+            }
+
+            const bList = document.getElementById('p-bahasan-list');
+            if (bahasanArr.length > 0) {
+                bList.innerHTML = bahasanArr.map((b, idx) => `
+                    <div class="bahasan-item">
+                        <div class="bahasan-row"><strong>${idx + 1}. Pembahasan:</strong> ${escapeText(b.pembahasan || '-')}</div>
+                        <div class="bahasan-row"><strong>Tindak Lanjut:</strong> ${escapeText(b.tindakLanjut || '-')}</div>
+                        <div class="bahasan-row"><strong>Konfirmasi / Verifikasi:</strong> ${escapeText(b.verifikasi || '-')}</div>
+                    </div>
+                `).join('');
+            } else {
+                bList.innerHTML = `<div>- Tidak ada data pembahasan -</div>`;
+            }
+
+            new bootstrap.Modal(document.getElementById('printModal')).show();
+        }
+
+        function base64ToUint8Array(base64) {
+            const binary = atob(base64);
+            const len = binary.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return bytes;
+        }
+
+        function getPdfPayloadItem() {
+            return currentPreviewItem || {
+                tanggal: document.getElementById('p-tanggal').innerText || '-',
+                pemimpin: document.getElementById('p-pemimpin').innerText || '-',
+                Notulis: document.getElementById('p-Notulis').innerText || '-',
+                peserta: [],
+                bahasan: []
+            };
+        }
+
+        function savePdfToGoogleDrive() {
+            const btn = document.getElementById('btnSavePdfDrive');
+            const itemPayload = getPdfPayloadItem();
+            const tgl = itemPayload.tanggal ? itemPayload.tanggal : 'notulen';
+            const fileName = `Notulensi_${tgl}_${Date.now()}.pdf`;
+
+            btn.disabled = true;
+            btn.innerText = 'Menyimpan ke Drive...';
+
+            google.script.run
+                .withSuccessHandler((res) => {
+                    btn.disabled = false;
+                    btn.innerText = '☁️ Save ke Google Drive';
+                    if (res && res.success) {
+                        alert(`Berhasil! PDF tersimpan di Google Drive:\n${res.fileName}\n\nLink:\n${res.url}`);
+                    } else {
+                        alert('Gagal menyimpan PDF ke Google Drive.');
+                    }
+                })
+                .withFailureHandler((err) => {
+                    btn.disabled = false;
+                    btn.innerText = '☁️ Save ke Google Drive';
+                    alert('Gagal menyimpan ke Google Drive: ' + err.message);
+                })
+                .savePdfToDrive(itemPayload, fileName);
+        }
+
+        async function savePdfToLaptop() {
+            const btn = document.getElementById('btnSavePdfLaptop');
+            const itemPayload = getPdfPayloadItem();
+            const tgl = itemPayload.tanggal ? itemPayload.tanggal : 'notulen';
+            const fileName = `Notulensi_${tgl}_${Date.now()}.pdf`;
+
+            btn.disabled = true;
+            btn.innerText = 'Membuat PDF...';
+
+            google.script.run
+                .withSuccessHandler(async (pdfObj) => {
+                    try {
+                        const pdfBytes = base64ToUint8Array(pdfObj.base64);
+                        const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
+
+                        if (window.showSaveFilePicker) {
+                            try {
+                                const fileHandle = await window.showSaveFilePicker({
+                                    suggestedName: fileName,
+                                    types: [{
+                                        description: 'PDF Document',
+                                        accept: { 'application/pdf': ['.pdf'] }
+                                    }]
+                                });
+                                const writable = await fileHandle.createWritable();
+                                await writable.write(pdfBlob);
+                                await writable.close();
+                                alert(`PDF berhasil disimpan ke laptop: ${fileHandle.name}`);
+                                return;
+                            } catch (pickerErr) {
+                                if (pickerErr && pickerErr.name === 'AbortError') {
+                                    return;
+                                }
+                            }
+                        }
+
+                        const blobUrl = URL.createObjectURL(pdfBlob);
+                        const link = document.createElement('a');
+                        link.href = blobUrl;
+                        link.download = fileName;
+                        document.body.appendChild(link);
+                        link.click();
+                        link.remove();
+                        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+                    } catch (err) {
+                        alert('Gagal menyimpan PDF ke laptop: ' + err.message);
+                    } finally {
+                        btn.disabled = false;
+                        btn.innerText = '📥 Save ke Laptop';
+                    }
+                })
+                .withFailureHandler((err) => {
+                    alert('Gagal generate PDF: ' + err.message);
+                    btn.disabled = false;
+                    btn.innerText = '📥 Save ke Laptop';
+                })
+                .buildPdfBase64(itemPayload, fileName);
+        }
+
+        function printDirectPDF() {
+            const sheetClone = document.getElementById('printableArea').cloneNode(true);
+            const win = window.open('', '', 'height=800,width=900');
+            win.document.write(`
+                <html>
+                  <head>
+                    <title>Notulensi Morning Meeting</title>
+                    <style>
+                      @page {
+                        size: A4 portrait;
+                        margin: 5mm 2.5cm 2.5cm 4cm;
+                      }
+                      body {
+                        font-family: "Times New Roman", Times, serif;
+                        font-size: 12pt;
+                        line-height: 1.4;
+                        color: #000000;
+                        margin: 0;
+                        padding: 0;
+                      }
+                      .kop-wrap { width: 100%; margin-bottom: 4px; text-align: center; break-inside: avoid; page-break-inside: avoid; }
+                      .kop-img { display: block; width: 100%; height: auto; }
+                      .doc-title { font-family: "Times New Roman", Times, serif; font-size: 14pt; font-weight: bold; text-align: center; margin: 4px 0 10px 0; text-decoration: underline; break-inside: avoid; page-break-inside: avoid; }
+                      .doc-table { width: 100%; border-collapse: collapse; border: none; table-layout: fixed; font-family: "Times New Roman", Times, serif; font-size: 12pt; }
+                      .doc-table td { border: 1px solid transparent; padding: 5px 8px; vertical-align: top; font-family: "Times New Roman", Times, serif; font-size: 12pt; overflow-wrap: anywhere; word-break: break-word; }
+                      .col-label { width: 28%; font-weight: bold; }
+                      .col-val { width: 72%; }
+                      .bahasan-item { margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px solid transparent; }
+                      .bahasan-item:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+                      .bahasan-row { margin-bottom: 3px; break-inside: avoid; page-break-inside: avoid; }
+                      .bahasan-row:last-child { margin-bottom: 0; }
+                    </style>
+                  </head>
+                  <body>${sheetClone.innerHTML}</body>
+                </html>
+            `);
+            win.document.close();
+            win.focus();
+            setTimeout(() => { win.print(); win.close(); }, 400);
+        }
+
+        loadBrowserCache();
+        loadData();
+    </script>
+</body>
+</html>

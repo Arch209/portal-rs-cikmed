@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitoring Klaim Pending Casemix — RS Cikarang Medika</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f6f9fc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --blue-soft: #e0f2fe;
+      --blue-accent: #0284c7;
+      --pink-soft: #ffe4e6;
+      --pink-accent: #e11d48;
+      --yellow-soft: #fef9c3;
+      --yellow-accent: #ca8a04;
+      --green-soft: #dcfce7;
+      --green-accent: #16a34a;
+    }
+    * { box-sizing: border-box; font-family: 'Montserrat', sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1360px; margin: 0 auto; }
+
+    /* Header & Stepper Tahap 1-5 */
+    .header-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px 24px; margin-bottom: 18px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .title { font-size: 18px; font-weight: 700; margin: 0; }
+    .subtitle { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+
+    .stepper {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 18px;
+    }
+    .step-item {
+      border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
+      background: #f8fafc; transition: all 0.2s;
+    }
+    .step-item.active {
+      background: var(--blue-soft); border-color: #7dd3fc;
+    }
+    .step-item.passed {
+      background: var(--green-soft); border-color: #86efac;
+    }
+    .step-num { font-size: 11px; font-weight: 700; color: var(--blue-accent); text-transform: uppercase; }
+    .step-item.passed .step-num { color: var(--green-accent); }
+    .step-desc { font-size: 11.5px; color: var(--text); font-weight: 500; margin-top: 2px; }
+
+    /* Bar Manajemen Link Spreadsheet */
+    .source-bar {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px 20px; margin-bottom: 18px;
+    }
+    .month-pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .pill {
+      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: #f8fafc; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
+    }
+    .pill.active { background: var(--blue-accent); color: #fff; border-color: var(--blue-accent); }
+    .pill .badge-stage {
+      font-size: 10px; padding: 2px 7px; border-radius: 999px;
+      background: rgba(255,255,255,0.22);
+    }
+    .add-link-row {
+      display: flex; gap: 8px; flex-wrap: wrap; padding-top: 10px; border-top: 1px dashed var(--border);
+    }
+    .add-link-row input {
+      padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 12px;
+    }
+    .add-link-row input.url-input { flex: 1; min-width: 260px; }
+    .btn {
+      padding: 8px 14px; border-radius: 10px; border: none; font-size: 12px;
+      font-weight: 600; cursor: pointer; background: var(--blue-accent); color: #fff;
+    }
+    .btn-outline {
+      background: #fff; color: var(--text); border: 1px solid var(--border);
+    }
+
+    /* Ringkasan KPI */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 18px;
+    }
+    .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 20px; font-weight: 700; margin-top: 4px; }
+
+    /* Filter & Tabel */
+    .table-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px; overflow: hidden;
+    }
+    .toolbar {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+    }
+    .tab-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: #f8fafc; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: #1e293b; color: #fff; border-color: #1e293b; }
+    .search-box {
+      padding: 7px 12px; border: 1px solid var(--border); border-radius: 10px;
+      font-size: 12px; min-width: 240px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th {
+      background: #f8fafc; text-align: left; padding: 10px 12px;
+      border-bottom: 1px solid var(--border); color: var(--muted); font-weight: 700; white-space: nowrap;
+    }
+    td {
+      padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top;
+    }
+    tr:hover td { background: #f8fafc; }
+
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 6px;
+      font-size: 11px; font-weight: 600; white-space: nowrap;
+    }
+    .b-layak { background: var(--green-soft); color: var(--green-accent); }
+    .b-proses { background: var(--yellow-soft); color: var(--yellow-accent); }
+    .b-belum { background: var(--pink-soft); color: var(--pink-accent); }
+    .b-tab { background: var(--blue-soft); color: var(--blue-accent); }
+
+    .preview-text {
+      max-width: 280px; white-space: nowrap; overflow: hidden;
+      text-overflow: ellipsis; color: var(--muted); font-size: 11.5px;
+    }
+
+    /* Modal Popup */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 999;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; width: 100%; max-width: 760px; max-height: 88vh;
+      border-radius: 18px; display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2);
+    }
+    .modal-head {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-body { padding: 20px; overflow-y: auto; }
+    .meta-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px; background: #f8fafc; padding: 12px; border-radius: 12px;
+      margin-bottom: 16px; font-size: 12px;
+    }
+    .chat-box {
+      border-radius: 12px; padding: 12px 14px; margin-bottom: 12px;
+      border: 1px solid var(--border); font-size: 12.5px; line-height: 1.55;
+    }
+    .chat-bpjs { background: #fff1f2; border-color: #fecdd3; }
+    .chat-rs { background: #f0f9ff; border-color: #bae6fd; }
+    .chat-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-weight: 700; font-size: 11.5px; margin-bottom: 6px;
+    }
+    .chat-text { white-space: pre-wrap; margin: 0; }
+    @media (max-width: 768px) {
+      .stepper { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header & Stepper Tahap 1 - 5 -->
+  <div class="header-card">
+    <div class="header-top">
+      <div>
+        <h1 class="title">Monitoring Klaim Pending BPJS — Casemix RS Cikarang Medika</h1>
+        <p class="subtitle" id="syncStatus">Memuat data real-time dari Google Spreadsheet...</p>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <a id="openSheetBtn" href="#" target="_blank" class="btn btn-outline" style="text-decoration:none;">Buka Spreadsheet</a>
+        <button class="btn" onclick="loadActiveMonth(true)">Refresh Real-Time</button>
+      </div>
+    </div>
+
+    <div class="stepper" id="stepper">
+      <div class="step-item" data-step="1">
+        <div class="step-num">Tahap 1</div>
+        <div class="step-desc">Pengajuan Klaim Awal</div>
+      </div>
+      <div class="step-item" data-step="2">
+        <div class="step-num">Tahap 2</div>
+        <div class="step-desc">Pending Awal (Tab RITL / RJTL)</div>
+      </div>
+      <div class="step-item" data-step="3">
+        <div class="step-num">Tahap 3</div>
+        <div class="step-desc">Pending Lanjutan (Tab RITL 2 / RJTL 2)</div>
+      </div>
+      <div class="step-item" data-step="4">
+        <div class="step-num">Tahap 4</div>
+        <div class="step-desc">Konfirmasi Lanjutan (Tab 3)</div>
+      </div>
+      <div class="step-item" data-step="5">
+        <div class="step-num">Tahap 5</div>
+        <div class="step-desc">Batas Akhir Penerimaan Pending BPJS</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daftar Bulan & Tambah Link Baru -->
+  <div class="source-bar">
+    <div class="month-pills" id="monthPills"></div>
+    <div class="add-link-row">
+      <input type="text" id="newMonthLabel" placeholder="Label Bulan (mis. November 2026)" />
+      <input type="url" id="newMonthUrl" class="url-input" placeholder="Tempel link Google Spreadsheet pendingan baru di sini..." />
+      <button class="btn" onclick="addSpreadsheetLink()">+ Simpan Link Bulan</button>
+    </div>
+  </div>
+
+  <!-- KPI Ringkas -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Status Tahap Terdeteksi</div>
+      <div class="kpi-val" id="kpiStage">-</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Kasus di Tab Aktif</div>
+      <div class="kpi-val" id="kpiTotal">0</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Layak / Selesai</div>
+      <div class="kpi-val" style="color:var(--green-accent);" id="kpiLayak">0</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Masih Proses / Sanggah</div>
+      <div class="kpi-val" style="color:var(--pink-accent);" id="kpiPending">0</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Tarif INA-CBG</div>
+      <div class="kpi-val" id="kpiTarif">Rp 0</div>
+    </div>
+  </div>
+
+  <!-- Tabel Log Real-Time -->
+  <div class="table-card">
+    <div class="toolbar">
+      <div class="tab-group" id="sheetTabs"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <select id="statusFilter" class="search-box" style="min-width:160px;" onchange="renderTable()">
+          <option value="ALL">Semua Status</option>
+          <option value="Belum Dijawab RS">Belum Dijawab RS</option>
+          <option value="Proses / Sanggah">Proses / Sanggah</option>
+          <option value="Layak">Layak</option>
+        </select>
+        <input type="text" id="searchInput" class="search-box" placeholder="Cari SEP, Nama Pasien, MRN, DPJP..." oninput="renderTable()" />
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>No. SEP & Pasien</th>
+            <th>Tgl & LOS</th>
+            <th>INA-CBG & Diagnosa</th>
+            <th>Tarif INA-CBG</th>
+            <th>DPJP</th>
+            <th>Ringkasan Konfirmasi / Jawaban</th>
+            <th>Status</th>
+            <th>Detail</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="9" style="text-align:center; padding:24px;">Memuat data...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal Popup Detail Konfirmasi & Jawaban RS -->
+<div class="modal-backdrop" id="detailModal" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <strong id="mTitle" style="font-size:15px;">Detail Klaim Pending</strong>
+        <div id="mSub" style="font-size:11.5px; color:var(--muted); margin-top:2px;"></div>
+      </div>
+      <button class="btn btn-outline" onclick="closeModal()">Tutup</button>
+    </div>
+    <div class="modal-body">
+      <div class="meta-grid" id="mMeta"></div>
+      <div id="mTimeline"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // GANTI URL DI BAWAH DENGAN URL DEPLOYMENT GOOGLE APPS SCRIPT KAMU
+  const APPS_SCRIPT_API = 'https://script.google.com/macros/s/AKfycbwUUmP7HDj_FapamgfriI3FOZQWxUItwBAbNJcnMy0KWJL9as_U_Q8AYf3PR2DFhvMp/exec';
+
+  // Daftar default 3 spreadsheet berjalan (Agustus, September, Oktober 2026)
+  const DEFAULT_SHEETS = [
+    {
+      id: 'aug-2026',
+      label: 'Agustus 2026',
+      url: 'https://docs.google.com/spreadsheets/d/1mse6G5HViRgaPrInZOqg-OkYTEtf0CVkDYDxW3GMk6M/edit?gid=61008749#gid=61008749'
+    },
+    {
+      id: 'sep-2026',
+      label: 'September 2026',
+      url: 'https://docs.google.com/spreadsheets/d/1jWYGSnCJOmqfyv-5BVRi_JShRpO9gCypHzv-zrxmq7s/edit?gid=22621099#gid=22621099'
+    },
+    {
+      id: 'oct-2026',
+      label: 'Oktober 2026',
+      url: 'https://docs.google.com/spreadsheets/d/17a0Q1QytqWrEThOgBzYeGZybJEcqrmfIsvDYlCpRNvM/edit?gid=2016872226#gid=2016872226'
+    }
+  ];
+
+  let sheetSources = JSON.parse(localStorage.getItem('casemix_pending_links') || 'null') || DEFAULT_SHEETS;
+  let activeSourceId = sheetSources[0].id;
+  let currentData = null;
+  let activeTabIndex = 0;
+
+  function renderMonthPills() {
+    const wrap = document.getElementById('monthPills');
+    wrap.innerHTML = sheetSources.map(src => `
+      <button class="pill ${src.id === activeSourceId ? 'active' : ''}" onclick="selectMonth('${src.id}')">
+        <span>${src.label}</span>
+      </button>
+    `).join('');
+  }
+
+  function selectMonth(id) {
+    activeSourceId = id;
+    activeTabIndex = 0;
+    renderMonthPills();
+    loadActiveMonth();
+  }
+
+  function addSpreadsheetLink() {
+    const label = document.getElementById('newMonthLabel').value.trim();
+    const url = document.getElementById('newMonthUrl').value.trim();
+    if (!label || !url) return alert('Isi label bulan dan link Google Spreadsheet terlebih dahulu.');
+
+    const newItem = { id: 'custom-' + Date.now(), label, url };
+    sheetSources.push(newItem);
+    localStorage.setItem('casemix_pending_links', JSON.stringify(sheetSources));
+
+    document.getElementById('newMonthLabel').value = '';
+    document.getElementById('newMonthUrl').value = '';
+    selectMonth(newItem.id);
+  }
+
+  async function loadActiveMonth() {
+    const src = sheetSources.find(s => s.id === activeSourceId);
+    if (!src) return;
+
+    document.getElementById('openSheetBtn').href = src.url;
+    document.getElementById('syncStatus').textContent = `Menarik data real-time: ${src.label}...`;
+    document.getElementById('tableBody').innerHTML = `<tr><td colspan="9" style="text-align:center; padding:24px;">Sedang sinkronisasi dengan Google Sheets...</td></tr>`;
+
+    try {
+      const res = await fetch(`${APPS_SCRIPT_API}?action=fetch&url=${encodeURIComponent(src.url)}`);
+      const json = await res.json();
+      if (json.status !== 'ok') throw new Error(json.message);
+
+      currentData = json.data;
+      updateStepper(currentData.detectedStage);
+      renderSheetTabs();
+      renderTable();
+
+      const waktu = new Date(currentData.lastSync).toLocaleTimeString('id-ID');
+      document.getElementById('syncStatus').textContent =
+        `File: ${currentData.spreadsheetTitle} • Terdeteksi Tahap ${currentData.detectedStage} • Sinkron: ${waktu}`;
+    } catch (err) {
+      document.getElementById('syncStatus').textContent = `Gagal memuat: ${err.message}`;
+      document.getElementById('tableBody').innerHTML =
+        `<tr><td colspan="9" style="text-align:center; color:#e11d48; padding:24px;">Error: ${err.message}. Pastikan URL Apps Script sudah diisi.</td></tr>`;
+    }
+  }
+
+  function updateStepper(stage) {
+    document.getElementById('kpiStage').textContent = `Tahap ${stage}`;
+    document.querySelectorAll('.step-item').forEach(el => {
+      const s = parseInt(el.dataset.step, 10);
+      el.classList.remove('active', 'passed');
+      if (s < stage) el.classList.add('passed');
+      if (s === stage) el.classList.add('active');
+    });
+  }
+
+  function renderSheetTabs() {
+    const wrap = document.getElementById('sheetTabs');
+    if (!currentData || !currentData.tabs.length) {
+      wrap.innerHTML = '';
+      return;
+    }
+    wrap.innerHTML = currentData.tabs.map((t, idx) => `
+      <button class="tab-btn ${idx === activeTabIndex ? 'active' : ''}" onclick="switchTab(${idx})">
+        ${t.sheetName} (${t.totalKasus}) — Tahap ${t.tahap}
+      </button>
+    `).join('');
+  }
+
+  function switchTab(idx) {
+    activeTabIndex = idx;
+    renderSheetTabs();
+    renderTable();
+  }
+
+  function formatRupiah(num) {
+    return 'Rp ' + (num || 0).toLocaleString('id-ID');
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById('tableBody');
+    if (!currentData || !currentData.tabs[activeTabIndex]) {
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:24px;">Tidak ada data tab.</td></tr>`;
+      return;
+    }
+
+    const tab = currentData.tabs[activeTabIndex];
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const st = document.getElementById('statusFilter').value;
+
+    const filtered = tab.rows.filter(r => {
+      const matchStatus = st === 'ALL' || r.status_verifikasi === st;
+      const hay = `${r.sep} ${r.nama_pasien} ${r.mrn} ${r.dpjp} ${r.inacbg} ${r.diaglist}`.toLowerCase();
+      return matchStatus && hay.includes(q);
+    });
+
+    // Update KPI sesuai tab aktif
+    const jmlLayak = tab.rows.filter(r => r.status_verifikasi === 'Layak').length;
+    const totalTarif = tab.rows.reduce((acc, r) => acc + (r.total_tarif || 0), 0);
+    document.getElementById('kpiTotal').textContent = tab.rows.length + ' SEP';
+    document.getElementById('kpiLayak').textContent = jmlLayak + ' SEP';
+    document.getElementById('kpiPending').textContent = (tab.rows.length - jmlLayak) + ' SEP';
+    document.getElementById('kpiTarif').textContent = formatRupiah(totalTarif);
+
+    if (!filtered.length) {
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:24px;">Tidak ada data yang cocok dengan filter.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((r, i) => {
+      const badgeClass = r.status_verifikasi === 'Layak' ? 'b-layak' :
+                         r.status_verifikasi === 'Belum Dijawab RS' ? 'b-belum' : 'b-proses';
+      const lastMsg = r.diskusi.length ? r.diskusi[r.diskusi.length - 1].teks : '-';
+      const originalIndex = tab.rows.indexOf(r);
+
+      return `
+        <tr>
+          <td>${i + 1}</td>
+          <td>
+            <strong>${r.nama_pasien}</strong><br/>
+            <span style="color:var(--blue-accent); font-weight:600;">${r.sep}</span><br/>
+            <span style="color:var(--muted); font-size:11px;">MRN: ${r.mrn} • Kls ${r.kelas_rawat}</span>
+          </td>
+          <td>
+            <div>${r.tgl_masuk} s/d ${r.tgl_pulang}</div>
+            <span class="badge b-tab">LOS: ${r.los}</span>
+          </td>
+          <td>
+            <strong>${r.inacbg}</strong><br/>
+            <span style="font-size:11px;">ICD-10: ${r.diaglist}</span><br/>
+            <span style="font-size:11px; color:var(--muted);">ICD-9: ${r.proclist || '-'}</span>
+          </td>
+          <td><strong>${formatRupiah(r.total_tarif)}</strong></td>
+          <td style="font-size:11.5px;">${r.dpjp}</td>
+          <td>
+            <div class="preview-text" title="${lastMsg.replace(/"/g, '&quot;')}">${lastMsg || '-'}</div>
+            ${r.pic ? `<span style="font-size:10.5px; color:var(--muted);">PIC: ${r.pic}</span>` : ''}
+          </td>
+          <td><span class="badge ${badgeClass}">${r.status_verifikasi}</span></td>
+          <td>
+            <button class="btn btn-outline" style="padding:5px 10px; font-size:11px;" onclick="openModal(${originalIndex})">
+              Lihat Popup (${r.diskusi.length})
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function openModal(rowIdx) {
+    const r = currentData.tabs[activeTabIndex].rows[rowIdx];
+    if (!r) return;
+
+    document.getElementById('mTitle').textContent = `${r.nama_pasien} (${r.sep})`;
+    document.getElementById('mSub').textContent = `MRN: ${r.mrn} • No. Kartu: ${r.nokartu} • DPJP: ${r.dpjp}`;
+
+    document.getElementById('mMeta').innerHTML = `
+      <div><strong>INA-CBG:</strong><br/>${r.inacbg} — ${r.deskripsi_inacbg}</div>
+      <div><strong>Diagnosa & Prosedur:</strong><br/>${r.diaglist} | ${r.proclist || '-'}</div>
+      <div><strong>Tarif INA-CBG / RS:</strong><br/>${formatRupiah(r.total_tarif)} / ${r.tarif_rs ? formatRupiah(r.tarif_rs) : '-'}</div>
+      <div><strong>Info Tambahan:</strong><br/>${r.algo || '-'} ${r.pic ? '(PIC: ' + r.pic + ')' : ''}</div>
+    `;
+
+    const timelineHtml = r.diskusi.map((d, idx) => `
+      <div class="chat-box ${d.tipe === 'BPJS' ? 'chat-bpjs' : 'chat-rs'}">
+        <div class="chat-header">
+          <span>${d.label}</span>
+          <button class="btn btn-outline" style="padding:3px 8px; font-size:10.5px;" onclick="copyText(${rowIdx}, ${idx})">Salin</button>
+        </div>
+        <p class="chat-text">${d.teks || '<em>(Belum diisi)</em>'}</p>
+      </div>
+    `).join('');
+
+    document.getElementById('mTimeline').innerHTML = timelineHtml || '<p>Belum ada catatan konfirmasi.</p>';
+    document.getElementById('detailModal').classList.add('open');
+  }
+
+  function copyText(rowIdx, chatIdx) {
+    const teks = currentData.tabs[activeTabIndex].rows[rowIdx].diskusi[chatIdx].teks;
+    navigator.clipboard.writeText(teks);
+    alert('Teks berhasil disalin!');
+  }
+
+  function closeModal() {
+    document.getElementById('detailModal').classList.remove('open');
+  }
+
+  // Inisialisasi awal
+  renderMonthPills();
+  loadActiveMonth();
+</script>
+</body>
+</html>

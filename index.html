@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Ekosistem & Arsip Digital — RS Cikarang Medika</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="assets/css/style.css?v=4" />
+</head>
+<body class="flex min-h-screen">
+
+  <svg width="0" height="0" style="position:fixed; pointer-events:none; z-index:-1;">
+    <defs>
+      <filter id="liquid-refraction" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feImage result="dispMap" preserveAspectRatio="none"
+          href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><defs><radialGradient id='g' cx='50%25' cy='50%25' r='52%25'><stop offset='72%25' stop-color='%23808080'/><stop offset='92%25' stop-color='%23a86880'/><stop offset='100%25' stop-color='%2348c080'/></radialGradient></defs><rect width='120' height='120' fill='url(%23g)' rx='20'/></svg>" />
+        <feDisplacementMap in="SourceGraphic" in2="dispMap" scale="16" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+
+  <div class="liquid-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-xs hidden lg:hidden transition-opacity"></div>
+
+  <aside id="main-sidebar" class="glass-sidebar fixed lg:sticky top-0 left-0 z-50 h-screen w-72 shrink-0 flex flex-col justify-between -translate-x-full lg:translate-x-0">
+    <div class="p-5 overflow-y-auto flex-1">
+      <div class="flex items-center justify-between mb-7 px-1">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-teal-500 to-sky-500 flex items-center justify-center text-white font-bold shadow-md shadow-teal-500/25 shrink-0">
+            CM
+          </div>
+          <div>
+            <h1 class="text-sm font-bold leading-tight" style="color: var(--text-primary)">RS Cikarang Medika</h1>
+            <p class="text-[11px] font-medium" style="color: var(--text-muted)">Portal & Arsip Digital</p>
+          </div>
+        </div>
+        <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-xl sec-btn">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="mb-6">
+        <p class="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-muted)">
+          Aplikasi & Pelaporan Unit
+        </p>
+        <nav class="space-y-1">
+          <button onclick="selectSection('all-apps')" data-nav="all-apps" class="side-nav-item active w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-semibold">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="layout-grid" class="w-4 h-4"></i>
+              <span>Semua Aplikasi</span>
+            </span>
+            <span id="count-all" class="text-[10px] px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-600 font-bold">0</span>
+          </button>
+
+          <button onclick="selectSection('mutu')" data-nav="mutu" class="side-nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-semibold">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i>
+              <span>Mutu & Keselamatan</span>
+            </span>
+            <span id="count-mutu" class="text-[10px] opacity-70">0</span>
+          </button>
+
+          <button onclick="selectSection('fasilitas')" data-nav="fasilitas" class="side-nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-semibold">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="wrench" class="w-4 h-4 text-rose-500"></i>
+              <span>Fasilitas & MFK</span>
+            </span>
+            <span id="sidebar-mfk-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-rose-500 text-white font-bold animate-pulse">0</span>
+          </button>
+
+          <button onclick="selectSection('pelayanan')" data-nav="pelayanan" class="side-nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-semibold">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="bed-double" class="w-4 h-4 text-cyan-500"></i>
+              <span>Pelayanan & Ranap</span>
+            </span>
+            <span id="count-pelayanan" class="text-[10px] opacity-70">0</span>
+          </button>
+
+          <button onclick="selectSection('sdm')" data-nav="sdm" class="side-nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-semibold">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="users" class="w-4 h-4 text-indigo-500"></i>
+              <span>SDM & Sekretariat</span>
+            </span>
+            <span id="count-sdm" class="text-[10px] opacity-70">0</span>
+          </button>
+
+          <button onclick="selectSection('casemix')" data-nav="casemix" class="side-nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-semibold">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="file-badge-2" class="w-4 h-4 text-emerald-500"></i>
+              <span>Casemix & JKN</span>
+            </span>
+            <span id="count-casemix" class="text-[10px] opacity-70">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <div>
+        <p class="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-muted)">
+          Berkas & Dokumen Legal RS
+        </p>
+        <nav class="space-y-1">
+          <button onclick="selectSection('kredensialing')" data-nav="kredensialing" class="side-nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-semibold">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="award" class="w-4 h-4 text-amber-500"></i>
+              <span>Kredensialing Tahunan</span>
+            </span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-600 font-bold">2026</span>
+          </button>
+
+          <button onclick="selectSection('akreditasi')" data-nav="akreditasi" class="side-nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-semibold">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="book-open-check" class="w-4 h-4 text-sky-500"></i>
+              <span>Dokumen Akreditasi</span>
+            </span>
+            <span class="text-[10px] opacity-70">Pokja</span>
+          </button>
+
+          <button onclick="selectSection('perizinan')" data-nav="perizinan" class="side-nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-semibold">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="file-badge" class="w-4 h-4 text-purple-500"></i>
+              <span>Perizinan & Legalitas</span>
+            </span>
+            <span class="text-[10px] opacity-70">SIP/Izin</span>
+          </button>
+
+          <button onclick="selectSection('server-lokal')" data-nav="server-lokal" class="side-nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-semibold">
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="hard-drive" class="w-4 h-4 text-teal-500"></i>
+              <span>Server Lokal RS (NAS)</span>
+            </span>
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <div class="p-4 border-t" style="border-color: var(--sidebar-border)">
+      <div class="glass-card no-lift rounded-2xl p-3 flex items-center gap-3">
+        <div class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+          <i data-lucide="server" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[11px] font-bold truncate" style="color: var(--text-primary)">Google Cloud Sync</p>
+          <p id="sync-status-text" class="text-[10px] truncate" style="color: var(--text-muted)">Terhubung ke API MFK</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="sticky top-0 z-30 top-header">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl sec-btn" aria-label="Buka Menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="hidden sm:flex items-center gap-2 text-xs font-medium" style="color: var(--text-muted)">
+            <span>Portal RS</span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            <span id="breadcrumb-current" class="font-bold" style="color: var(--text-primary)">Semua Aplikasi</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="relative">
+            <button onclick="toggleNotifDropdown()" id="notif-bell-btn" title="Notifikasi Laporan Kerusakan Baru" class="ios-btn relative p-2 rounded-full theme-switcher shadow-sm" style="color: var(--text-primary)">
+              <i data-lucide="bell" class="w-4 h-4"></i>
+              <span id="header-notif-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
+                0
+              </span>
+            </button>
+
+            <div id="notif-dropdown" class="hidden absolute right-0 mt-2.5 w-80 sm:w-96 rounded-3xl bg-white/95 backdrop-blur-xl border border-slate-200 shadow-2xl overflow-hidden z-50 text-slate-800">
+              <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                  <h4 class="text-xs font-bold text-slate-800">Notifikasi Kerusakan Fasilitas</h4>
+                  <p class="text-[10px] text-slate-500">Laporan unit berstatus Menunggu Respon Umum</p>
+                </div>
+                <button onclick="fetchMfkTickets(true)" title="Refresh Data" class="p-1.5 rounded-xl hover:bg-slate-200/70 text-slate-600">
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div id="notif-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                <div class="p-5 text-center text-xs text-slate-400">Memuat notifikasi...</div>
+              </div>
+              <div class="p-2.5 bg-slate-50 border-t border-slate-100">
+                <button onclick="openMfkWorkspace('dashboard')" class="w-full py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 transition">
+                  Buka Dashboard & Panel Bagian Umum
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="theme-switcher p-1 rounded-full flex items-center gap-0.5 shadow-sm">
+            <button onclick="setTheme('light')" data-theme-btn="light" title="Tema Terang" class="theme-btn active px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+              <span class="hidden md:inline">Terang</span>
+            </button>
+            <button onclick="setTheme('dark')" data-theme-btn="dark" title="Tema Gelap" class="theme-btn px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+              <span class="hidden md:inline">Gelap</span>
+            </button>
+            <button onclick="setTheme('liquid')" data-theme-btn="liquid" title="Tema Liquid Glass" class="theme-btn px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="droplets" class="w-3.5 h-3.5"></i>
+              <span class="hidden md:inline">Liquid Glass</span>
+            </button>
+          </div>
+
+          <span id="live-clock" class="hidden xl:inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full theme-switcher shadow-sm" style="color: var(--text-secondary)">
+            <i data-lucide="clock" class="w-3.5 h-3.5 text-teal-500"></i>
+            <span>Memuat waktu...</span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7">
+        <div>
+          <span id="section-badge" class="inline-block text-xs font-semibold px-3 py-1 rounded-full mb-2 theme-switcher shadow-sm" style="color: var(--text-accent)">
+            Operasional & Pelaporan Unit
+          </span>
+          <h2 id="section-title" class="text-2xl sm:text-3xl font-bold tracking-tight" style="color: var(--text-primary)">
+            Semua Aplikasi & Formulir
+          </h2>
+          <p id="section-desc" class="text-sm mt-1" style="color: var(--text-muted)">
+            Akses cepat pelaporan mutu, pemeliharaan fasilitas (MFK), sensus ranap, absensi, dan notulensi.
+          </p>
+        </div>
+
+        <div id="global-search-wrapper" class="relative w-full md:w-72">
+          <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2" style="color: var(--text-muted)"></i>
+          <input 
+            type="text" 
+            id="search-input" 
+            placeholder="Cari modul atau berkas RS..." 
+            class="search-box w-full pl-10 pr-4 py-2.5 text-sm rounded-2xl focus:outline-none focus:ring-2 focus:ring-teal-500/40 transition shadow-sm"
+          />
+        </div>
+      </div>
+
+      <div id="workspace-container">
+        <div id="content-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6"></div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm pointer-events-none"></div>
+
+  <div id="app-modal" class="fixed inset-0 z-50 hidden bg-slate-950/50 backdrop-blur-md flex items-center justify-center p-4 transition-opacity">
+    <div class="modal-animate bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-white/80 text-slate-800">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/90">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-teal-500"></span>
+          <h3 id="modal-title" class="font-bold text-slate-800 text-base">Judul Modul</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <a id="modal-ext-link" href="#" target="_blank" class="ios-btn text-xs font-semibold text-sky-600 hover:text-sky-700 bg-sky-50 px-3 py-1.5 rounded-xl flex items-center gap-1">
+            <span>Buka Tab Baru</span>
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          </a>
+          <button onclick="closeModal()" class="ios-btn p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+      <div id="modal-body" class="p-0 overflow-y-auto flex-1 bg-slate-50"></div>
+    </div>
+  </div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/mfk.js"></script>
+  <script src="assets/js/kebersihan.js"></script>
+  <script src="assets/js/ranap.js"></script>
+  <script src="assets/js/rekred.js"></script>
+  <script src="assets/js/hr.js"></script>
+  <script src="assets/js/notulensi.js"></script>
+  <script src="assets/js/casemix.js?v=2"></script>
+  <script>
+    setTheme(localStorage.getItem('cikmed_launcher_theme') || 'light');
+    loadLiquidWallpaper();
+    updateClock();
+    setInterval(updateClock, 1000);
+    renderContent();
+    fetchMfkTickets(false);
+    setInterval(() => fetchMfkTickets(false), 45000);
+  </script>
+</body>
+</html>

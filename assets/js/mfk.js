@@ -1,0 +1,891 @@
+let mfkState = {
+  loading: false,
+  activeMonth: '',
+  availableMonths: [],
+  stats: { total: 0, menunggu: 0, proses: 0, selesai: 0, rekomendasiGanti: 0, kritis: 0 },
+  tickets: [],
+  lastKnownMenunggu: null,
+  subTab: 'dashboard',
+  filterUnit: 'ALL',
+  filterStatus: 'ALL',
+  umumFilterUrgensi: 'ALL', 
+  umumFilterStatus: 'BELUM',
+  selectedTicketForUpdate: null,
+  umumPinUnlocked: sessionStorage.getItem('cikmed_umum_pin') || ''
+};
+
+async function fetchMfkTickets(showToastOnManual = false, monthOverride = '') {
+  try {
+    mfkState.loading = true;
+    const targetMonth = monthOverride || mfkState.activeMonth || '';
+    const url = targetMonth ? `${MFK_API_URL}?month=${encodeURIComponent(targetMonth)}` : MFK_API_URL;
+
+    const res = await fetch(url);
+    const data = await res.json();
+
+    if (data.success) {
+      const prevMenunggu = mfkState.lastKnownMenunggu;
+      const newMenunggu = data.stats.menunggu || 0;
+
+      mfkState.activeMonth = data.activeMonth;
+      mfkState.availableMonths = data.availableMonths || [];
+      mfkState.stats = data.stats;
+      mfkState.tickets = data.tickets || [];
+      mfkState.lastKnownMenunggu = newMenunggu;
+
+      updateNotificationBadges();
+
+      if (prevMenunggu !== null && newMenunggu > prevMenunggu) {
+        playSoftChime();
+        showToast(`Ada ${newMenunggu - prevMenunggu} laporan kerusakan fasilitas baru masuk!`, 'rose');
+      } else if (showToastOnManual) {
+        showToast(`Data periode ${data.activeMonth} berhasil diperbarui.`, 'teal');
+      }
+
+      if (currentSection === 'mfk-workspace') {
+        if (mfkState.subTab === 'dashboard') {
+          renderMfkWorkspace();
+        }
+      } else if (SECTION_META[currentSection]?.type === 'apps') {
+        renderContent();
+      }
+    }
+  } catch (err) {
+    console.error('Gagal mengambil data MFK:', err);
+    document.getElementById('sync-status-text').textContent = 'Offline / Cek Koneksi API';
+  } finally {
+    mfkState.loading = false;
+  }
+}
+
+function updateNotificationBadges() {
+  const count = mfkState.stats.menunggu || 0;
+  const sideBadge = document.getElementById('sidebar-mfk-badge');
+  const bellBadge = document.getElementById('header-notif-badge');
+  const notifList = document.getElementById('notif-list');
+
+  if (count > 0) {
+    sideBadge.textContent = count;
+    sideBadge.classList.remove('hidden');
+    bellBadge.textContent = count;
+    bellBadge.classList.remove('hidden');
+  } else {
+    sideBadge.classList.add('hidden');
+    bellBadge.classList.add('hidden');
+  }
+
+  const pendingTickets = mfkState.tickets.filter(t => t.status.toLowerCase() === 'menunggu');
+  if (pendingTickets.length === 0) {
+    notifList.innerHTML = `<div class="p-6 text-center"><p class="text-xs font-semibold text-slate-600">Tidak ada laporan baru yang menunggu</p><p class="text-[11px] text-slate-400 mt-0.5">Semua tiket bulan ${mfkState.activeMonth} sudah direspon.</p></div>`;
+  } else {
+    notifList.innerHTML = pendingTickets.slice(0, 8).map(t => `<div onclick="jumpToTicketResponse(${t.rowNumber})" class="p-3.5 hover:bg-slate-50 cursor-pointer transition flex items-start justify-between gap-2.5"><div class="min-w-0"><div class="flex items-center gap-1.5"><span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">#${t.no}</span><span class="text-xs font-bold text-slate-800 truncate">${t.unit}</span>${t.urgensi === 3 ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-600">Urgensi 3</span>' : ''}</div><p class="text-xs font-medium text-slate-700 truncate mt-1">${t.aset}</p><p class="text-[11px] text-slate-500 line-clamp-1">${t.uraian}</p></div><span class="text-[10px] text-slate-400 shrink-0">${t.tanggalRusak}</span></div>`).join('');
+  }
+}
+
+function toggleNotifDropdown() {
+  const dd = document.getElementById('notif-dropdown');
+  dd.classList.toggle('hidden');
+}
+
+document.addEventListener('click', (e) => {
+  const dd = document.getElementById('notif-dropdown');
+  const btn = document.getElementById('notif-bell-btn');
+  if (dd && !dd.contains(e.target) && !btn.contains(e.target)) {
+    dd.classList.add('hidden');
+  }
+});
+
+function openMfkWorkspace(tabName = 'dashboard') {
+  document.getElementById('notif-dropdown').classList.add('hidden');
+  mfkState.subTab = tabName;
+  selectSection('mfk-workspace');
+  if (mfkState.tickets.length === 0) {
+    fetchMfkTickets(false);
+  }
+}
+
+function jumpToTicketResponse(rowNumber) {
+  document.getElementById('notif-dropdown').classList.add('hidden');
+  const target = mfkState.tickets.find(t => t.rowNumber === rowNumber);
+  if (target) {
+    const isBelum = target.status.toLowerCase() === 'menunggu';
+    mfkState.umumFilterStatus = isBelum ? 'BELUM' : 'SUDAH';
+    mfkState.umumFilterUrgensi = 'ALL';
+  }
+  mfkState.selectedTicketForUpdate = rowNumber;
+  openMfkWorkspace('panel-umum');
+}
+
+function formatWaktuPemisah(str) {
+  if (!str) return '';
+  return String(str).trim().replace(/^(\d{1,2}\/\d{1,2}\/\d{4})\s+(\d{1,2}:\d{2})$/, '$1 || $2');
+}
+
+function toggleMfkQuickFilter(type, value) {
+  if (type === 'ALL') {
+    mfkState.filterStatus = 'ALL';
+    mfkState.filterUrgensi = 'ALL';
+  } else if (type === 'STATUS') {
+    mfkState.filterUrgensi = 'ALL';
+    mfkState.filterStatus = (mfkState.filterStatus === value) ? 'ALL' : value;
+  } else if (type === 'URGENSI') {
+    mfkState.filterStatus = 'ALL';
+    mfkState.filterUrgensi = (String(mfkState.filterUrgensi) === String(value)) ? 'ALL' : String(value);
+  }
+  renderMfkWorkspace();
+}
+
+function renderMfkWorkspace() {
+  const s = mfkState.stats;
+  const monthOptions = (mfkState.availableMonths.length ? mfkState.availableMonths : ['Nov 2026'])
+    .map(m => `<option value="${m}" ${m === mfkState.activeMonth ? 'selected' : ''}>Periode: ${m}</option>`)
+    .join('');
+
+  const subNavHtml = `<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <div class="flex flex-wrap items-center gap-2">
+      <button onclick="selectSection('fasilitas')" class="ios-btn sec-btn px-3.5 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i><span>Kembali</span></button>
+      <button onclick="mfkState.subTab='dashboard'; renderMfkWorkspace()" class="ios-btn px-4 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5 ${mfkState.subTab === 'dashboard' ? 'bg-slate-900 text-white shadow-md' : 'sec-btn'}"><i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i><span>Dashboard Monitoring</span></button>
+      <button onclick="mfkState.subTab='form-unit'; renderMfkWorkspace()" class="ios-btn px-4 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5 ${mfkState.subTab === 'form-unit' ? 'bg-rose-600 text-white shadow-md' : 'sec-btn'}"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i><span>Buat Laporan Baru (Unit)</span></button>
+      <button onclick="mfkState.subTab='panel-umum'; renderMfkWorkspace()" class="ios-btn px-4 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5 ${mfkState.subTab === 'panel-umum' ? 'bg-teal-600 text-white shadow-md' : 'sec-btn'}"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i><span>Panel Tindak Lanjut Umum</span>${s.menunggu > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px]">${s.menunggu}</span>` : ''}</button>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <select onchange="fetchMfkTickets(true, this.value)" class="form-input px-3 py-2 rounded-2xl text-xs font-semibold shadow-sm focus:outline-none">${monthOptions}</select>
+      <button onclick="printMonthlyMfkReport()" class="ios-btn px-3.5 py-2 rounded-2xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 shadow-md shadow-teal-600/20 flex items-center gap-1.5" title="Cetak Laporan Bulanan MFK (A4)"><i data-lucide="printer" class="w-3.5 h-3.5"></i><span>Cetak Laporan Bulanan</span></button>
+      <a href="https://docs.google.com/spreadsheets/d/1X_B7sb21MCYw4zTs8vX9pcxoe_hDyiFKNzlJHxIJv3E/edit?gid=159580129#gid=159580129" target="_blank" class="ios-btn sec-btn px-3 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5" title="Lihat Spreadsheet Asli"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i><span class="hidden sm:inline">Sheet Asli</span></a>
+    </div>
+  </div>`;
+  
+  let tabBodyHtml = '';
+
+  if (mfkState.subTab === 'dashboard') {
+    const filteredTickets = mfkState.tickets.filter(t => {
+      const matchUnit = mfkState.filterUnit === 'ALL' || t.unit.toLowerCase() === mfkState.filterUnit.toLowerCase();
+      const matchStatus = mfkState.filterStatus === 'ALL' || t.status.toLowerCase() === mfkState.filterStatus.toLowerCase();
+      const matchUrgensi = !mfkState.filterUrgensi || mfkState.filterUrgensi === 'ALL' || String(t.urgensi) === String(mfkState.filterUrgensi);
+      return matchUnit && matchStatus && matchUrgensi;
+    });
+
+    const unitFilterOptions = ['ALL', ...UNIT_LIST].map(u => `<option value="${u}" ${mfkState.filterUnit === u ? 'selected' : ''}>${u === 'ALL' ? 'Semua Unit / Lokasi Spesifik' : u}</option>`).join('');
+
+    const isAllActive   = (mfkState.filterStatus === 'ALL' && (!mfkState.filterUrgensi || mfkState.filterUrgensi === 'ALL'));
+    const isMenungguAct = (mfkState.filterStatus === 'Menunggu');
+    const isProsesAct   = (mfkState.filterStatus === 'Proses');
+    const isGantiAct    = (mfkState.filterStatus === 'Rekomendasi Ganti');
+    const isSelesaiAct  = (mfkState.filterStatus === 'Selesai');
+    const isKritisAct   = (String(mfkState.filterUrgensi) === '3');
+
+    const kpiCardsHtml = `<div class="grid grid-cols-2 sm:grid-cols-6 gap-3 mb-6">
+      <button type="button" onclick="toggleMfkQuickFilter('ALL', 'ALL')" class="ios-btn glass-card text-left rounded-2xl p-4 transition-all cursor-pointer ${isAllActive ? 'ring-2 ring-slate-800 bg-slate-900/5 shadow-md' : 'opacity-85 hover:opacity-100'}">
+        <div class="flex items-center justify-between">
+          <p class="text-[11px] font-semibold" style="color: var(--text-muted)">Total Laporan</p>
+          ${isAllActive ? '<span class="w-2 h-2 rounded-full bg-slate-800"></span>' : ''}
+        </div>
+        <p class="text-2xl font-bold mt-1" style="color: var(--text-primary)">${s.total}</p>
+      </button>
+
+      <button type="button" onclick="toggleMfkQuickFilter('STATUS', 'Menunggu')" class="ios-btn glass-card text-left rounded-2xl p-4 border-l-4 border-l-amber-400 transition-all cursor-pointer ${isMenungguAct ? 'ring-2 ring-amber-500 bg-amber-500/10 shadow-md' : 'opacity-85 hover:opacity-100'}">
+        <div class="flex items-center justify-between">
+          <p class="text-[11px] font-semibold text-amber-600">Menunggu Respon</p>
+          ${isMenungguAct ? '<span class="w-2 h-2 rounded-full bg-amber-500"></span>' : ''}
+        </div>
+        <p class="text-2xl font-bold mt-1 text-amber-600">${s.menunggu}</p>
+      </button>
+
+      <button type="button" onclick="toggleMfkQuickFilter('STATUS', 'Proses')" class="ios-btn glass-card text-left rounded-2xl p-4 border-l-4 border-l-sky-500 transition-all cursor-pointer ${isProsesAct ? 'ring-2 ring-sky-500 bg-sky-500/10 shadow-md' : 'opacity-85 hover:opacity-100'}">
+        <div class="flex items-center justify-between">
+          <p class="text-[11px] font-semibold text-sky-600">Sedang Diproses</p>
+          ${isProsesAct ? '<span class="w-2 h-2 rounded-full bg-sky-500"></span>' : ''}
+        </div>
+        <p class="text-2xl font-bold mt-1 text-sky-600">${s.proses}</p>
+      </button>
+
+      <button type="button" onclick="toggleMfkQuickFilter('STATUS', 'Rekomendasi Ganti')" class="ios-btn glass-card text-left rounded-2xl p-4 border-l-4 border-l-purple-500 transition-all cursor-pointer ${isGantiAct ? 'ring-2 ring-purple-500 bg-purple-500/10 shadow-md' : 'opacity-85 hover:opacity-100'}">
+        <div class="flex items-center justify-between">
+          <p class="text-[11px] font-semibold text-purple-600">Rekomendasi Ganti</p>
+          ${isGantiAct ? '<span class="w-2 h-2 rounded-full bg-purple-500"></span>' : ''}
+        </div>
+        <p class="text-2xl font-bold mt-1 text-purple-600">${s.rekomendasiGanti || 0}</p>
+      </button>
+
+      <button type="button" onclick="toggleMfkQuickFilter('STATUS', 'Selesai')" class="ios-btn glass-card text-left rounded-2xl p-4 border-l-4 border-l-emerald-500 transition-all cursor-pointer ${isSelesaiAct ? 'ring-2 ring-emerald-500 bg-emerald-500/10 shadow-md' : 'opacity-85 hover:opacity-100'}">
+        <div class="flex items-center justify-between">
+          <p class="text-[11px] font-semibold text-emerald-600">Selesai Perbaikan</p>
+          ${isSelesaiAct ? '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>' : ''}
+        </div>
+        <p class="text-2xl font-bold mt-1 text-emerald-600">${s.selesai}</p>
+      </button>
+
+      <button type="button" onclick="toggleMfkQuickFilter('URGENSI', '3')" class="ios-btn glass-card text-left rounded-2xl p-4 border-l-4 border-l-rose-500 transition-all cursor-pointer ${isKritisAct ? 'ring-2 ring-rose-500 bg-rose-500/10 shadow-md' : 'opacity-85 hover:opacity-100'}">
+        <div class="flex items-center justify-between">
+          <p class="text-[11px] font-semibold text-rose-600">Urgensi Kritis (3)</p>
+          ${isKritisAct ? '<span class="w-2 h-2 rounded-full bg-rose-500"></span>' : ''}
+        </div>
+        <p class="text-2xl font-bold mt-1 text-rose-600">${s.kritis}</p>
+      </button>
+    </div>`;
+
+    tabBodyHtml = `${kpiCardsHtml}
+    <div class="glass-card no-lift rounded-2xl p-3.5 mb-5 flex flex-wrap items-center justify-between gap-3"><div class="flex flex-wrap items-center gap-2"><select onchange="mfkState.filterUnit=this.value; renderMfkWorkspace()" class="form-input px-3 py-1.5 rounded-xl text-xs font-semibold">${unitFilterOptions}</select></div><button onclick="fetchMfkTickets(true)" class="ios-btn sec-btn px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Sinkronkan Sekarang</span></button></div>
+    <div class="space-y-3.5">${filteredTickets.length === 0 ? `<div class="glass-card no-lift rounded-3xl p-10 text-center"><p class="text-sm font-bold" style="color: var(--text-primary)">Belum ada data laporan pada filter ini</p><p class="text-xs mt-1" style="color: var(--text-muted)">Klik tombol "Buat Laporan Baru (Unit)" untuk mengirim keluhan kerusakan fasilitas.</p></div>` : filteredTickets.map(t => {
+      const stLower = t.status.toLowerCase();
+      const statusBadge = stLower === 'selesai' ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30' : stLower === 'proses' ? 'bg-sky-500/15 text-sky-600 border-sky-500/30' : stLower === 'rekomendasi ganti' ? 'bg-purple-500/15 text-purple-600 border-purple-500/30' : 'bg-amber-500/15 text-amber-600 border-amber-500/30';
+      const urgBadge = Number(t.urgensi) === 3 ? 'bg-rose-600 text-white' : Number(t.urgensi) === 2 ? 'bg-amber-400 text-slate-900' : 'bg-emerald-600 text-white';
+      const urgStyle = Number(t.urgensi) === 3 ? 'background-color:#e11d48;color:#ffffff;' : Number(t.urgensi) === 2 ? 'background-color:#fbbf24;color:#0f172a;' : 'background-color:#059669;color:#ffffff;';
+
+      let waktuSelesaiText = 'Dalam antrean / pengerjaan';
+      if (stLower === 'selesai' && t.tanggalSelesai) {
+        waktuSelesaiText = `Selesai: ${formatWaktuPemisah(t.tanggalSelesai)} WIB (${t.durasi})`;
+      } else if (t.tanggalSelesai) {
+        waktuSelesaiText = `${formatWaktuPemisah(t.tanggalSelesai)} WIB`;
+      }
+
+      return `<div class="glass-card no-lift rounded-3xl p-5"><div class="flex flex-wrap items-start justify-between gap-3"><div><div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-slate-900 text-white">#${t.no}</span><span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-teal-500/15 text-teal-600">${t.unit}</span><span style="${urgStyle}" class="text-[11px] font-bold px-2 py-0.5 rounded-lg ${urgBadge}">Urgensi ${t.urgensi}</span>${t.jenisFasilitas ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-600">${t.jenisFasilitas}</span>` : ''}${t.tingkatKerusakan ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-purple-500/15 text-purple-600">Tingkat Rusak: ${t.tingkatKerusakan}</span>` : ''}<span class="text-[11px] font-semibold" style="color: var(--text-muted)">${t.kategori && t.kategori !== '-' ? `• ${t.kategori} ` : ''}• Lapor: ${formatWaktuPemisah(t.tanggalRusak)} WIB</span></div><h4 class="text-base font-bold mt-2" style="color: var(--text-primary)">${t.aset}</h4><p class="text-xs mt-1" style="color: var(--text-secondary)">${t.uraian}</p></div><div class="flex items-center gap-2"><span class="text-xs font-bold px-3 py-1 rounded-full border ${statusBadge}">${t.status}</span><button onclick="jumpToTicketResponse(${t.rowNumber})" title="Respon / Update Tiket (Bagian Umum)" class="ios-btn sec-btn p-2 rounded-xl text-xs font-semibold"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button></div></div><div class="mt-4 pt-3.5 card-divider grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"><div><span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-muted)">Analisis Awal (Umum/Teknisi)</span><p class="font-medium mt-0.5" style="color: var(--text-primary)">${t.analisisAwal || '-'}</p></div><div><span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-muted)">Riwayat Tindak Lanjut</span><p class="font-medium mt-0.5 whitespace-pre-line leading-relaxed" style="color: var(--text-primary)">${t.tindakLanjut || '-'}</p></div><div><span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-muted)">Respon Awal & Penyelesaian</span><p class="font-medium mt-0.5" style="color: var(--text-primary)">${t.waktuRespon ? `Direspon Umum: ${formatWaktuPemisah(t.waktuRespon)} WIB<br>` : ''}${waktuSelesaiText}</p></div></div></div>`;
+    }).join('')}</div>`;
+  }
+
+  if (mfkState.subTab === 'form-unit') {
+    const todayIso = new Date().toISOString().split('T')[0];
+    const jamSekarang = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    tabBodyHtml = `<div class="glass-card no-lift rounded-3xl p-6 max-w-2xl mx-auto"><div class="flex items-center gap-3 mb-5 pb-4 card-divider"><div class="w-10 h-10 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0"><i data-lucide="wrench" class="w-5 h-5"></i></div><div><h3 class="text-base font-bold" style="color: var(--text-primary)">Form Pelaporan Kerusakan Fasilitas (Unit)</h3><p class="text-xs" style="color: var(--text-muted)">Jam input otomatis tercatat (${jamSekarang} WIB) saat laporan dikirim.</p></div></div><form onsubmit="submitNewMfkReport(event)" class="space-y-4"><div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><div><label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Unit / Lokasi Spesifik *</label><select id="mfk-unit" required class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm"><option value="">-- Pilih Unit / Lokasi Spesifik --</option>${UNIT_LIST.map(u => `<option value="${u}">${u}</option>`).join('')}</select></div><div><label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Tanggal Kerusakan (Jam Otomatis) *</label><input type="date" id="mfk-tanggal" value="${todayIso}" required class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm" /></div></div><div><label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Nama Fasilitas / Aset (Kode Inventaris) *</label><input type="text" id="mfk-aset" required placeholder="Contoh: AC Split / UPS Krisbow / Wastafel" class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm" /></div><div><label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Tingkat Urgensi Pelayanan (Diisi Unit) *</label><div class="grid grid-cols-3 gap-2.5"><label class="cursor-pointer"><input type="radio" name="mfk-urgensi" value="1" class="peer hidden" /><div class="p-3 rounded-2xl border border-slate-300/60 text-center peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition"><p class="text-xs font-bold">1 • Rendah</p><p class="text-[10px] opacity-80">Tidak mengganggu layanan</p></div></label><label class="cursor-pointer"><input type="radio" name="mfk-urgensi" value="2" checked class="peer hidden" /><div class="p-3 rounded-2xl border border-slate-300/60 text-center peer-checked:bg-amber-500 peer-checked:text-slate-950 peer-checked:border-amber-500 transition"><p class="text-xs font-bold">2 • Sedang</p><p class="text-[10px] opacity-80">Perlu segera ditangani</p></div></label><label class="cursor-pointer"><input type="radio" name="mfk-urgensi" value="3" class="peer hidden" /><div class="p-3 rounded-2xl border border-slate-300/60 text-center peer-checked:bg-rose-600 peer-checked:text-white peer-checked:border-rose-600 transition"><p class="text-xs font-bold">3 • Kritis</p><p class="text-[10px] opacity-80">Menghambat layanan pasien</p></div></label></div></div><div><label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Uraian Detail Kerusakan *</label><textarea id="mfk-uraian" rows="3" required placeholder="Jelaskan gejala kerusakan secara jelas (misal: tidak dingin, bocor, mati total)..." class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm"></textarea></div><div class="pt-2 flex items-center justify-end gap-2.5"><button type="button" onclick="mfkState.subTab='dashboard'; renderMfkWorkspace()" class="ios-btn sec-btn px-4 py-2.5 rounded-2xl text-xs font-semibold">Batal</button><button type="submit" id="btn-submit-mfk" class="ios-btn px-6 py-2.5 rounded-2xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 shadow-lg shadow-rose-600/25 flex items-center gap-2"><i data-lucide="send" class="w-3.5 h-3.5"></i><span>Kirim Laporan Kerusakan</span></button></div></form></div>`;
+  }
+
+  if (mfkState.subTab === 'panel-umum') {
+    const isBelum = (t) => t.status.toLowerCase() === 'menunggu';
+    const countBelum = mfkState.tickets.filter(t => isBelum(t)).length;
+    const countSudah = mfkState.tickets.filter(t => !isBelum(t)).length;
+
+    const statusFilteredTickets = mfkState.tickets.filter(t => {
+      const f = mfkState.umumFilterStatus;
+      if (f === 'BELUM') return isBelum(t);
+      if (f === 'SUDAH') return !isBelum(t);
+      if (f === 'ALL') return true;
+      return t.status.toLowerCase() === f.toLowerCase();
+    });
+
+    const countU3 = statusFilteredTickets.filter(t => Number(t.urgensi) === 3).length;
+    const countU2 = statusFilteredTickets.filter(t => Number(t.urgensi) === 2).length;
+    const countU1 = statusFilteredTickets.filter(t => Number(t.urgensi) === 1).length;
+
+    let umumTickets = statusFilteredTickets.filter(t => {
+      if (mfkState.umumFilterUrgensi === 'ALL') return true;
+      return Number(t.urgensi) === Number(mfkState.umumFilterUrgensi);
+    });
+
+    umumTickets = [...umumTickets].sort((a, b) => Number(b.urgensi) - Number(a.urgensi));
+
+    let selectedTicket = umumTickets.find(t => t.rowNumber === mfkState.selectedTicketForUpdate) || umumTickets[0];
+    if (selectedTicket) {
+      mfkState.selectedTicketForUpdate = selectedTicket.rowNumber;
+    }
+
+    const getUrgensiMeta = (u) => {
+      const val = Number(u);
+      if (val === 3) return { label: 'Urgensi 3 • Kritis (Menghambat Layanan)', short: 'KRITIS', dot: 'bg-rose-500', badge: 'bg-rose-600 text-white', box: 'bg-rose-500/10 border-rose-500/30 text-rose-700' };
+      if (val === 2) return { label: 'Urgensi 2 • Sedang (Perlu Segera Ditangani)', short: 'SEDANG', dot: 'bg-amber-400', badge: 'bg-amber-400 text-slate-950', box: 'bg-amber-500/10 border-amber-500/30 text-amber-800' };
+      return { label: 'Urgensi 1 • Rendah (Tidak Mengganggu Layanan)', short: 'RENDAH', dot: 'bg-emerald-500', badge: 'bg-emerald-600 text-white', box: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-800' };
+    };
+
+    const selUrgensiMeta = selectedTicket ? getUrgensiMeta(selectedTicket.urgensi) : null;
+
+    const ticketCardsListHtml = umumTickets.length === 0
+      ? `<div class="p-5 rounded-2xl bg-slate-500/10 text-center text-xs font-semibold" style="color: var(--text-secondary)">Tidak ada tiket pada filter ini.</div>`
+      : umumTickets.map(t => {
+          const uMeta = getUrgensiMeta(t.urgensi);
+          const isSelected = selectedTicket && t.rowNumber === selectedTicket.rowNumber;
+          const uTextClass = isSelected
+            ? 'text-white'
+            : Number(t.urgensi) === 3
+              ? 'text-rose-600'
+              : Number(t.urgensi) === 2
+                ? 'text-amber-700'
+                : 'text-emerald-700';
+
+          return `<button type="button" onclick="mfkState.selectedTicketForUpdate=${t.rowNumber}; renderMfkWorkspace()" style="${isSelected ? '' : 'color: var(--text-primary);'}" class="w-full text-left p-3.5 rounded-2xl border transition flex flex-col gap-1.5 ${isSelected ? 'bg-slate-900 text-white border-slate-900 shadow-md' : 'sec-btn hover:border-teal-500/60'}"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-1.5 min-w-0"><span class="w-2.5 h-2.5 rounded-full shrink-0 ${uMeta.dot}"></span><span class="text-xs font-bold truncate">#${t.no} • ${t.unit}</span></div><span class="text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0 ${isSelected ? 'bg-white/20 text-white' : 'bg-slate-500/15'}" style="${isSelected ? '' : 'color: var(--text-primary);'}">${t.status}</span></div><p class="text-xs font-extrabold truncate">${t.aset}</p><p class="text-[11px] font-medium line-clamp-2 leading-snug" style="${isSelected ? 'color: #f1f5f9;' : 'color: var(--text-secondary);'}">${t.uraian}</p><div class="flex items-center justify-between text-[11px] font-bold pt-1 mt-0.5 border-t ${isSelected ? 'border-white/15' : 'border-slate-300/50'}"><span class="${uTextClass}">${uMeta.short}</span><span style="${isSelected ? 'color: #e2e8f0;' : 'color: var(--text-secondary);'}">${formatWaktuPemisah(t.tanggalRusak)}</span></div></button>`;
+        }).join('');
+
+    tabBodyHtml = `<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div class="lg:col-span-4 space-y-3">
+        <div class="glass-card no-lift rounded-3xl p-4 space-y-2.5">
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-500/10">
+            <button type="button" onclick="mfkState.umumFilterStatus='BELUM'; mfkState.selectedTicketForUpdate=null; renderMfkWorkspace()" class="py-1.5 px-2 rounded-xl text-[11px] font-bold transition ${mfkState.umumFilterStatus === 'BELUM' ? 'bg-amber-500 text-slate-950 shadow-sm' : ''}">Belum (${countBelum})</button>
+            <button type="button" onclick="mfkState.umumFilterStatus='SUDAH'; mfkState.selectedTicketForUpdate=null; renderMfkWorkspace()" class="py-1.5 px-2 rounded-xl text-[11px] font-bold transition ${mfkState.umumFilterStatus === 'SUDAH' ? 'bg-teal-600 text-white shadow-sm' : ''}">Sudah (${countSudah})</button>
+            <button type="button" onclick="mfkState.umumFilterStatus='ALL'; mfkState.selectedTicketForUpdate=null; renderMfkWorkspace()" class="py-1.5 px-2 rounded-xl text-[11px] font-bold transition ${mfkState.umumFilterStatus === 'ALL' ? 'bg-slate-900 text-white shadow-sm' : ''}">Semua (${mfkState.tickets.length})</button>
+          </div>
+          <div class="space-y-1.5 pt-1">
+            <button type="button" onclick="mfkState.umumFilterUrgensi='ALL'; mfkState.selectedTicketForUpdate=null; renderMfkWorkspace()" class="ios-btn w-full px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center justify-between border ${mfkState.umumFilterUrgensi === 'ALL' ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'sec-btn'}"><span>SEMUA</span><span class="px-2 py-0.5 rounded-lg text-[11px] ${mfkState.umumFilterUrgensi === 'ALL' ? 'bg-white/20 text-white' : 'bg-slate-500/15'}">${statusFilteredTickets.length}</span></button>
+            <button type="button" onclick="mfkState.umumFilterUrgensi='3'; mfkState.selectedTicketForUpdate=null; renderMfkWorkspace()" class="ios-btn w-full px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center justify-between border ${mfkState.umumFilterUrgensi === '3' ? 'bg-rose-600 text-white border-rose-600 shadow-sm' : 'bg-rose-500/10 text-rose-600 border-rose-500/25'}"><span>KRITIS</span><span class="px-2 py-0.5 rounded-lg text-[11px] ${mfkState.umumFilterUrgensi === '3' ? 'bg-white/25 text-white' : 'bg-rose-500/20'}">${countU3}</span></button>
+            <button type="button" onclick="mfkState.umumFilterUrgensi='2'; mfkState.selectedTicketForUpdate=null; renderMfkWorkspace()" class="ios-btn w-full px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center justify-between border ${mfkState.umumFilterUrgensi === '2' ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-sm' : 'bg-amber-500/10 text-amber-700 border-amber-500/25'}"><span>SEDANG</span><span class="px-2 py-0.5 rounded-lg text-[11px] ${mfkState.umumFilterUrgensi === '2' ? 'bg-black/15 text-slate-950' : 'bg-amber-500/20'}">${countU2}</span></button>
+            <button type="button" onclick="mfkState.umumFilterUrgensi='1'; mfkState.selectedTicketForUpdate=null; renderMfkWorkspace()" class="ios-btn w-full px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center justify-between border ${mfkState.umumFilterUrgensi === '1' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25'}"><span>RENDAH</span><span class="px-2 py-0.5 rounded-lg text-[11px] ${mfkState.umumFilterUrgensi === '1' ? 'bg-white/25 text-white' : 'bg-emerald-500/20'}">${countU1}</span></button>
+          </div>
+        </div>
+        <div class="glass-card no-lift rounded-3xl p-3.5">
+          <div class="flex items-center justify-between px-1 mb-2.5">
+            <span class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--text-primary)">Daftar Laporan (${umumTickets.length})</span>
+            <span class="text-[11px] font-semibold" style="color: var(--text-secondary)">Klik untuk buka</span>
+          </div>
+          <div class="space-y-2.5 max-h-[58vh] overflow-y-auto pr-1">${ticketCardsListHtml}</div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-8 glass-card no-lift rounded-3xl p-6">
+        <div class="flex items-center gap-3 mb-5 pb-4 card-divider">
+          <div class="w-10 h-10 rounded-2xl bg-teal-500/15 text-teal-600 flex items-center justify-center shrink-0"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
+          <div>
+            <h3 class="text-base font-bold" style="color: var(--text-primary)">Panel Tindak Lanjut Bagian Umum / IPSRS</h3>
+            <p class="text-xs" style="color: var(--text-muted)">Jam respon & update otomatis tercatat saat tombol Simpan ditekan.</p>
+          </div>
+        </div>
+        ${!selectedTicket ? `<div class="p-8 rounded-2xl bg-slate-500/10 text-center space-y-2"><p class="text-xs font-bold" style="color: var(--text-primary)">${mfkState.umumFilterStatus === 'BELUM' && countBelum === 0 ? 'Semua laporan di periode ini sudah ditindaklanjuti!' : `Tidak ada tiket yang sesuai filter di periode ${mfkState.activeMonth}.`}</p>${mfkState.umumFilterStatus === 'BELUM' && countSudah > 0 ? `<button type="button" onclick="mfkState.umumFilterStatus='SUDAH'; mfkState.umumFilterUrgensi='ALL'; renderMfkWorkspace()" class="ios-btn sec-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold">Lihat ${countSudah} Tiket yang Sudah Ditindaklanjuti</button>` : ''}</div>` : `<form onsubmit="submitUmumResponse(event)" class="space-y-4">
+          <div class="p-4 rounded-2xl border ${selUrgensiMeta.box} text-xs space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-current/15">
+              <span class="font-bold">#${selectedTicket.no} • Unit Pelapor: ${selectedTicket.unit} (Masuk: ${formatWaktuPemisah(selectedTicket.tanggalRusak)} WIB)</span>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${selUrgensiMeta.badge}">${selUrgensiMeta.label}</span>
+            </div>
+            <p><span class="font-bold">Aset:</span> ${selectedTicket.aset}${selectedTicket.kategori && selectedTicket.kategori !== '-' ? ` • <span class="font-bold">Kategori:</span> ${selectedTicket.kategori}` : ''}</p>
+            <p><span class="font-bold">Keluhan Unit:</span> ${selectedTicket.uraian}</p>
+            ${selectedTicket.waktuRespon ? `<p><span class="font-bold">Respon Pertama Umum:</span> ${formatWaktuPemisah(selectedTicket.waktuRespon)} WIB</p>` : ''}
+            ${selectedTicket.tindakLanjut && selectedTicket.tindakLanjut !== '-' ? `<div class="pt-1.5 mt-1 border-t border-current/15"><span class="font-bold block mb-0.5">Riwayat Tindak Lanjut Sebelumnya:</span><p class="whitespace-pre-line font-semibold opacity-95">${selectedTicket.tindakLanjut}</p></div>` : ''}
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Kategori Penyebab Kerusakan (Hasil Pengecekan Umum) *</label>
+            <select id="umum-kategori" required class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm font-semibold">
+              <option value="">-- Pilih Kategori Penyebab --</option>
+              ${KATEGORI_PENYEBAB_LIST.map(k => `<option value="${k}" ${selectedTicket.kategori === k ? 'selected' : ''}>${k}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Penyebab Kerusakan (Analisis Awal Teknisi/Umum) *</label>
+            <textarea id="umum-analisis" rows="2" required placeholder="Contoh: Freon habis / kapasitor kompresor lemah..." class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm">${selectedTicket.analisisAwal === '-' ? '' : selectedTicket.analisisAwal}</textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Catatan Tindak Lanjut / Progres Terbaru *</label>
+            <textarea id="umum-tindaklanjut" rows="2" required placeholder="Contoh: Pengajuan dana disetujui, kapasitor baru sudah dipasang & AC kembali dingin..." class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm"></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <div class="flex items-center gap-1.5 mb-1.5">
+                <label for="umum-jenis-fasilitas" class="block text-xs font-bold" style="color: var(--text-primary)">Jenis Fasilitas Kerusakan *</label>
+                <div class="relative group inline-flex items-center">
+                  <button type="button" tabindex="0" aria-label="Panduan Jenis Fasilitas" class="w-4 h-4 rounded-full bg-amber-500 text-slate-950 hover:bg-amber-400 flex items-center justify-center text-[10px] font-extrabold transition cursor-help shadow-xs">!</button>
+                  <div style="background-color: #0f172a; color: #f8fafc; border-color: #334155;" class="pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all duration-200 absolute left-0 bottom-full mb-2 w-72 sm:w-80 p-3.5 rounded-2xl shadow-2xl border z-50 text-[11px] leading-relaxed">
+                    <p style="color: #5eead4; border-color: #334155;" class="font-extrabold mb-2 pb-1.5 border-b">Panduan Kategori Jenis Fasilitas:</p>
+                    <div class="space-y-1.5">
+                      ${JENIS_FASILITAS_DETAIL.map(d => `<div><span style="color: #fcd34d;" class="font-extrabold">${d.nama}:</span> <span style="color: #f1f5f9;">${d.cakupan}</span></div>`).join('')}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <select id="umum-jenis-fasilitas" required class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm font-semibold">
+                <option value="">-- Pilih Jenis Fasilitas --</option>
+                ${JENIS_FASILITAS_LIST.map(jf => `<option value="${jf}" ${selectedTicket.jenisFasilitas === jf ? 'selected' : ''}>${jf}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Tingkat Kerusakan *</label>
+              <select id="umum-tingkat" required class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm">
+                <option value="1" ${selectedTicket.tingkatKerusakan === 1 ? 'selected' : ''}>1 • Ringan</option>
+                <option value="2" ${selectedTicket.tingkatKerusakan === 2 ? 'selected' : ''}>2 • Sedang</option>
+                <option value="3" ${selectedTicket.tingkatKerusakan === 3 ? 'selected' : ''}>3 • Berat</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Update Status *</label>
+              <select id="umum-status" required class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm font-bold">
+                ${STATUS_LIST.map(st => `<option value="${st}" ${selectedTicket.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">PIN Bagian Umum *</label>
+              <input type="password" id="umum-pin" value="${mfkState.umumPinUnlocked}" required placeholder="Masukkan PIN" class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm" />
+            </div>
+          </div>
+          <div class="pt-2 flex flex-wrap items-center justify-between gap-2.5">
+            <button type="button" id="btn-delete-umum" onclick="deleteUmumReport(${selectedTicket.rowNumber}, '${selectedTicket.no}', '${selectedTicket.unit.replace(/'/g, "\\'")}', '${selectedTicket.aset.replace(/'/g, "\\'")}')" class="ios-btn px-4 py-2.5 rounded-2xl bg-rose-500/15 text-rose-600 border border-rose-500/30 hover:bg-rose-600 hover:text-white text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Hapus Laporan Dobel</span>
+            </button>
+            <button type="submit" id="btn-submit-umum" class="ios-btn px-6 py-2.5 rounded-2xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 shadow-lg shadow-teal-600/25 flex items-center gap-2">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              <span>Simpan Update Bagian Umum</span>
+            </button>
+          </div>
+        </form>`}
+      </div>
+    </div>`;
+  }
+
+  workspaceEl.innerHTML = subNavHtml + tabBodyHtml;
+  lucide.createIcons();
+}
+
+async function submitNewMfkReport(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btn-submit-mfk');
+  btn.disabled = true;
+  btn.innerHTML = '<span>Mengirim ke Google Sheets...</span>';
+
+  const urgensiVal = document.querySelector('input[name="mfk-urgensi"]:checked')?.value || '2';
+  const payload = {
+    action: 'create',
+    tanggalRusak: document.getElementById('mfk-tanggal').value,
+    unit: document.getElementById('mfk-unit').value,
+    aset: document.getElementById('mfk-aset').value,
+    urgensi: Number(urgensiVal),
+    uraian: document.getElementById('mfk-uraian').value
+  };
+
+  try {
+    const res = await fetch(MFK_API_URL, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      playSoftChime();
+      showToast(data.message, 'teal');
+      mfkState.subTab = 'dashboard';
+      await fetchMfkTickets(false, data.month);
+    } else {
+      alert('Gagal mengirim laporan: ' + (data.error || 'Terjadi kesalahan'));
+    }
+  } catch (err) {
+    alert('Koneksi gagal saat mengirim laporan: ' + err.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<span>Kirim Laporan Kerusakan</span>';
+    }
+  }
+}
+
+async function submitUmumResponse(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btn-submit-umum');
+  const pin = document.getElementById('umum-pin').value;
+
+  btn.disabled = true;
+  btn.innerHTML = '<span>Menyimpan...</span>';
+
+  const payload = {
+    action: 'update',
+    pin: pin,
+    month: mfkState.activeMonth,
+    rowNumber: mfkState.selectedTicketForUpdate || mfkState.tickets[0]?.rowNumber,
+    kategori: document.getElementById('umum-kategori').value,
+    analisisAwal: document.getElementById('umum-analisis').value,
+    tindakLanjut: document.getElementById('umum-tindaklanjut').value,
+    jenisFasilitas: document.getElementById('umum-jenis-fasilitas').value,
+    tingkatKerusakan: Number(document.getElementById('umum-tingkat').value),
+    status: document.getElementById('umum-status').value
+  };
+
+  try {
+    const res = await fetch(MFK_API_URL, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      sessionStorage.setItem('cikmed_umum_pin', pin);
+      mfkState.umumPinUnlocked = pin;
+      showToast(data.message, 'teal');
+      mfkState.subTab = 'dashboard';
+      await fetchMfkTickets(false);
+    } else {
+      alert(data.error || 'Gagal menyimpan update.');
+    }
+  } catch (err) {
+    alert('Koneksi gagal: ' + err.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<span>Simpan Update Bagian Umum</span>';
+    }
+  }
+}
+
+async function deleteUmumReport(rowNumber, ticketNo, unitName, asetName) {
+  const pinInput = document.getElementById('umum-pin');
+  const pin = pinInput ? pinInput.value.trim() : '';
+
+  if (!pin) {
+    alert('Masukkan PIN Bagian Umum terlebih dahulu sebelum menghapus laporan.');
+    if (pinInput) pinInput.focus();
+    return;
+  }
+
+  const yakin = confirm(`Yakin ingin menghapus permanen tiket #${ticketNo} (${unitName} - ${asetName}) karena laporan double?\n\nTindakan ini akan langsung menghapus baris data di Google Sheets.`);
+  if (!yakin) return;
+
+  const btn = document.getElementById('btn-delete-umum');
+  const originalHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span>Menghapus...</span>';
+
+  try {
+    const res = await fetch(MFK_API_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'delete',
+        pin: pin,
+        month: mfkState.activeMonth,
+        rowNumber: rowNumber
+      })
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      sessionStorage.setItem('cikmed_umum_pin', pin);
+      mfkState.umumPinUnlocked = pin;
+      mfkState.selectedTicketForUpdate = null;
+      showToast(data.message || `Tiket #${ticketNo} berhasil dihapus.`, 'rose');
+      await fetchMfkTickets(false);
+      renderMfkWorkspace();
+    } else {
+      alert(data.error || 'Gagal menghapus laporan.');
+    }
+  } catch (err) {
+    alert('Koneksi gagal saat menghapus laporan: ' + err.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+      lucide.createIcons();
+    }
+  }
+}
+
+function parseDurationToMinutes(durStr, startStr, endStr) {
+  const parseDt = (s) => {
+    if (!s) return null;
+    const m = String(s).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[\s|]+(\d{1,2}):(\d{2}))?/);
+    if (!m) return null;
+    return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), m[4] ? Number(m[4]) : 0, m[5] ? Number(m[5]) : 0, 0);
+  };
+
+  const dStart = parseDt(startStr);
+  const dEnd = parseDt(endStr);
+  if (dStart && dEnd && dEnd.getTime() >= dStart.getTime()) {
+    return Math.max(1, Math.floor((dEnd.getTime() - dStart.getTime()) / 60000));
+  }
+
+  if (!durStr) return null;
+  const str = String(durStr).toLowerCase().trim();
+  if (/^\d+(\.\d+)?$/.test(str)) {
+    return Math.round(Number(str) * 24 * 60);
+  }
+
+  let totalMins = 0;
+  const dayMatch = str.match(/(\d+)\s*hari/);
+  const hourMatch = str.match(/(\d+)\s*jam/);
+  const minMatch = str.match(/(\d+)\s*(?:mnt|menit)/);
+
+  if (dayMatch) totalMins += Number(dayMatch[1]) * 24 * 60;
+  if (hourMatch) totalMins += Number(hourMatch[1]) * 60;
+  if (minMatch) totalMins += Number(minMatch[1]);
+
+  return totalMins > 0 ? totalMins : null;
+}
+
+function formatMinutesToHuman(totalMins) {
+  if (totalMins === null || isNaN(totalMins) || totalMins <= 0) return '-';
+  const minsRounded = Math.round(totalMins);
+  const days = Math.floor(minsRounded / (60 * 24));
+  const hours = Math.floor((minsRounded % (60 * 24)) / 60);
+  const mins = minsRounded % 60;
+
+  if (days > 0) {
+    return hours > 0 ? `${days} hari ${hours} jam` : `${days} hari`;
+  }
+  if (hours > 0) {
+    return mins > 0 ? `${hours} jam ${mins} mnt` : `${hours} jam`;
+  }
+  return `${mins} menit`;
+}
+
+function printMonthlyMfkReport() {
+  const tickets = mfkState.tickets || [];
+  if (tickets.length === 0) {
+    alert(`Belum ada data laporan kerusakan pada periode ${mfkState.activeMonth || 'ini'} untuk dicetak.`);
+    return;
+  }
+
+  const bulanMap = {
+    Jan: 'Januari', Feb: 'Februari', Mar: 'Maret', Apr: 'April',
+    Mei: 'Mei', Jun: 'Juni', Jul: 'Juli', Agu: 'Agustus',
+    Sep: 'September', Okt: 'Oktober', Nov: 'November', Des: 'Desember'
+  };
+  const periodParts = (mfkState.activeMonth || '').split(' ');
+  const periodeFull = periodParts.length === 2
+    ? `${bulanMap[periodParts[0]] || periodParts[0]} ${periodParts[1]}`
+    : (mfkState.activeMonth || 'Bulan Berjalan');
+
+  const tglCetak = new Date().toLocaleDateString('id-ID', {
+    day: '2-digit', month: 'long', year: 'numeric'
+  });
+
+  const sortedTickets = [...tickets].sort((a, b) => Number(a.no) - Number(b.no));
+
+  const kategoriGroups = [
+    ...JENIS_FASILITAS_DETAIL,
+    { nama: 'BELUM DIKLASIFIKASI', cakupan: 'Laporan unit yang masih menunggu pengecekan & klasifikasi Bagian Umum.' }
+  ];
+
+  let grandTotal = 0, grandMenunggu = 0, grandProses = 0, grandGanti = 0, grandSelesai = 0;
+  let grandU1 = 0, grandU2 = 0, grandU3 = 0;
+
+  let allCompletedDurationsMins = [];
+  let allResponseTimesMins = [];
+  let selesaiUnder24h = 0;
+  let selesaiOver24h = 0;
+
+  sortedTickets.forEach(t => {
+    const respMins = parseDurationToMinutes(null, t.tanggalRusak, t.waktuRespon);
+    if (respMins !== null) allResponseTimesMins.push(respMins);
+
+    if (t.status.toLowerCase() === 'selesai') {
+      const solMins = parseDurationToMinutes(t.durasi, t.tanggalRusak, t.tanggalSelesai);
+      if (solMins !== null) {
+        allCompletedDurationsMins.push(solMins);
+        if (solMins <= 24 * 60) selesaiUnder24h++;
+        else selesaiOver24h++;
+      }
+    }
+  });
+
+  const summaryRowsHtml = kategoriGroups.map((kat, idx) => {
+    const items = sortedTickets.filter(t => {
+      const jf = (t.jenisFasilitas || '').trim().toUpperCase();
+      if (kat.nama === 'BELUM DIKLASIFIKASI') {
+        return !jf || !JENIS_FASILITAS_LIST.includes(jf);
+      }
+      return jf === kat.nama;
+    });
+
+    if (kat.nama === 'BELUM DIKLASIFIKASI' && items.length === 0) return '';
+
+    const total = items.length;
+    const menunggu = items.filter(t => t.status.toLowerCase() === 'menunggu').length;
+    const proses = items.filter(t => t.status.toLowerCase() === 'proses').length;
+    const ganti = items.filter(t => t.status.toLowerCase() === 'rekomendasi ganti').length;
+    const selesaiItems = items.filter(t => t.status.toLowerCase() === 'selesai');
+    const selesai = selesaiItems.length;
+    const belumSelesai = menunggu + proses + ganti;
+
+    const u1 = items.filter(t => Number(t.urgensi) === 1).length;
+    const u2 = items.filter(t => Number(t.urgensi) === 2).length;
+    const u3 = items.filter(t => Number(t.urgensi) === 3).length;
+
+    const pembagiTotal = selesai + belumSelesai;
+    const persenSelesai = pembagiTotal > 0 ? Math.round((selesai / pembagiTotal) * 100) : 0;
+
+    const katDurations = selesaiItems
+      .map(t => parseDurationToMinutes(t.durasi, t.tanggalRusak, t.tanggalSelesai))
+      .filter(m => m !== null);
+    const avgKatMins = katDurations.length > 0
+      ? katDurations.reduce((acc, v) => acc + v, 0) / katDurations.length
+      : null;
+    const avgKatText = formatMinutesToHuman(avgKatMins);
+
+    grandTotal += total;
+    grandMenunggu += menunggu;
+    grandProses += proses;
+    grandGanti += ganti;
+    grandSelesai += selesai;
+    grandU1 += u1;
+    grandU2 += u2;
+    grandU3 += u3;
+
+    const capaianCellHtml = pembagiTotal > 0
+      ? `<span style="font-size:8pt; color:${persenSelesai === 100 ? '#047857' : '#0f172a'};">${persenSelesai}%</span><br><span style="font-size:6.5pt; font-weight:normal; color:#475569;">(${selesai}/${pembagiTotal})</span>`
+      : '-';
+
+    return `<tr>
+      <td style="text-align:center;">${idx + 1}</td>
+      <td><b>${kat.nama}</b><br><span style="font-size:6.7pt; color:#475569;">${kat.cakupan}</span></td>
+      <td style="text-align:center; font-weight:bold; border-right: 2px solid #0f172a;">${total}</td>
+      <td style="text-align:center; background:#fffafb;">${u3 > 0 ? `<b style="color:#b91c1c;">${u3}</b>` : '0'}</td>
+      <td style="text-align:center; background:#fffafb;">${u2}</td>
+      <td style="text-align:center; background:#fffafb; border-right: 2px solid #0f172a;">${u1}</td>
+      <td style="text-align:center; background:#f8fafc;">${menunggu}</td>
+      <td style="text-align:center; background:#f8fafc;">${proses}</td>
+      <td style="text-align:center; background:#f8fafc;">${ganti}</td>
+      <td style="text-align:center; background:#f0fdf4; font-weight:bold; color:#047857;">${selesai}</td>
+      <td style="text-align:center; background:#f0fdf4; font-weight:bold;">${capaianCellHtml}</td>
+      <td style="text-align:center; font-weight:bold; color:#0f172a;">${avgKatText}</td>
+    </tr>`;
+  }).join('');
+
+  const grandBelumSelesai = grandMenunggu + grandProses + grandGanti;
+  const grandPembagi = grandSelesai + grandBelumSelesai;
+  const grandPersen = grandPembagi > 0 ? Math.round((grandSelesai / grandPembagi) * 100) : 0;
+
+  const grandAvgSolMins = allCompletedDurationsMins.length > 0
+    ? allCompletedDurationsMins.reduce((a, b) => a + b, 0) / allCompletedDurationsMins.length
+    : null;
+  const grandAvgRespMins = allResponseTimesMins.length > 0
+    ? allResponseTimesMins.reduce((a, b) => a + b, 0) / allResponseTimesMins.length
+    : null;
+
+  const totalEvaluatedSelesai = selesaiUnder24h + selesaiOver24h;
+  const pctUnder24h = totalEvaluatedSelesai > 0 ? Math.round((selesaiUnder24h / totalEvaluatedSelesai) * 100) : 0;
+  const pctOver24h = totalEvaluatedSelesai > 0 ? (100 - pctUnder24h) : 0;
+
+  const detailPerKategoriHtml = kategoriGroups.map(kat => {
+    const items = sortedTickets.filter(t => {
+      const jf = (t.jenisFasilitas || '').trim().toUpperCase();
+      if (kat.nama === 'BELUM DIKLASIFIKASI') {
+        return !jf || !JENIS_FASILITAS_LIST.includes(jf);
+      }
+      return jf === kat.nama;
+    });
+
+    if (items.length === 0) return '';
+
+    const rowsHtml = items.map((t, i) => {
+      const urgLabel = Number(t.urgensi) === 3 ? '3 (Kritis)' : Number(t.urgensi) === 2 ? '2 (Sedang)' : '1 (Rendah)';
+      const tkLabel = t.tingkatKerusakan === 3 ? 'Berat' : t.tingkatKerusakan === 2 ? 'Sedang' : t.tingkatKerusakan === 1 ? 'Ringan' : '-';
+      const katPenyebab = t.kategori && t.kategori !== '-' ? `<b>[${t.kategori}]</b> ` : '';
+      const analisis = t.analisisAwal && t.analisisAwal !== '-' ? `${katPenyebab}${t.analisisAwal}` : (katPenyebab || '-');
+      const riwayat = t.tindakLanjut && t.tindakLanjut !== '-' ? String(t.tindakLanjut).replace(/\n/g, '<br>') : '-';
+      const waktuRespon = t.waktuRespon ? formatWaktuPemisah(t.waktuRespon) : '-';
+      const waktuSelesai = t.status.toLowerCase() === 'selesai' && t.tanggalSelesai
+        ? `${formatWaktuPemisah(t.tanggalSelesai)}<br><b>(${t.durasi || '-'})</b>`
+        : (t.tanggalSelesai ? formatWaktuPemisah(t.tanggalSelesai) : '-');
+
+      const statusStyle = t.status.toLowerCase() === 'selesai'
+        ? 'background:#dcfce7; color:#166534; font-weight:bold;'
+        : t.status.toLowerCase() === 'rekomendasi ganti'
+          ? 'background:#f3e8ff; color:#6b21a8; font-weight:bold;'
+          : t.status.toLowerCase() === 'proses'
+            ? 'background:#ffedd5; color:#9a3412; font-weight:bold;'
+            : 'background:#fef9c3; color:#854d0e; font-weight:bold;';
+
+      return `<tr>
+        <td style="text-align:center;">${i + 1}<br><span style="font-size:6.8pt; color:#64748b;">(#${t.no})</span></td>
+        <td style="text-align:center;">${formatWaktuPemisah(t.tanggalRusak)}</td>
+        <td><b>${t.unit}</b></td>
+        <td><b>${t.aset}</b><br><span style="color:#334155;">${t.uraian}</span></td>
+        <td>${analisis}</td>
+        <td>${riwayat}</td>
+        <td style="text-align:center;">${urgLabel}<br><span style="font-size:7pt; color:#475569;">Rusak: ${tkLabel}</span></td>
+        <td style="text-align:center;">${waktuRespon}</td>
+        <td style="text-align:center;">${waktuSelesai}</td>
+        <td style="text-align:center; ${statusStyle}">${t.status}</td>
+      </tr>`;
+    }).join('');
+
+    return `<div class="kat-block">
+      <div class="kat-header">
+        <span>KATEGORI: ${kat.nama} (${items.length} Laporan)</span>
+        <span style="font-weight:normal; font-size:7.5pt;">Cakupan: ${kat.cakupan}</span>
+      </div>
+      <table class="tbl-mfk">
+        <thead>
+          <tr>
+            <th style="width:4%;">No</th>
+            <th style="width:10%;">Waktu Lapor</th>
+            <th style="width:10%;">Unit</th>
+            <th style="width:16%;">Aset &amp; Keluhan Unit</th>
+            <th style="width:14%;">Penyebab &amp; Analisis</th>
+            <th style="width:17%;">Riwayat Tindak Lanjut</th>
+            <th style="width:8%;">Urgensi / Tingkat</th>
+            <th style="width:8%;">Respon Umum</th>
+            <th style="width:8%;">Selesai &amp; Durasi</th>
+            <th style="width:5%;">Status</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>`;
+  }).join('');
+
+  const printHtml = [
+    '<!DOCTYPE html><html><head>',
+    `<title>Laporan Bulanan Pemeliharaan & Perbaikan Fasilitas (MFK) - ${periodeFull}</title>`,
+    '<style>',
+    '@page { size: A4 landscape; margin: 0; }',
+    '* { box-sizing: border-box; }',
+    'body { font-family: Arial, Helvetica, sans-serif; font-size: 8pt; color: #0f172a; margin: 0; padding: 1.4cm 1.6cm 1.5cm 1.6cm; width: 100%; }',
+    '.judul-dok { text-align: center; font-weight: bold; font-size: 10.5pt; text-decoration: underline; margin: 6px 0 3px; letter-spacing: 0.3px; }',
+    '.sub-dok { text-align: center; font-size: 8.2pt; color: #334155; margin-bottom: 10px; }',
+    '.meta-box { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 7.8pt; background: #f8fafc; border: 1px solid #cbd5e1; }',
+    '.meta-box td { padding: 5px 8px; border: 1px solid #cbd5e1; vertical-align: top; }',
+    '.sec-title { font-size: 8.8pt; font-weight: bold; background: #1e3a5f; color: #ffffff; padding: 5px 8px; margin-top: 10px; border-radius: 3px 3px 0 0; }',
+    'table.tbl-mfk { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 7.3pt; margin-bottom: 10px; }',
+    'table.tbl-mfk th, table.tbl-mfk td { border: 1px solid #334155; padding: 4px 5px; vertical-align: middle; word-wrap: break-word; overflow-wrap: break-word; line-height: 1.3; }',
+    'table.tbl-mfk th { background: #e2e8f0; color: #0f172a; text-align: center; font-weight: bold; }',
+    '.kat-block { margin-top: 10px; page-break-inside: avoid; }',
+    '.kat-header { background: #0f172a; color: #ffffff; padding: 4px 8px; font-weight: bold; font-size: 8pt; display: flex; justify-content: space-between; align-items: center; }',
+    '.ttd { width: 100%; margin-top: 18px; text-align: center; font-size: 8.2pt; page-break-inside: avoid; }',
+    '.ttd td { width: 33.33%; vertical-align: top; }',
+    '</style></head><body>',
+    getKopSuratHtml(),
+    '<div class="judul-dok">LAPORAN BULANAN PEMELIHARAAN &amp; PERBAIKAN KERUSAKAN FASILITAS (MFK)</div>',
+    `<div class="sub-dok">No. Dokumen: FRM/UMUM/MFK/001 &bull; Periode Laporan: <b>${periodeFull}</b> &bull; Dicetak: ${tglCetak}</div>`,
+    '<table class="meta-box">',
+    '<tr>',
+    `<td style="width:25%;"><b>Total Laporan Masuk:</b> ${grandTotal} Tiket<br><span style="color:#475569;">Kritis (3): ${grandU3} | Sedang (2): ${grandU2} | Rendah (1): ${grandU1}</span></td>`,
+    `<td style="width:25%;"><b>Capaian Penyelesaian:</b> ${grandSelesai} dari ${grandPembagi} (${grandPersen}%)<br><span style="color:#475569;">Belum Selesai: ${grandBelumSelesai} (Proses: ${grandProses}, Ganti: ${grandGanti}, Tunggu: ${grandMenunggu})</span></td>`,
+    `<td style="width:25%;"><b>Rata-rata Kecepatan Respon Awal:</b> ${formatMinutesToHuman(grandAvgRespMins)}<br><b>Rata-rata Lama Perbaikan Selesai:</b> ${formatMinutesToHuman(grandAvgSolMins)}</td>`,
+    `<td style="width:25%;"><b>Distribusi Lama Perbaikan (Selesai):</b><br><span style="color:#047857;"><b>&le; 24 Jam:</b> ${selesaiUnder24h} tiket (${pctUnder24h}%)</span> &bull; <span style="color:#b45309;"><b>&gt; 1 Hari:</b> ${selesaiOver24h} tiket (${pctOver24h}%)</span></td>`,
+    '</tr>',
+    '</table>',
+    '<div class="sec-title">I. REKAPITULASI KERUSAKAN &amp; RATA-RATA LAMA PERBAIKAN BERDASARKAN 6 KATEGORI FASILITAS</div>',
+    '<table class="tbl-mfk"><thead>',
+    '<tr>',
+    '<th rowspan="2" style="width:3.5%;">No</th>',
+    '<th rowspan="2" style="width:29.5%;">Kategori Jenis Fasilitas &amp; Cakupan</th>',
+    '<th rowspan="2" style="width:5.5%; border-right: 2px solid #0f172a;">Total<br>Tiket</th>',
+    '<th colspan="3" style="background:#fee2e2; color:#991b1b; border-right: 2px solid #0f172a;">TINGKAT URGENSI (PRIORITAS)</th>',
+    '<th colspan="5" style="background:#dcfce7; color:#166534;">STATUS PENGERJAAN &amp; CAPAIAN UMUM</th>',
+    '<th rowspan="2" style="width:13%;">Rata-rata<br>Lama Selesai</th>',
+    '</tr>',
+    '<tr>',
+    '<th style="width:5.5%; background:#fef2f2; color:#991b1b;">Kritis<br>(3)</th>',
+    '<th style="width:5.5%; background:#fef2f2; color:#991b1b;">Sedang<br>(2)</th>',
+    '<th style="width:5.5%; background:#fef2f2; color:#991b1b; border-right: 2px solid #0f172a;">Rendah<br>(1)</th>',
+    '<th style="width:6.5%; background:#f1f5f9;">Menunggu</th>',
+    '<th style="width:5.5%; background:#f1f5f9;">Proses</th>',
+    '<th style="width:6.5%; background:#f1f5f9;">Rek.<br>Ganti</th>',
+    '<th style="width:5.5%; background:#dcfce7; color:#166534;">Selesai</th>',
+    '<th style="width:8%; background:#dcfce7; color:#166534;">Capaian<br><span style="font-size:6.2pt; font-weight:normal;">(Selesai/Total)</span></th>',
+    '</tr>',
+    '</thead><tbody>',
+    summaryRowsHtml,
+    '<tr style="background:#e2e8f0; font-weight:bold; border-top: 2px solid #0f172a;">',
+    '<td colspan="2" style="text-align:center;">TOTAL / RATA-RATA KESELURUHAN (' + periodeFull.toUpperCase() + ')</td>',
+    `<td style="text-align:center; border-right: 2px solid #0f172a;">${grandTotal}</td>`,
+    `<td style="text-align:center; color:#b91c1c;">${grandU3}</td>`,
+    `<td style="text-align:center;">${grandU2}</td>`,
+    `<td style="text-align:center; border-right: 2px solid #0f172a;">${grandU1}</td>`,
+    `<td style="text-align:center;">${grandMenunggu}</td>`,
+    `<td style="text-align:center;">${grandProses}</td>`,
+    `<td style="text-align:center;">${grandGanti}</td>`,
+    `<td style="text-align:center; color:#047857;">${grandSelesai}</td>`,
+    `<td style="text-align:center; color:#047857;">${grandPersen}%<br><span style="font-size:6.5pt; font-weight:normal; color:#334155;">(${grandSelesai}/${grandPembagi})</span></td>`,
+    `<td style="text-align:center; color:#0f172a;">${formatMinutesToHuman(grandAvgSolMins)}</td>`,
+    '</tr></tbody></table>',
+    '<div class="sec-title">II. RINCIAN &amp; RIWAYAT TINDAK LANJUT KERUSAKAN PER KATEGORI FASILITAS</div>',
+    detailPerKategoriHtml,
+    '<table class="ttd"><tr>',
+    '<td>Dibuat Oleh,<br><b>Staf Bagian Umum / IPSRS</b><br><br><br><br>( ........................................ )</td>',
+    '<td>Diperiksa Oleh,<br><b>Kepala Bagian Umum &amp; MFK</b><br><br><br><br>( ........................................ )</td>',
+    `<td>Cikarang, ${tglCetak}<br><b>Direktur RS Cikarang Medika</b><br><br><br><br>( ........................................ )</td>`,
+    '</tr></table>',
+    '<' + '/body><' + '/html>'
+  ].join('');
+
+  const win = window.open('', '_blank');
+  if (!win) {
+    alert('Pop-up diblokir browser. Izinkan pop-up untuk mencetak laporan bulanan MFK.');
+    return;
+  }
+  win.document.open();
+  win.document.write(printHtml);
+  win.document.close();
+  win.focus();
+  setTimeout(() => win.print(), 350);
+}

@@ -1,0 +1,363 @@
+const workspaceEl = document.getElementById('workspace-container');
+const searchInput = document.getElementById('search-input');
+const modal = document.getElementById('app-modal');
+const modalTitle = document.getElementById('modal-title');
+const modalBody = document.getElementById('modal-body');
+const modalExtLink = document.getElementById('modal-ext-link');
+let currentSection = 'all-apps';
+
+function setTheme(themeName) {
+  document.documentElement.setAttribute('data-theme', themeName);
+  localStorage.setItem('cikmed_launcher_theme', themeName);
+  document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.themeBtn === themeName);
+  });
+}
+
+function loadLiquidWallpaper() {
+  const candidates = ['/bg/bg.jpg', '/bg/bg.png', '/bg/bg.webp', '/bg/bg.jpeg'];
+  function tryNext(index) {
+    if (index >= candidates.length) return;
+    const img = new Image();
+    img.onload = () => {
+      const bgValue = `linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.22)), url('${candidates[index]}')`;
+      document.documentElement.style.setProperty('--liquid-wallpaper', bgValue);
+      const orbs = document.querySelector('.liquid-orbs');
+      if (orbs) orbs.style.display = 'none';
+    };
+    img.onerror = () => tryNext(index + 1);
+    img.src = candidates[index];
+  }
+  tryNext(0);
+}
+
+function playSoftChime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.15);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.45);
+  } catch (e) {}
+}
+
+function showToast(msg, color = 'teal') {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  const badgeBg = color === 'rose' ? 'bg-rose-500' : 'bg-teal-600';
+  toast.className = 'pointer-events-auto bg-white/95 backdrop-blur-xl border border-slate-200 shadow-2xl rounded-2xl p-3.5 flex items-center gap-3 text-slate-800 modal-animate';
+  toast.innerHTML = `<span class="w-2.5 h-2.5 rounded-full ${badgeBg} shrink-0"></span><p class="text-xs font-semibold leading-snug">${msg}</p>`;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 5000);
+}
+
+function toggleSidebar(open) {
+  const sidebar = document.getElementById('main-sidebar');
+  const backdrop = document.getElementById('sidebar-backdrop');
+  if (open) {
+    sidebar.classList.remove('-translate-x-full');
+    backdrop.classList.remove('hidden');
+  } else {
+    sidebar.classList.add('-translate-x-full');
+    backdrop.classList.add('hidden');
+  }
+}
+
+function selectSection(sectionKey) {
+  currentSection = sectionKey;
+  const meta = SECTION_META[sectionKey];
+
+  const activeNavKey = (sectionKey === 'mfk-workspace' || sectionKey === 'kebersihan-workspace')
+    ? 'fasilitas'
+    : (sectionKey === 'ranap-workspace' ? 'pelayanan'
+    : (sectionKey === 'casemix-workspace' ? 'casemix'
+    : (sectionKey === 'rekred-workspace' ? 'kredensialing'
+    : ((sectionKey === 'hr-workspace' || sectionKey === 'notulensi-workspace') ? 'sdm' : sectionKey))));
+  document.querySelectorAll('[data-nav]').forEach(el => {
+    el.classList.toggle('active', el.dataset.nav === activeNavKey);
+  });
+
+  document.getElementById('breadcrumb-current').textContent = meta.title;
+  document.getElementById('section-badge').textContent = meta.badge;
+  document.getElementById('section-title').textContent = meta.title;
+  document.getElementById('section-desc').textContent = meta.desc;
+  document.getElementById('global-search-wrapper').style.display = 
+    (sectionKey === 'mfk-workspace' || sectionKey === 'kebersihan-workspace' || sectionKey === 'ranap-workspace' || sectionKey === 'casemix-workspace' || sectionKey === 'rekred-workspace' || sectionKey === 'hr-workspace' || sectionKey === 'notulensi-workspace' || sectionKey === 'server-lokal') ? 'none' : 'block';
+  toggleSidebar(false);
+  
+  renderContent();
+}
+
+function copyServerPath(pathText) {
+  navigator.clipboard.writeText(pathText);
+  showToast(`Path server disalin: ${pathText}`, 'teal');
+}
+
+async function openRadminServer(targetUrl, btnEl) {
+  const originalHtml = btnEl ? btnEl.innerHTML : '';
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.innerHTML = '<span>Mengecek Radmin VPN...</span>';
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 3200);
+
+  try {
+    await fetch(targetUrl, {
+      mode: 'no-cors',
+      cache: 'no-store',
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+    showToast('Radmin VPN terhubung! Membuka File Server RS...', 'teal');
+    window.open(targetUrl, '_blank');
+  } catch (err) {
+    clearTimeout(timeoutId);
+    showRadminWarningModal(targetUrl);
+  } finally {
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.innerHTML = originalHtml;
+      lucide.createIcons();
+    }
+  }
+}
+
+function showRadminWarningModal(targetUrl) {
+  modal.classList.remove('hidden');
+  modalExtLink.href = targetUrl;
+  modalExtLink.classList.remove('hidden');
+  modalTitle.textContent = 'Koneksi Server Lokal Gagal (No Connection)';
+  modalBody.innerHTML = `<div class="p-7 bg-white text-center"><div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4 shadow-inner"><i data-lucide="wifi-off" class="w-7 h-7"></i></div><h4 class="text-base font-bold text-slate-800">Radmin VPN Belum Nyala atau Tidak Terhubung</h4><p class="text-xs text-slate-500 max-w-md mx-auto mt-1.5 leading-relaxed">Server berkas berada di jaringan privat <b>26.101.65.134</b> dan tidak dapat dijangkau dari koneksi internet biasa.</p><div class="mt-5 p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-left max-w-md mx-auto space-y-2 text-xs text-slate-700"><p class="font-bold text-slate-800">Langkah Mengatasi:</p><p>1. Pastikan aplikasi <b>Radmin VPN</b> di komputer/laptop sudah dibuka dan tombol power dalam kondisi <b>ON (Biru/Aktif)</b>.</p><p>2. Pastikan status jaringan RS Cikarang Medika di Radmin VPN sudah <b>Online</b>.</p><p>3. Periksa kembali koneksi internet (Wi-Fi / LAN) komputer Anda.</p></div><div class="mt-6 flex items-center justify-center gap-2.5"><button onclick="closeModal()" class="ios-btn sec-btn px-4 py-2.5 rounded-xl text-xs font-semibold">Tutup</button><button onclick="closeModal(); openRadminServer('${targetUrl}')" class="ios-btn px-5 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 flex items-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Coba Hubungkan Lagi</span></button></div></div>`;
+  lucide.createIcons();
+}
+
+function renderContent() {
+  updateSidebarAppCounts();
+  const keyword = searchInput.value.toLowerCase();
+  const meta = SECTION_META[currentSection];
+
+  if (meta.type === 'mfk-workspace') {
+    renderMfkWorkspace();
+    return;
+  }
+  if (meta.type === 'hr-workspace') {
+    renderHrWorkspace();
+    return;
+  }
+  if (meta.type === 'notulensi-workspace') {
+    renderNotulensiWorkspace();
+    return;
+  }
+  if (meta.type === 'kebersihan-workspace') {
+    renderKebersihanWorkspace();
+    return;
+  }
+  if (meta.type === 'nas-embed') {
+    renderNasWorkspace();
+    return;
+  }
+  if (meta.type === 'ranap-workspace') {
+    renderRanapWorkspace();
+    return;
+    
+  }
+  if (meta.type === 'rekred-workspace') {
+    renderRekredWorkspace();
+    return;
+  }
+
+  if (meta.type === 'casemix-workspace') {
+    renderCasemixWorkspace(workspaceEl);
+    return;
+  }
+  
+
+  if (meta.type === 'apps') {
+    const filtered = APPS_DATA.filter(app => {
+      const matchCat = meta.cat === 'all' || app.category === meta.cat;
+      const matchText = app.title.toLowerCase().includes(keyword) || 
+                        app.subtitle.toLowerCase().includes(keyword) || 
+                        app.description.toLowerCase().includes(keyword);
+      return matchCat && matchText;
+    });
+
+    const cardsHtml = filtered.map((app, index) => {
+      let actionButtons = '';
+
+      if (app.isMfkApp) {
+        const pendingCount = mfkState.stats.menunggu || 0;
+        const pendingBadge = pendingCount > 0 ? `<span class="ml-1 px-1.5 py-0.5 rounded-full bg-white/25 text-[10px] font-bold">${pendingCount} Baru</span>` : '';
+        actionButtons = `<button onclick="openMfkWorkspace('form-unit')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 flex items-center justify-center gap-1.5 shadow-md shadow-rose-600/25"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i><span>Lapor Rusak</span></button><button onclick="openMfkWorkspace('dashboard')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1 shadow-md"><i data-lucide="activity" class="w-3.5 h-3.5 text-teal-400"></i><span>Dashboard</span>${pendingBadge}</button>`;
+      } else if (app.isKebersihanApp) {
+        actionButtons = `<button onclick="openKebersihanWorkspace('form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i><span>Isi Ceklis Jumat</span></button><button onclick="openKebersihanWorkspace('riwayat')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="printer" class="w-3.5 h-3.5 text-emerald-400"></i><span>Riwayat & Print</span></button>`;
+      } else if (app.isRanapApp) {
+        actionButtons = `<button onclick="openRanapWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-cyan-600 text-white text-xs font-semibold hover:bg-cyan-700 flex items-center justify-center gap-1.5 shadow-md shadow-cyan-600/25"><i data-lucide="activity" class="w-3.5 h-3.5"></i><span>Dashboard Ranap</span></button><a href="${app.sheetUrl}" target="_blank" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center" title="Buka Spreadsheet Asli"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i></a>`;
+      } else if (app.isCasemixApp) {
+        actionButtons = `<button onclick="openCasemixWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/25"><i data-lucide="file-badge-2" class="w-3.5 h-3.5"></i><span>Dashboard & Input</span></button><a href="${app.sheetUrl}" target="_blank" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center" title="Buka Spreadsheet Klaim BPJS"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i></a>`;
+      } else if (app.isHrApp) {
+        actionButtons = `<button onclick="openHrWorkspace('form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-sky-600 text-white text-xs font-semibold hover:bg-sky-700 flex items-center justify-center gap-1.5 shadow-md shadow-sky-600/25"><i data-lucide="file-signature" class="w-3.5 h-3.5"></i><span>Isi Form HR</span></button><button onclick="openHrWorkspace('hrd')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-sky-400"></i><span>Data HRD</span></button>`;
+      } else if (app.id === 'notulensi' || app.isNotulenApp) {
+        actionButtons = `<button onclick="openNotulensiWorkspace()" class="ios-btn w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-rose-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="notebook-pen" class="w-3.5 h-3.5"></i><span>Buka Notulensi Meeting</span></button>`;
+      } else if (app.webUrl) {
+        actionButtons = `<button onclick="openAppAction('${app.id}', 'web')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 flex items-center justify-center gap-1.5 shadow-md shadow-indigo-600/25"><i data-lucide="app-window" class="w-3.5 h-3.5"></i><span>Buka Aplikasi</span></button><a href="${app.webUrl}" target="_blank" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center" title="Buka di Tab Baru"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></a>`;
+      } else if (app.formUrl) {
+        actionButtons = `<button onclick="openAppAction('${app.id}', 'form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="file-edit" class="w-3.5 h-3.5"></i><span>Isi Form</span></button><a href="${app.sheetUrl}" target="_blank" class="ios-btn sec-btn flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i><span>Spreadsheet</span></a>`;
+      } else {
+        actionButtons = `<a href="${app.sheetUrl}" target="_blank" class="ios-btn w-full py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/25"><i data-lucide="table" class="w-3.5 h-3.5"></i><span>Buka Spreadsheet</span><i data-lucide="external-link" class="w-3 h-3 opacity-80"></i></a>`;
+      }
+
+      return `<div style="animation-delay: ${index * 45}ms" class="card-animate glass-card rounded-3xl p-5 flex flex-col justify-between"><div><div class="flex items-start justify-between gap-3 mb-4"><div class="app-icon-box w-12 h-12 rounded-2xl ${app.iconBg} text-white flex items-center justify-center shrink-0"><i data-lucide="${app.icon}" class="w-6 h-6"></i></div><span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${app.badgeColor}">${app.badge}</span></div><h3 class="text-base font-bold leading-snug" style="color: var(--text-primary)">${app.title}</h3><p class="text-xs font-medium mt-0.5" style="color: var(--text-accent)">${app.subtitle}</p><p class="text-xs mt-2.5 leading-relaxed" style="color: var(--text-muted)">${app.description}</p></div><div class="mt-5 pt-4 card-divider flex items-center gap-2">${actionButtons}</div></div>`;
+    }).join('');
+
+    workspaceEl.innerHTML = `<div id="content-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">${cardsHtml}</div>`;
+  } else {
+    const filteredDocs = DOCUMENTS_DATA.filter(doc => {
+      const matchSec = doc.section === meta.docSection;
+      const matchText = doc.title.toLowerCase().includes(keyword) || 
+                        doc.subtitle.toLowerCase().includes(keyword) || 
+                        doc.description.toLowerCase().includes(keyword);
+      return matchSec && matchText;
+    });
+
+    const docsHtml = filteredDocs.map((doc, index) => {
+      const escapedPath = doc.pathInfo.replace(/\\/g, '\\\\');
+      const hasLink = doc.docUrl && doc.docUrl !== '#';
+
+      let actionBtnHtml = '';
+      if (doc.isRekredApp) {
+        actionBtnHtml = `<button onclick="openRekredWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/20"><i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>Buka Direktori</span></button><a href="${doc.docUrl}" target="_blank" title="Buka Langsung di Google Drive" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center"><i data-lucide="external-link" class="w-3.5 h-3.5 text-amber-500"></i></a>`;
+      } else if (doc.requiresRadmin) {
+        actionBtnHtml = `<button onclick="openRadminServer('${doc.docUrl}', this)" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="globe" class="w-3.5 h-3.5"></i><span>Buka File Server</span></button><button onclick="copyServerPath('${escapedPath}')" title="Salin Alamat URL" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>`;
+      } else if (hasLink) {
+        actionBtnHtml = `<a href="${doc.docUrl}" target="_blank" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/20"><i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>Buka Direktori</span></a>`;
+      } else {
+        actionBtnHtml = `<button onclick="copyServerPath('${escapedPath}')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-800 text-white text-xs font-semibold hover:bg-slate-700 flex items-center justify-center gap-1.5 shadow-sm"><i data-lucide="hard-drive" class="w-3.5 h-3.5"></i><span>Salin Path Lokal</span></button>`;
+      }
+
+      return `<div style="animation-delay: ${index * 45}ms" class="card-animate glass-card rounded-3xl p-5 flex flex-col justify-between"><div><div class="flex items-start justify-between gap-3 mb-4"><div class="app-icon-box w-12 h-12 rounded-2xl ${doc.iconBg} text-white flex items-center justify-center shrink-0"><i data-lucide="${doc.icon}" class="w-6 h-6"></i></div><span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${doc.badgeColor}">${doc.sourceType}</span></div><h3 class="text-base font-bold leading-snug" style="color: var(--text-primary)">${doc.title}</h3><p class="text-xs font-medium mt-0.5" style="color: var(--text-accent)">${doc.subtitle}</p><p class="text-xs mt-2.5 leading-relaxed" style="color: var(--text-muted)">${doc.description}</p><div class="mt-3 px-2.5 py-1.5 rounded-xl bg-slate-500/10 border border-slate-400/20 flex items-center justify-between gap-2"><code class="text-[10px] truncate font-mono" style="color: var(--text-secondary)">${doc.pathInfo}</code><button onclick="copyServerPath('${escapedPath}')" title="Salin Alamat" class="shrink-0 p-1 rounded-lg hover:bg-slate-400/20" style="color: var(--text-primary)"><i data-lucide="copy" class="w-3 h-3"></i></button></div></div><div class="mt-4 pt-4 card-divider flex items-center gap-2">${actionBtnHtml}</div></div>`;
+    }).join('');
+
+    workspaceEl.innerHTML = `<div id="content-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">${docsHtml}</div>`;
+  }
+
+  lucide.createIcons();
+  
+}
+function updateSidebarAppCounts() {
+  if (typeof APPS_DATA === 'undefined') return;
+
+  const setCount = (elId, total) => {
+    const el = document.getElementById(elId);
+    if (el) el.textContent = total;
+  };
+
+  setCount('count-all', APPS_DATA.length);
+  setCount('count-mutu', APPS_DATA.filter(app => app.category === 'mutu').length);
+  setCount('count-pelayanan', APPS_DATA.filter(app => app.category === 'pelayanan').length);
+  setCount('count-sdm', APPS_DATA.filter(app => app.category === 'sdm').length);
+  setCount('count-casemix', APPS_DATA.filter(app => app.category === 'casemix').length);
+}
+
+async function renderNasWorkspace() {
+  const targetUrl = 'http://26.101.65.134/login?redirect=/files/';
+
+  workspaceEl.innerHTML = `<div class="glass-card no-lift rounded-3xl p-10 text-center max-w-xl mx-auto"><div class="w-12 h-12 rounded-2xl bg-teal-500/15 text-teal-600 flex items-center justify-center mx-auto mb-3 animate-pulse"><i data-lucide="wifi" class="w-6 h-6"></i></div><h3 class="text-base font-bold" style="color: var(--text-primary)">Menghubungkan ke File Server RS...</h3><p class="text-xs mt-1" style="color: var(--text-muted)">Memeriksa koneksi jaringan Radmin VPN (26.101.65.134)...</p></div>`;
+  lucide.createIcons();
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 3200);
+
+  try {
+    await fetch(targetUrl, {
+      mode: 'no-cors',
+      cache: 'no-store',
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+
+    workspaceEl.innerHTML = `<div class="glass-card no-lift rounded-3xl p-8 text-center max-w-xl mx-auto">
+      <div class="w-14 h-14 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="hard-drive" class="w-7 h-7"></i>
+      </div>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-600 text-xs font-bold mb-3">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span>Radmin VPN Terhubung (26.101.65.134)</span>
+      </div>
+      <h3 class="text-lg font-bold" style="color: var(--text-primary)">File Server Utama RS Siap Diakses</h3>
+      <p class="text-xs mt-1.5 leading-relaxed" style="color: var(--text-muted)">
+        Demi keamanan sesi token <b>FileBrowser Quantum</b>, halaman login dibuka pada tab browser penuh agar cookie autentikasi tidak diblokir oleh kebijakan iframe.
+      </p>
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+        <a href="${targetUrl}" target="_blank" class="ios-btn px-6 py-3 rounded-2xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 flex items-center gap-2 shadow-lg shadow-teal-600/25">
+          <i data-lucide="external-link" class="w-4 h-4"></i>
+          <span>Buka FileBrowser Quantum Sekarang</span>
+        </a>
+        <button onclick="copyServerPath('${targetUrl}')" class="ios-btn sec-btn px-4 py-3 rounded-2xl text-xs font-semibold flex items-center gap-1.5">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span>Salin URL</span>
+        </button>
+      </div>
+    </div>`;
+  } catch (err) {
+    clearTimeout(timeoutId);
+
+    workspaceEl.innerHTML = `<div class="glass-card no-lift rounded-3xl p-8 text-center max-w-xl mx-auto"><div class="w-14 h-14 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center mx-auto mb-4"><i data-lucide="wifi-off" class="w-7 h-7"></i></div><h3 class="text-lg font-bold" style="color: var(--text-primary)">Radmin VPN Belum Nyala atau Tidak Terhubung</h3><p class="text-xs mt-1.5 leading-relaxed" style="color: var(--text-muted)">Direktori berkas berada di IP privat <b>26.101.65.134</b> dan tidak dapat dimuat tanpa koneksi Radmin VPN yang aktif.</p><div class="mt-5 p-4 rounded-2xl bg-slate-500/10 border border-slate-400/20 text-left space-y-2 text-xs" style="color: var(--text-secondary)"><p class="font-bold" style="color: var(--text-primary)">Langkah Mengatasi:</p><p>1. Buka aplikasi <b>Radmin VPN</b> di komputer Anda, lalu klik tombol <b>Power (ON)</b> hingga berwarna biru.</p><p>2. Pastikan jaringan <b>RS Cikarang Medika</b> di daftar Radmin berstatus <b>Online</b>.</p><p>3. Pastikan koneksi internet (Wi-Fi / LAN) komputer Anda aktif, lalu klik tombol di bawah.</p></div><div class="mt-6 flex flex-wrap items-center justify-center gap-2.5"><button onclick="renderNasWorkspace()" class="ios-btn px-5 py-2.5 rounded-2xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 flex items-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Cek Koneksi & Muat Ulang</span></button><a href="${targetUrl}" target="_blank" class="ios-btn sec-btn px-4 py-2.5 rounded-2xl text-xs font-semibold flex items-center gap-1.5"><span>Paksa Buka Tab Baru</span><i data-lucide="external-link" class="w-3.5 h-3.5"></i></a></div></div>`;
+  }
+
+  lucide.createIcons();
+}
+
+function getKopSuratHtml() {
+  const kopUrl = new URL('bg/kop_surat.png', window.location.href).href;
+  return `<div style="width:100%; text-align:center; margin-bottom:10px;"><img src="${kopUrl}" alt="Kop Surat RS Cikarang Medika" style="width:100%; max-height:155px; object-fit:contain; display:block; margin:0 auto;"></div>`;
+}
+
+searchInput.addEventListener('input', renderContent);
+
+function openAppAction(appId, mode) {
+  const app = APPS_DATA.find(a => a.id === appId);
+  if (!app) return;
+
+  modal.classList.remove('hidden');
+  modalTitle.textContent = app.title;
+
+  if (mode === 'web' && app.webUrl) {
+    modalExtLink.href = app.webUrl;
+    modalExtLink.classList.remove('hidden');
+    modalBody.innerHTML = `<iframe src="${app.webUrl}" class="w-full h-[75vh] border-0"></iframe>`;
+  } else if (mode === 'form' && app.formUrl) {
+    modalExtLink.href = app.formUrl;
+    modalExtLink.classList.remove('hidden');
+    modalBody.innerHTML = `<div class="p-6 text-center bg-white"><p class="text-sm text-slate-600 mb-4">Membuka Google Form <b>${app.title}</b>. Jika tidak muncul karena kebijakan browser, klik tombol <b>Buka Tab Baru</b> di kanan atas.</p><iframe src="${app.formUrl}" class="w-full h-[65vh] rounded-2xl border border-slate-200"></iframe></div>`;
+  }
+}
+
+function openModal(type) {
+  modal.classList.remove('hidden');
+  modalExtLink.classList.add('hidden');
+  if (type === 'notulensi') {
+    openNotulensiWorkspace();
+    closeModal();
+  }
+  lucide.createIcons();
+}
+
+function closeModal() {
+  modal.classList.add('hidden');
+  modalBody.innerHTML = '';
+}
+
+function updateClock() {
+  const now = new Date();
+  const options = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' };
+  document.querySelector('#live-clock span').textContent = now.toLocaleDateString('id-ID', options) + ' WIB';
+}
