@@ -11,7 +11,8 @@ let mfkState = {
   umumFilterUrgensi: 'ALL', 
   umumFilterStatus: 'BELUM',
   selectedTicketForUpdate: null,
-  umumPinUnlocked: sessionStorage.getItem('cikmed_umum_pin') || ''
+  umumPinUnlocked: sessionStorage.getItem('cikmed_umum_pin') || '',
+  draftPhotoBase64: ''
 };
 
 async function fetchMfkTickets(showToastOnManual = false, monthOverride = '') {
@@ -119,6 +120,60 @@ function jumpToTicketResponse(rowNumber) {
 function formatWaktuPemisah(str) {
   if (!str) return '';
   return String(str).trim().replace(/^(\d{1,2}\/\d{1,2}\/\d{4})\s+(\d{1,2}:\d{2})$/, '$1 || $2');
+}
+
+function handleMfkPhotoSelect(input) {
+  const file = input.files?.[0];
+  const previewWrap = document.getElementById('mfk-photo-preview-wrap');
+  const previewImg = document.getElementById('mfk-photo-preview-img');
+  if (!file) {
+    mfkState.draftPhotoBase64 = '';
+    if (previewWrap) previewWrap.classList.add('hidden');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxWidth = 1024;
+      const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.75);
+      mfkState.draftPhotoBase64 = compressedDataUrl;
+
+      if (previewImg) previewImg.src = compressedDataUrl;
+      if (previewWrap) previewWrap.classList.remove('hidden');
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearMfkPhotoDraft() {
+  mfkState.draftPhotoBase64 = '';
+  const input = document.getElementById('mfk-foto');
+  const previewWrap = document.getElementById('mfk-photo-preview-wrap');
+  if (input) input.value = '';
+  if (previewWrap) previewWrap.classList.add('hidden');
+}
+
+function openMfkPhotoModal(photoUrl, titleText) {
+  if (!photoUrl) return;
+  modal.classList.remove('hidden');
+  modalExtLink.href = photoUrl;
+  modalExtLink.classList.remove('hidden');
+  modalTitle.textContent = titleText || 'Foto Bukti Kerusakan Fasilitas';
+  modalBody.innerHTML = `
+    <div class="p-4 bg-slate-950 flex items-center justify-center min-h-[50vh]">
+      <img src="${photoUrl}" alt="Foto Kerusakan" class="max-h-[75vh] w-auto rounded-2xl object-contain shadow-2xl" />
+    </div>
+  `;
 }
 
 function toggleMfkQuickFilter(type, value) {
@@ -239,14 +294,14 @@ function renderMfkWorkspace() {
         waktuSelesaiText = `${formatWaktuPemisah(t.tanggalSelesai)} WIB`;
       }
 
-      return `<div class="glass-card no-lift rounded-3xl p-5"><div class="flex flex-wrap items-start justify-between gap-3"><div><div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-slate-900 text-white">#${t.no}</span><span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-teal-500/15 text-teal-600">${t.unit}</span><span style="${urgStyle}" class="text-[11px] font-bold px-2 py-0.5 rounded-lg ${urgBadge}">Urgensi ${t.urgensi}</span>${t.jenisFasilitas ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-600">${t.jenisFasilitas}</span>` : ''}${t.tingkatKerusakan ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-purple-500/15 text-purple-600">Tingkat Rusak: ${t.tingkatKerusakan}</span>` : ''}<span class="text-[11px] font-semibold" style="color: var(--text-muted)">${t.kategori && t.kategori !== '-' ? `• ${t.kategori} ` : ''}• Lapor: ${formatWaktuPemisah(t.tanggalRusak)} WIB</span></div><h4 class="text-base font-bold mt-2" style="color: var(--text-primary)">${t.aset}</h4><p class="text-xs mt-1" style="color: var(--text-secondary)">${t.uraian}</p></div><div class="flex items-center gap-2"><span class="text-xs font-bold px-3 py-1 rounded-full border ${statusBadge}">${t.status}</span><button onclick="jumpToTicketResponse(${t.rowNumber})" title="Respon / Update Tiket (Bagian Umum)" class="ios-btn sec-btn p-2 rounded-xl text-xs font-semibold"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button></div></div><div class="mt-4 pt-3.5 card-divider grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"><div><span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-muted)">Analisis Awal (Umum/Teknisi)</span><p class="font-medium mt-0.5" style="color: var(--text-primary)">${t.analisisAwal || '-'}</p></div><div><span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-muted)">Riwayat Tindak Lanjut</span><p class="font-medium mt-0.5 whitespace-pre-line leading-relaxed" style="color: var(--text-primary)">${t.tindakLanjut || '-'}</p></div><div><span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-muted)">Respon Awal & Penyelesaian</span><p class="font-medium mt-0.5" style="color: var(--text-primary)">${t.waktuRespon ? `Direspon Umum: ${formatWaktuPemisah(t.waktuRespon)} WIB<br>` : ''}${waktuSelesaiText}</p></div></div></div>`;
+      return `<div class="glass-card no-lift rounded-3xl p-5"><div class="flex flex-wrap items-start justify-between gap-3"><div><div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-slate-900 text-white">#${t.no}</span><span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-teal-500/15 text-teal-600">${t.unit}</span><span style="${urgStyle}" class="text-[11px] font-bold px-2 py-0.5 rounded-lg ${urgBadge}">Urgensi ${t.urgensi}</span>${t.jenisFasilitas ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-600">${t.jenisFasilitas}</span>` : ''}${t.tingkatKerusakan ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-purple-500/15 text-purple-600">Tingkat Rusak: ${t.tingkatKerusakan}</span>` : ''}<span class="text-[11px] font-semibold" style="color: var(--text-muted)">${t.kategori && t.kategori !== '-' ? `• ${t.kategori} ` : ''}• Lapor: ${formatWaktuPemisah(t.tanggalRusak)} WIB</span></div><h4 class="text-base font-bold mt-2" style="color: var(--text-primary)">${t.aset}</h4><p class="text-xs mt-1" style="color: var(--text-secondary)">${t.uraian}</p>${t.fotoUrl ? `<button type="button" onclick="openMfkPhotoModal('${t.fotoUrl}', '#${t.no} • ${t.unit} - ${t.aset.replace(/'/g, "\\'")}')" class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-500/15 text-sky-600 hover:bg-sky-500/25 text-[11px] font-bold transition"><i data-lucide="image" class="w-3.5 h-3.5"></i><span>Lihat Foto Kerusakan</span></button>` : ''}</div><div class="flex items-center gap-2"><span class="text-xs font-bold px-3 py-1 rounded-full border ${statusBadge}">${t.status}</span><button onclick="jumpToTicketResponse(${t.rowNumber})" title="Respon / Update Tiket (Bagian Umum)" class="ios-btn sec-btn p-2 rounded-xl text-xs font-semibold"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button></div></div><div class="mt-4 pt-3.5 card-divider grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"><div><span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-muted)">Analisis Awal (Umum/Teknisi)</span><p class="font-medium mt-0.5" style="color: var(--text-primary)">${t.analisisAwal || '-'}</p></div><div><span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-muted)">Riwayat Tindak Lanjut</span><p class="font-medium mt-0.5 whitespace-pre-line leading-relaxed" style="color: var(--text-primary)">${t.tindakLanjut || '-'}</p></div><div><span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-muted)">Respon Awal & Penyelesaian</span><p class="font-medium mt-0.5" style="color: var(--text-primary)">${t.waktuRespon ? `Direspon Umum: ${formatWaktuPemisah(t.waktuRespon)} WIB<br>` : ''}${waktuSelesaiText}</p></div></div></div>`;
     }).join('')}</div>`;
   }
 
   if (mfkState.subTab === 'form-unit') {
     const todayIso = new Date().toISOString().split('T')[0];
     const jamSekarang = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    tabBodyHtml = `<div class="glass-card no-lift rounded-3xl p-6 max-w-2xl mx-auto"><div class="flex items-center gap-3 mb-5 pb-4 card-divider"><div class="w-10 h-10 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0"><i data-lucide="wrench" class="w-5 h-5"></i></div><div><h3 class="text-base font-bold" style="color: var(--text-primary)">Form Pelaporan Kerusakan Fasilitas (Unit)</h3><p class="text-xs" style="color: var(--text-muted)">Jam input otomatis tercatat (${jamSekarang} WIB) saat laporan dikirim.</p></div></div><form onsubmit="submitNewMfkReport(event)" class="space-y-4"><div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><div><label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Unit / Lokasi Spesifik *</label><select id="mfk-unit" required class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm"><option value="">-- Pilih Unit / Lokasi Spesifik --</option>${UNIT_LIST.map(u => `<option value="${u}">${u}</option>`).join('')}</select></div><div><label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Tanggal Kerusakan (Jam Otomatis) *</label><input type="date" id="mfk-tanggal" value="${todayIso}" required class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm" /></div></div><div><label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Nama Fasilitas / Aset (Kode Inventaris) *</label><input type="text" id="mfk-aset" required placeholder="Contoh: AC Split / UPS Krisbow / Wastafel" class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm" /></div><div><label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Tingkat Urgensi Pelayanan (Diisi Unit) *</label><div class="grid grid-cols-3 gap-2.5"><label class="cursor-pointer"><input type="radio" name="mfk-urgensi" value="1" class="peer hidden" /><div class="p-3 rounded-2xl border border-slate-300/60 text-center peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition"><p class="text-xs font-bold">1 • Rendah</p><p class="text-[10px] opacity-80">Tidak mengganggu layanan</p></div></label><label class="cursor-pointer"><input type="radio" name="mfk-urgensi" value="2" checked class="peer hidden" /><div class="p-3 rounded-2xl border border-slate-300/60 text-center peer-checked:bg-amber-500 peer-checked:text-slate-950 peer-checked:border-amber-500 transition"><p class="text-xs font-bold">2 • Sedang</p><p class="text-[10px] opacity-80">Perlu segera ditangani</p></div></label><label class="cursor-pointer"><input type="radio" name="mfk-urgensi" value="3" class="peer hidden" /><div class="p-3 rounded-2xl border border-slate-300/60 text-center peer-checked:bg-rose-600 peer-checked:text-white peer-checked:border-rose-600 transition"><p class="text-xs font-bold">3 • Kritis</p><p class="text-[10px] opacity-80">Menghambat layanan pasien</p></div></label></div></div><div><label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Uraian Detail Kerusakan *</label><textarea id="mfk-uraian" rows="3" required placeholder="Jelaskan gejala kerusakan secara jelas (misal: tidak dingin, bocor, mati total)..." class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm"></textarea></div><div class="pt-2 flex items-center justify-end gap-2.5"><button type="button" onclick="mfkState.subTab='dashboard'; renderMfkWorkspace()" class="ios-btn sec-btn px-4 py-2.5 rounded-2xl text-xs font-semibold">Batal</button><button type="submit" id="btn-submit-mfk" class="ios-btn px-6 py-2.5 rounded-2xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 shadow-lg shadow-rose-600/25 flex items-center gap-2"><i data-lucide="send" class="w-3.5 h-3.5"></i><span>Kirim Laporan Kerusakan</span></button></div></form></div>`;
+    tabBodyHtml = `<div class="glass-card no-lift rounded-3xl p-6 max-w-2xl mx-auto"><div class="flex items-center gap-3 mb-5 pb-4 card-divider"><div class="w-10 h-10 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0"><i data-lucide="wrench" class="w-5 h-5"></i></div><div><h3 class="text-base font-bold" style="color: var(--text-primary)">Form Pelaporan Kerusakan Fasilitas (Unit)</h3><p class="text-xs" style="color: var(--text-muted)">Jam input otomatis tercatat (${jamSekarang} WIB) saat laporan dikirim.</p></div></div><form onsubmit="submitNewMfkReport(event)" class="space-y-4"><div class="grid grid-cols-1 sm:grid-cols-2 gap-4"><div><label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Unit / Lokasi Spesifik *</label><select id="mfk-unit" required class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm"><option value="">-- Pilih Unit / Lokasi Spesifik --</option>${UNIT_LIST.map(u => `<option value="${u}">${u}</option>`).join('')}</select></div><div><label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Tanggal Kerusakan (Jam Otomatis) *</label><input type="date" id="mfk-tanggal" value="${todayIso}" required class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm" /></div></div><div><label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Nama Fasilitas / Aset (Kode Inventaris) *</label><input type="text" id="mfk-aset" required placeholder="Contoh: AC Split / UPS Krisbow / Wastafel" class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm" /></div><div><label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Tingkat Urgensi Pelayanan (Diisi Unit) *</label><div class="grid grid-cols-3 gap-2.5"><label class="cursor-pointer"><input type="radio" name="mfk-urgensi" value="1" class="peer hidden" /><div class="p-3 rounded-2xl border border-slate-300/60 text-center peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition"><p class="text-xs font-bold">1 • Rendah</p><p class="text-[10px] opacity-80">Tidak mengganggu layanan</p></div></label><label class="cursor-pointer"><input type="radio" name="mfk-urgensi" value="2" checked class="peer hidden" /><div class="p-3 rounded-2xl border border-slate-300/60 text-center peer-checked:bg-amber-500 peer-checked:text-slate-950 peer-checked:border-amber-500 transition"><p class="text-xs font-bold">2 • Sedang</p><p class="text-[10px] opacity-80">Perlu segera ditangani</p></div></label><label class="cursor-pointer"><input type="radio" name="mfk-urgensi" value="3" class="peer hidden" /><div class="p-3 rounded-2xl border border-slate-300/60 text-center peer-checked:bg-rose-600 peer-checked:text-white peer-checked:border-rose-600 transition"><p class="text-xs font-bold">3 • Kritis</p><p class="text-[10px] opacity-80">Menghambat layanan pasien</p></div></label></div></div><div><label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Uraian Detail Kerusakan *</label><textarea id="mfk-uraian" rows="3" required placeholder="Jelaskan gejala kerusakan secara jelas (misal: tidak dingin, bocor, mati total)..." class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm"></textarea></div><div><label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Foto Kerusakan (Opsional • Membantu Teknisi Cek Kondisi)</label><input type="file" id="mfk-foto" accept="image/*" capture="environment" onchange="handleMfkPhotoSelect(this)" class="form-input w-full px-3.5 py-2 rounded-2xl text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-rose-500/15 file:text-rose-600 hover:file:bg-rose-500/25 cursor-pointer" /><div id="mfk-photo-preview-wrap" class="hidden mt-2.5 relative inline-block"><img id="mfk-photo-preview-img" src="" alt="Preview Foto" class="h-36 w-auto rounded-2xl border border-slate-300/60 object-cover shadow-sm" /><button type="button" onclick="clearMfkPhotoDraft()" title="Hapus Foto" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-bold shadow-md flex items-center justify-center hover:bg-rose-700">×</button></div></div><div class="pt-2 flex items-center justify-end gap-2.5"><button type="button" onclick="clearMfkPhotoDraft(); mfkState.subTab='dashboard'; renderMfkWorkspace()" class="ios-btn sec-btn px-4 py-2.5 rounded-2xl text-xs font-semibold">Batal</button><button type="submit" id="btn-submit-mfk" class="ios-btn px-6 py-2.5 rounded-2xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 shadow-lg shadow-rose-600/25 flex items-center gap-2"><i data-lucide="send" class="w-3.5 h-3.5"></i><span>Kirim Laporan Kerusakan</span></button></div></form></div>`;
   }
 
   if (mfkState.subTab === 'panel-umum') {
@@ -343,6 +398,7 @@ function renderMfkWorkspace() {
             </div>
             <p><span class="font-bold">Aset:</span> ${selectedTicket.aset}${selectedTicket.kategori && selectedTicket.kategori !== '-' ? ` • <span class="font-bold">Kategori:</span> ${selectedTicket.kategori}` : ''}</p>
             <p><span class="font-bold">Keluhan Unit:</span> ${selectedTicket.uraian}</p>
+            ${selectedTicket.fotoUrl ? `<div class="pt-1"><button type="button" onclick="openMfkPhotoModal('${selectedTicket.fotoUrl}', '#${selectedTicket.no} • ${selectedTicket.unit} - ${selectedTicket.aset.replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/80 hover:bg-white text-slate-800 border border-current/20 text-[11px] font-bold shadow-xs transition"><i data-lucide="image" class="w-3.5 h-3.5 text-sky-600"></i><span>Lihat Foto Kerusakan dari Unit</span></button></div>` : ''}
             ${selectedTicket.waktuRespon ? `<p><span class="font-bold">Respon Pertama Umum:</span> ${formatWaktuPemisah(selectedTicket.waktuRespon)} WIB</p>` : ''}
             ${selectedTicket.tindakLanjut && selectedTicket.tindakLanjut !== '-' ? `<div class="pt-1.5 mt-1 border-t border-current/15"><span class="font-bold block mb-0.5">Riwayat Tindak Lanjut Sebelumnya:</span><p class="whitespace-pre-line font-semibold opacity-95">${selectedTicket.tindakLanjut}</p></div>` : ''}
           </div>
@@ -431,7 +487,8 @@ async function submitNewMfkReport(e) {
     unit: document.getElementById('mfk-unit').value,
     aset: document.getElementById('mfk-aset').value,
     urgensi: Number(urgensiVal),
-    uraian: document.getElementById('mfk-uraian').value
+    uraian: document.getElementById('mfk-uraian').value,
+    fotoBase64: mfkState.draftPhotoBase64 || ''
   };
 
   try {
@@ -444,6 +501,7 @@ async function submitNewMfkReport(e) {
     if (data.success) {
       playSoftChime();
       showToast(data.message, 'teal');
+      mfkState.draftPhotoBase64 = '';
       mfkState.subTab = 'dashboard';
       await fetchMfkTickets(false, data.month);
     } else {
