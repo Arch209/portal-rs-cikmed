@@ -192,7 +192,7 @@ const APPS_DATA = [
   },
   {
     id: 'casemix-obat-kronis',
-    title: 'Klaim Obat Kronis & Kemoterapi',
+    title: 'Klaim Obat Kronis',
     subtitle: 'Pengajuan Obat Kronis JKN (VClaim / Apotek)',
     category: 'casemix',
     badge: 'Segera Hadir / Siap Integrasi',
