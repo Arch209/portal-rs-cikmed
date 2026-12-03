@@ -37,27 +37,20 @@ async function fetchMfkTickets(showToastOnManual = false, monthOverride = '') {
 
       updateNotificationBadges();
 
-      // Cek apakah PC ini pembuat laporan atau sedang mengisi form input laporan
-      const isSelfSubmitted = mfkState.suppressNextNotif === true;
-      const isCurrentlyFillingForm = (currentSection === 'mfk-workspace' && mfkState.subTab === 'form-unit');
-      mfkState.suppressNextNotif = false;
-
-      if (prevMenunggu !== null && newMenunggu > prevMenunggu && !isSelfSubmitted && !isCurrentlyFillingForm) {
+      if (prevMenunggu !== null && newMenunggu > prevMenunggu) {
         const selisih = newMenunggu - prevMenunggu;
         const tiketTerbaru = mfkState.tickets.find(t => String(t.status).toLowerCase() === 'menunggu');
         const detailText = tiketTerbaru
           ? `Unit ${tiketTerbaru.unit}: ${tiketTerbaru.aset} (${tiketTerbaru.uraian})`
           : `Ada ${selisih} laporan kerusakan fasilitas baru menunggu respon Bagian Umum.`;
 
-        if (typeof sendMfkPushNotification === 'function') {
-          sendMfkPushNotification(
-            `Laporan Kerusakan Baru (${selisih} Tiket)`,
-            detailText,
-            'mfk-tiket-baru'
-          );
-        }
-
-        showToast(`Ada ${selisih} laporan kerusakan fasilitas baru masuk!`, 'rose');
+        notifyIncomingPortalEvent({
+          moduleKey: 'mfk',
+          incomingDelta: selisih,
+          title: `Laporan Kerusakan Baru (${selisih} Tiket)`,
+          detailText: detailText,
+          onClickAction: () => openMfkWorkspace('dashboard')
+        });
       } else if (showToastOnManual) {
         showToast(`Data periode ${data.activeMonth} berhasil diperbarui.`, 'teal');
       }
@@ -523,6 +516,7 @@ async function submitNewMfkReport(e) {
       mfkState.draftPhotoBase64 = '';
       mfkState.suppressNextNotif = true;
       mfkState.subTab = 'dashboard';
+      markSelfSubmission('mfk', 1);
       await fetchMfkTickets(false, data.month);
     } else {
       alert('Gagal mengirim laporan: ' + (data.error || 'Terjadi kesalahan'));

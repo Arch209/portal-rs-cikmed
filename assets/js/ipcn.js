@@ -1,11 +1,10 @@
-
-
 let ipcnState = {
   loading: false,
   subTab: 'dashboard', // 'dashboard' | 'form'
   units: [],
   schemas: {},
   observations: [],
+  lastKnownTotal: null,
   filterUnit: 'ALL',
   filterMonth: 'ALL',
   selectedUnitForm: '',
@@ -13,22 +12,41 @@ let ipcnState = {
 };
 
 async function fetchIpcnData(showToastOnManual = false) {
-  if (!IPCN_API_URL || IPCN_API_URL.includes('PASTE_URL')) return;
+  if (typeof IPCN_API_URL === 'undefined' || !IPCN_API_URL || IPCN_API_URL.includes('PASTE_URL')) return;
   try {
     ipcnState.loading = true;
     const res = await fetch(IPCN_API_URL);
     const data = await res.json();
 
     if (data.success) {
+      const prevTotal = ipcnState.lastKnownTotal;
+      const newObsList = data.observations || [];
+      const newTotal = newObsList.length;
+
       ipcnState.units = data.units || [];
       ipcnState.schemas = data.schemas || {};
-      ipcnState.observations = data.observations || [];
+      ipcnState.observations = newObsList;
+      ipcnState.lastKnownTotal = newTotal;
 
       if (!ipcnState.selectedUnitForm && ipcnState.units.length > 0) {
         ipcnState.selectedUnitForm = ipcnState.units[0];
       }
 
-      if (showToastOnManual) {
+      if (prevTotal !== null && newTotal > prevTotal) {
+        const selisih = newTotal - prevTotal;
+        const obsBaru = newObsList[0];
+        if (typeof notifyIncomingPortalEvent === 'function') {
+          notifyIncomingPortalEvent({
+            moduleKey: 'ipcn',
+            incomingDelta: selisih,
+            title: `Supervisi IPCN Baru (${obsBaru?.unit || 'Unit'})`,
+            detailText: obsBaru
+              ? `Penilai: ${obsBaru.penilai} • Skor Kepatuhan: ${obsBaru.skorPersen}%`
+              : `Ada ${selisih} hasil supervisi IPCN baru masuk.`,
+            onClickAction: () => openIpcnWorkspace('dashboard')
+          });
+        }
+      } else if (showToastOnManual) {
         showToast('Data Supervisi APD & IPCN berhasil disinkronkan.', 'teal');
       }
 
@@ -302,6 +320,9 @@ async function submitIpcnSupervision(e) {
 
     if (data.success) {
       showToast(data.message, 'teal');
+      if (typeof markSelfSubmission === 'function') {
+        markSelfSubmission('ipcn', 1);
+      }
       ipcnState.subTab = 'dashboard';
       await fetchIpcnData(false);
     } else {

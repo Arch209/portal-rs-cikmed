@@ -623,36 +623,68 @@ function initPushNotificationPrompt() {
   }, 1500);
 }
 
-function sendMfkPushNotification(title, message, ticketTag = 'mfk-alert') {
+// ============================================================================
+// UNIVERSAL INCOMING NOTIFICATION MANAGER (TANPA AKUN / PER-MODUL)
+// ============================================================================
+function markSelfSubmission(moduleKey, count = 1) {
+  try {
+    const key = `cikmed_self_sub_${moduleKey}`;
+    const raw = JSON.parse(localStorage.getItem(key) || '{"count":0,"ts":0}');
+    const isFresh = (Date.now() - raw.ts) < 25000; // Berlaku 25 detik
+    const nextCount = (isFresh ? raw.count : 0) + count;
+    localStorage.setItem(key, JSON.stringify({ count: nextCount, ts: Date.now() }));
+  } catch (e) {}
+}
+
+function consumeSelfSubmission(moduleKey, incomingDelta) {
+  if (incomingDelta <= 0) return 0;
+  try {
+    const key = `cikmed_self_sub_${moduleKey}`;
+    const raw = JSON.parse(localStorage.getItem(key) || '{"count":0,"ts":0}');
+    if (!raw.count || (Date.now() - raw.ts) > 25000) {
+      localStorage.removeItem(key);
+      return incomingDelta; // Bukan kiriman PC ini -> bunyikan semua
+    }
+    const remainingOther = Math.max(0, incomingDelta - raw.count);
+    localStorage.removeItem(key);
+    return remainingOther; // Jika 0 berarti murni kiriman PC ini sendiri -> hening
+  } catch (e) {
+    return incomingDelta;
+  }
+}
+
+function notifyIncomingPortalEvent({ moduleKey, incomingDelta, title, detailText, onClickAction }) {
+  // Hitung berapa data baru yang benar-benar berasal dari PC/HP orang lain
+  const externalCount = consumeSelfSubmission(moduleKey, incomingDelta);
+  if (externalCount <= 0) return;
+
+  // Cegah suara double jika PC membuka lebih dari 1 tab portal
   const now = Date.now();
   const lastPlayed = Number(localStorage.getItem('cikmed_last_audio_ts') || 0);
-  if (now - lastPlayed < 4000) return;
-  localStorage.setItem('cikmed_last_audio_ts', String(now));
+  if (now - lastPlayed >= 3500) {
+    localStorage.setItem('cikmed_last_audio_ts', String(now));
+    playSoftChime();
+  }
 
-  // Putar 1 suara saja dari assets/audio/notif-mfk.mp3
-  playSoftChime();
+  // Munculkan Toast di dalam web
+  showToast(`${title}: ${detailText}`, 'rose');
 
-  // Munculkan banner pop-up Windows tanpa suara OS (silent: true agar tidak double)
+  // Munculkan Banner Push Notification Windows/HP (silent: true agar suara tunggal dari MP3)
   if ('Notification' in window && Notification.permission === 'granted') {
     try {
       const notif = new Notification(title, {
-        body: message,
+        body: detailText,
         icon: '/bg/kop_surat.png',
-        tag: ticketTag,
+        tag: `cikmed-${moduleKey}`,
         renotify: true,
         silent: true
       });
-
       notif.onclick = () => {
         window.focus();
-        if (typeof openMfkWorkspace === 'function') {
-          openMfkWorkspace('dashboard');
-        }
+        if (typeof onClickAction === 'function') onClickAction();
         notif.close();
       };
-    } catch (e) {
-      console.error('Gagal memunculkan push notification:', e);
-    }
+    } catch (e) {}
   }
 }
 
