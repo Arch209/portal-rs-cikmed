@@ -1,4 +1,4 @@
-const IPCN_API_URL = 'PASTE_URL_WEB_APP_IPCN_DISINI';
+
 
 let ipcnState = {
   loading: false,
@@ -75,8 +75,8 @@ function renderIpcnWorkspace() {
 
   const subNavHtml = `<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
     <div class="flex flex-wrap items-center gap-2">
-      <button onclick="selectSection('fasilitas')" class="ios-btn sec-btn px-3.5 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5">
-        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i><span>Kembali ke MFK</span>
+      <button onclick="selectSection('mutu')" class="ios-btn sec-btn px-3.5 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5">
+        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i><span>Kembali ke Mutu</span>
       </button>
       <button onclick="ipcnState.subTab='dashboard'; renderIpcnWorkspace()" class="ios-btn px-4 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5 ${ipcnState.subTab === 'dashboard' ? 'bg-slate-900 text-white shadow-md' : 'sec-btn'}">
         <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i><span>Dashboard Hasil Supervisi</span>
@@ -301,7 +301,6 @@ async function submitIpcnSupervision(e) {
     const data = await res.json();
 
     if (data.success) {
-      playSoftChime();
       showToast(data.message, 'teal');
       ipcnState.subTab = 'dashboard';
       await fetchIpcnData(false);
