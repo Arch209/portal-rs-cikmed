@@ -442,3 +442,93 @@ function updateClock() {
   const options = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' };
   document.querySelector('#live-clock span').textContent = now.toLocaleDateString('id-ID', options) + ' WIB';
 }
+
+// ============================================================================
+// SISTEM IZIN PUSH NOTIFIKASI & AUDIO BEL OTOMATIS
+// ============================================================================
+function initPushNotificationPrompt() {
+  if (!('Notification' in window)) return;
+
+  // Jika sudah diizinkan sebelumnya, tidak perlu tampilkan banner lagi
+  if (Notification.permission === 'granted' || Notification.permission === 'denied') {
+    return;
+  }
+
+  // Tampilkan banner permintaan izin 1.5 detik setelah halaman dimuat
+  setTimeout(() => {
+    const container = document.getElementById('toast-container');
+    if (!container || document.getElementById('notif-perm-banner')) return;
+
+    const banner = document.createElement('div');
+    banner.id = 'notif-perm-banner';
+    banner.className = 'pointer-events-auto bg-slate-900 text-white border border-teal-500/40 shadow-2xl rounded-2xl p-4 flex flex-col gap-2.5 modal-animate max-w-sm';
+    banner.innerHTML = `
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center shrink-0 mt-0.5">
+          <i data-lucide="bell-ring" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="text-xs font-bold text-white">Aktifkan Notifikasi & Suara Bel MFK</p>
+          <p class="text-[11px] text-slate-300 mt-0.5 leading-relaxed">Izinkan notifikasi browser agar komputer ini otomatis berbunyi saat ada laporan kerusakan baru masuk.</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" id="btn-dismiss-notif" class="px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-300 hover:bg-white/10">Nanti Saja</button>
+        <button type="button" id="btn-allow-notif" class="px-4 py-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-[11px] font-extrabold shadow-md">Izinkan Notifikasi</button>
+      </div>
+    `;
+
+    container.appendChild(banner);
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+
+    document.getElementById('btn-dismiss-notif').onclick = () => banner.remove();
+
+    document.getElementById('btn-allow-notif').onclick = async () => {
+      unlockPortalAudio(); // Buka kunci audio web sekaligus
+      const permission = await Notification.requestPermission();
+      banner.remove();
+
+      if (permission === 'granted') {
+        playSoftChime();
+        new Notification('Notifikasi MFK RS Cikarang Medika Aktif', {
+          body: 'Komputer ini akan otomatis berbunyi saat ada tiket kerusakan baru.',
+          icon: '/bg/kop_surat.png',
+          silent: false
+        });
+        showToast('Izin notifikasi & suara bel aktif di PC ini!', 'teal');
+      } else {
+        showToast('Izin notifikasi ditolak browser. Aktifkan lewat ikon gembok di URL bar.', 'rose');
+      }
+    };
+  }, 1500);
+}
+
+function sendMfkPushNotification(title, message, ticketTag = 'mfk-alert') {
+  // 1. Putar suara bel custom web (berbunyi jika audio context aktif)
+  playSoftChime();
+
+  // 2. Munculkan Windows Desktop Push Notification + Suara Sistem OS (selalu bunyi meski tab belum diklik)
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try {
+      const notif = new Notification(title, {
+        body: message,
+        icon: '/bg/kop_surat.png',
+        tag: ticketTag,
+        renotify: true,
+        silent: false
+      });
+
+      notif.onclick = () => {
+        window.focus();
+        if (typeof openMfkWorkspace === 'function') {
+          openMfkWorkspace('dashboard');
+        }
+        notif.close();
+      };
+    } catch (e) {
+      console.error('Gagal memunculkan push notification:', e);
+    }
+  }
+}
+
+window.addEventListener('DOMContentLoaded', initPushNotificationPrompt);

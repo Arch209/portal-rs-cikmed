@@ -12,7 +12,8 @@ let mfkState = {
   umumFilterStatus: 'BELUM',
   selectedTicketForUpdate: null,
   umumPinUnlocked: sessionStorage.getItem('cikmed_umum_pin') || '',
-  draftPhotoBase64: ''
+  draftPhotoBase64: '',
+  suppressNextNotif: false
 };
 
 async function fetchMfkTickets(showToastOnManual = false, monthOverride = '') {
@@ -36,9 +37,27 @@ async function fetchMfkTickets(showToastOnManual = false, monthOverride = '') {
 
       updateNotificationBadges();
 
-      if (prevMenunggu !== null && newMenunggu > prevMenunggu) {
-        playSoftChime();
-        showToast(`Ada ${newMenunggu - prevMenunggu} laporan kerusakan fasilitas baru masuk!`, 'rose');
+      // Cek apakah PC ini pembuat laporan atau sedang mengisi form input laporan
+      const isSelfSubmitted = mfkState.suppressNextNotif === true;
+      const isCurrentlyFillingForm = (currentSection === 'mfk-workspace' && mfkState.subTab === 'form-unit');
+      mfkState.suppressNextNotif = false;
+
+      if (prevMenunggu !== null && newMenunggu > prevMenunggu && !isSelfSubmitted && !isCurrentlyFillingForm) {
+        const selisih = newMenunggu - prevMenunggu;
+        const tiketTerbaru = mfkState.tickets.find(t => String(t.status).toLowerCase() === 'menunggu');
+        const detailText = tiketTerbaru
+          ? `Unit ${tiketTerbaru.unit}: ${tiketTerbaru.aset} (${tiketTerbaru.uraian})`
+          : `Ada ${selisih} laporan kerusakan fasilitas baru menunggu respon Bagian Umum.`;
+
+        if (typeof sendMfkPushNotification === 'function') {
+          sendMfkPushNotification(
+            `Laporan Kerusakan Baru (${selisih} Tiket)`,
+            detailText,
+            'mfk-tiket-baru'
+          );
+        }
+
+        showToast(`Ada ${selisih} laporan kerusakan fasilitas baru masuk!`, 'rose');
       } else if (showToastOnManual) {
         showToast(`Data periode ${data.activeMonth} berhasil diperbarui.`, 'teal');
       }
@@ -53,7 +72,8 @@ async function fetchMfkTickets(showToastOnManual = false, monthOverride = '') {
     }
   } catch (err) {
     console.error('Gagal mengambil data MFK:', err);
-    document.getElementById('sync-status-text').textContent = 'Offline / Cek Koneksi API';
+    const syncEl = document.getElementById('sync-status-text');
+    if (syncEl) syncEl.textContent = 'Offline / Cek Koneksi API';
   } finally {
     mfkState.loading = false;
   }
@@ -499,9 +519,9 @@ async function submitNewMfkReport(e) {
     const data = await res.json();
 
     if (data.success) {
-      playSoftChime();
       showToast(data.message, 'teal');
       mfkState.draftPhotoBase64 = '';
+      mfkState.suppressNextNotif = true;
       mfkState.subTab = 'dashboard';
       await fetchMfkTickets(false, data.month);
     } else {
