@@ -115,6 +115,18 @@ const APPS_DATA = [
     formUrl: null
   },
   {
+    id: 'supervisi-ipcn',
+    category: 'mutu', // samakan persis dengan value `category` milik kartu MFK / Kebersihan di APPS_DATA
+    isIpcnApp: true,
+    title: 'Supervisi APD & IPCN Terpadu',
+    subtitle: 'Komite PPI • Monitoring Kepatuhan Unit',
+    description: 'Input observasi supervisi ruangan oleh IPCN/IPCLN dan pantau persentase kepatuhan per unit secara real-time.',
+    badge: 'PPI / IPCN',
+    badgeColor: 'bg-teal-500/15 text-teal-600 border-teal-500/30',
+    icon: 'shield-check',
+    iconBg: 'bg-gradient-to-br from-teal-500 to-emerald-600'
+},
+  {
     id: 'ranap2026',
     title: 'Laporan Pasien Rawat Inap 2026',
     subtitle: 'Monitoring Bed & Sensus Harian Ranap',
@@ -353,6 +365,12 @@ const SECTION_META = {
     type: 'apps',
     cat: 'mutu'
   },
+  'ipcn-workspace': {
+    type: 'ipcn-workspace',
+    badge: 'PPI & MFK • IPCN Terpadu',
+    title: 'Supervisi APD & IPCN Terpadu',
+    desc: 'Formulir observasi kepatuhan APD, fasilitas kebersihan tangan, pengelolaan limbah, dan rekap hasil supervisi per unit.'
+  },
   'fasilitas': {
     badge: 'Manajemen Fasilitas & Keselamatan',
     title: 'Fasilitas & IPSRS (MFK)',
@@ -366,6 +384,7 @@ const SECTION_META = {
     desc: 'Formulir pelaporan unit, dashboard pemantauan status real-time, dan panel tindak lanjut Bagian Umum.',
     type: 'mfk-workspace'
   },
+  
   'kebersihan-workspace': {
     badge: 'Supervisi Mingguan (Jumat Bersih) • MFK & PPI',
     title: 'Ceklis Supervisi Kebersihan Unit',
@@ -451,4 +470,5 @@ const SECTION_META = {
     desc: 'Rekapitulasi pengajuan klaim, persetujuan INA-CBG, monitoring pending Tahap 1–5, dan log tindak lanjut SEP.',
     type: 'casemix-workspace'
   },
+  
 };

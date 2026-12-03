@@ -1,0 +1,353 @@
+const IPCN_API_URL = 'PASTE_URL_WEB_APP_IPCN_DISINI';
+
+let ipcnState = {
+  loading: false,
+  subTab: 'dashboard', // 'dashboard' | 'form'
+  units: [],
+  schemas: {},
+  observations: [],
+  filterUnit: 'ALL',
+  filterMonth: 'ALL',
+  selectedUnitForm: '',
+  selectedObsDetail: null
+};
+
+async function fetchIpcnData(showToastOnManual = false) {
+  if (!IPCN_API_URL || IPCN_API_URL.includes('PASTE_URL')) return;
+  try {
+    ipcnState.loading = true;
+    const res = await fetch(IPCN_API_URL);
+    const data = await res.json();
+
+    if (data.success) {
+      ipcnState.units = data.units || [];
+      ipcnState.schemas = data.schemas || {};
+      ipcnState.observations = data.observations || [];
+
+      if (!ipcnState.selectedUnitForm && ipcnState.units.length > 0) {
+        ipcnState.selectedUnitForm = ipcnState.units[0];
+      }
+
+      if (showToastOnManual) {
+        showToast('Data Supervisi APD & IPCN berhasil disinkronkan.', 'teal');
+      }
+
+      if (currentSection === 'ipcn-workspace') {
+        renderIpcnWorkspace();
+      }
+    }
+  } catch (err) {
+    console.error('Gagal memuat data Supervisi IPCN:', err);
+  } finally {
+    ipcnState.loading = false;
+  }
+}
+
+function openIpcnWorkspace(tabName = 'dashboard') {
+  ipcnState.subTab = tabName;
+  selectSection('ipcn-workspace');
+  if (ipcnState.units.length === 0) {
+    fetchIpcnData(false);
+  }
+}
+
+function renderIpcnWorkspace() {
+  const availableMonths = Array.from(
+    new Set(
+      ipcnState.observations
+        .map(o => String(o.tanggal || '').slice(0, 7))
+        .filter(m => /^\d{4}-\d{2}$/.test(m))
+    )
+  ).sort().reverse();
+
+  const filteredObs = ipcnState.observations.filter(o => {
+    const matchUnit = ipcnState.filterUnit === 'ALL' || o.unit === ipcnState.filterUnit;
+    const matchMonth = ipcnState.filterMonth === 'ALL' || String(o.tanggal || '').startsWith(ipcnState.filterMonth);
+    return matchUnit && matchMonth;
+  });
+
+  const totalObs = filteredObs.length;
+  const avgSkor = totalObs > 0
+    ? Math.round(filteredObs.reduce((acc, o) => acc + (Number(o.skorPersen) || 0), 0) / totalObs)
+    : 0;
+  const patuhPenuh = filteredObs.filter(o => Number(o.skorPersen) >= 85).length;
+  const perluPembinaan = filteredObs.filter(o => Number(o.skorPersen) < 85).length;
+
+  const subNavHtml = `<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <div class="flex flex-wrap items-center gap-2">
+      <button onclick="selectSection('fasilitas')" class="ios-btn sec-btn px-3.5 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5">
+        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i><span>Kembali ke MFK</span>
+      </button>
+      <button onclick="ipcnState.subTab='dashboard'; renderIpcnWorkspace()" class="ios-btn px-4 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5 ${ipcnState.subTab === 'dashboard' ? 'bg-slate-900 text-white shadow-md' : 'sec-btn'}">
+        <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i><span>Dashboard Hasil Supervisi</span>
+      </button>
+      <button onclick="ipcnState.subTab='form'; renderIpcnWorkspace()" class="ios-btn px-4 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5 ${ipcnState.subTab === 'form' ? 'bg-teal-600 text-white shadow-md' : 'sec-btn'}">
+        <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i><span>Isi Form Supervisi IPCN</span>
+      </button>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button onclick="fetchIpcnData(true)" class="ios-btn sec-btn px-3.5 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Sinkronkan</span>
+      </button>
+      <a href="https://docs.google.com/spreadsheets/d/1ZSz8-FJGfFVJh-fOwFEjfE7tpSkQ-PShwUVp1wxGjsU/edit" target="_blank" class="ios-btn sec-btn px-3 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5">
+        <i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i><span class="hidden sm:inline">Sheet Asli</span>
+      </a>
+    </div>
+  </div>`;
+
+  let bodyHtml = '';
+
+  if (ipcnState.subTab === 'dashboard') {
+    const unitOptions = ['ALL', ...ipcnState.units]
+      .map(u => `<option value="${u}" ${ipcnState.filterUnit === u ? 'selected' : ''}>${u === 'ALL' ? 'Semua Ruangan / Unit' : u}</option>`)
+      .join('');
+
+    const monthOptions = ['ALL', ...availableMonths]
+      .map(m => `<option value="${m}" ${ipcnState.filterMonth === m ? 'selected' : ''}>${m === 'ALL' ? 'Semua Periode Bulan' : `Bulan: ${m}`}</option>`)
+      .join('');
+
+    const kpiHtml = `<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+      <div class="glass-card no-lift rounded-2xl p-4">
+        <p class="text-[11px] font-semibold" style="color: var(--text-muted)">Total Observasi</p>
+        <p class="text-2xl font-bold mt-1" style="color: var(--text-primary)">${totalObs}</p>
+      </div>
+      <div class="glass-card no-lift rounded-2xl p-4 border-l-4 border-l-teal-500">
+        <p class="text-[11px] font-semibold text-teal-600">Rata-rata Kepatuhan</p>
+        <p class="text-2xl font-bold mt-1 text-teal-600">${avgSkor}%</p>
+      </div>
+      <div class="glass-card no-lift rounded-2xl p-4 border-l-4 border-l-emerald-500">
+        <p class="text-[11px] font-semibold text-emerald-600">Kepatuhan Baik (&ge;85%)</p>
+        <p class="text-2xl font-bold mt-1 text-emerald-600">${patuhPenuh}</p>
+      </div>
+      <div class="glass-card no-lift rounded-2xl p-4 border-l-4 border-l-amber-500">
+        <p class="text-[11px] font-semibold text-amber-600">Perlu Pembinaan (&lt;85%)</p>
+        <p class="text-2xl font-bold mt-1 text-amber-600">${perluPembinaan}</p>
+      </div>
+    </div>`;
+
+    const cardsHtml = filteredObs.length === 0
+      ? `<div class="glass-card no-lift rounded-3xl p-10 text-center">
+          <p class="text-sm font-bold" style="color: var(--text-primary)">${ipcnState.loading ? 'Memuat data supervisi dari Google Sheets...' : 'Belum ada data hasil supervisi pada filter ini'}</p>
+          <p class="text-xs mt-1" style="color: var(--text-muted)">Klik tab "Isi Form Supervisi IPCN" untuk mulai menginput hasil observasi ruangan.</p>
+        </div>`
+      : filteredObs.map(obs => {
+          const skor = Number(obs.skorPersen) || 0;
+          const badgeClass = skor >= 85
+            ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30'
+            : skor >= 70
+              ? 'bg-amber-500/15 text-amber-700 border-amber-500/30'
+              : 'bg-rose-500/15 text-rose-600 border-rose-500/30';
+
+          const sectionBadges = (obs.sectionScores || [])
+            .filter(sc => sc.pct !== null)
+            .map(sc => `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-slate-500/10" style="color: var(--text-secondary)">${sc.sectionTitle.replace(/^\d+\.\s*/, '')}: <b>${sc.pct}%</b></span>`)
+            .join('');
+
+          return `<div class="glass-card no-lift rounded-3xl p-5">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-teal-600 text-white">${obs.unit}</span>
+                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-slate-500/15" style="color: var(--text-primary)">Tgl: ${obs.tanggal}</span>
+                  <span class="text-[11px] font-semibold" style="color: var(--text-muted)">Penilai: <b>${obs.penilai}</b> &bull; Petugas: <b>${obs.petugas}</b></span>
+                </div>
+                <div class="flex flex-wrap gap-1.5 mt-2.5">${sectionBadges}</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold px-3 py-1 rounded-full border ${badgeClass}">Skor: ${skor}% (${obs.yaCount}/${obs.totalAnswered})</span>
+                <button type="button" onclick="openIpcnDetailModal('${obs.id}')" class="ios-btn sec-btn px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1">
+                  <i data-lucide="eye" class="w-3.5 h-3.5"></i><span>Rincian</span>
+                </button>
+              </div>
+            </div>
+          </div>`;
+        }).join('');
+
+    bodyHtml = `${kpiHtml}
+      <div class="glass-card no-lift rounded-2xl p-3.5 mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <select onchange="ipcnState.filterUnit=this.value; renderIpcnWorkspace()" class="form-input px-3 py-1.5 rounded-xl text-xs font-semibold">${unitOptions}</select>
+          <select onchange="ipcnState.filterMonth=this.value; renderIpcnWorkspace()" class="form-input px-3 py-1.5 rounded-xl text-xs font-semibold">${monthOptions}</select>
+        </div>
+        <span class="text-xs font-semibold" style="color: var(--text-muted)">Menampilkan ${filteredObs.length} hasil observasi</span>
+      </div>
+      <div class="space-y-3">${cardsHtml}</div>`;
+  }
+
+  if (ipcnState.subTab === 'form') {
+    const todayIso = new Date().toISOString().split('T')[0];
+    const currentUnit = ipcnState.selectedUnitForm || ipcnState.units[0] || '';
+    const schema = ipcnState.schemas[currentUnit];
+
+    const unitSelectHtml = ipcnState.units.length === 0
+      ? `<option value="">Memuat daftar unit...</option>`
+      : ipcnState.units.map(u => `<option value="${u}" ${u === currentUnit ? 'selected' : ''}>${u}</option>`).join('');
+
+    const sectionsHtml = !schema
+      ? `<div class="p-8 text-center text-xs" style="color: var(--text-muted)">Memuat indikator checklist unit...</div>`
+      : schema.sections.map(sec => `
+        <div class="rounded-2xl border border-slate-300/50 overflow-hidden mb-4">
+          <div class="bg-slate-900 text-white px-4 py-2.5 text-xs font-bold">${sec.title}</div>
+          <div class="divide-y divide-slate-300/40">
+            ${sec.items.map(it => `
+              <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-500/5">
+                <div class="text-xs font-medium leading-relaxed" style="color: var(--text-primary)">
+                  <span class="font-bold text-teal-600 mr-1.5">${it.no}.</span>${it.indikator}
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <label class="cursor-pointer">
+                    <input type="radio" name="ipcn_row_${it.row}" value="YA" required class="peer hidden" onchange="recalcIpcnLiveScore()" />
+                    <span class="px-3.5 py-1.5 rounded-xl border border-slate-300/70 text-xs font-bold peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition inline-block">YA</span>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="ipcn_row_${it.row}" value="TDK" required class="peer hidden" onchange="recalcIpcnLiveScore()" />
+                    <span class="px-3.5 py-1.5 rounded-xl border border-slate-300/70 text-xs font-bold peer-checked:bg-rose-600 peer-checked:text-white peer-checked:border-rose-600 transition inline-block">TDK</span>
+                  </label>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+    bodyHtml = `<div class="glass-card no-lift rounded-3xl p-6 max-w-4xl mx-auto">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 card-divider">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-teal-500/15 text-teal-600 flex items-center justify-center shrink-0">
+            <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold" style="color: var(--text-primary)">Formulir Supervisi APD &amp; IPCN Terpadu</h3>
+            <p class="text-xs" style="color: var(--text-muted)">Tanggal observasi default hari ini dan bebas diubah sesuai jadwal IPCN.</p>
+          </div>
+        </div>
+        <div id="ipcn-live-score-pill" class="px-3.5 py-1.5 rounded-2xl bg-teal-500/15 text-teal-600 text-xs font-extrabold">
+          Skor Sementara: 0%
+        </div>
+      </div>
+
+      <form onsubmit="submitIpcnSupervision(event)" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Pilih Ruangan / Unit *</label>
+            <select id="ipcn-unit" required onchange="ipcnState.selectedUnitForm=this.value; renderIpcnWorkspace()" class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm font-semibold">
+              ${unitSelectHtml}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Tanggal Observasi (Bebas Atur) *</label>
+            <input type="date" id="ipcn-tanggal" value="${todayIso}" required class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Nama Penilai (IPCN / IPCLN) *</label>
+            <input type="text" id="ipcn-penilai" required placeholder="Contoh: Boy Simatupang / Emi" class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Nama Perawat / Petugas Disupervisi *</label>
+            <input type="text" id="ipcn-petugas" required placeholder="Nama Petugas yang diamati" class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm" />
+          </div>
+        </div>
+
+        <div class="pt-2">${sectionsHtml}</div>
+
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="ipcnState.subTab='dashboard'; renderIpcnWorkspace()" class="ios-btn sec-btn px-4 py-2.5 rounded-2xl text-xs font-semibold">Batal</button>
+          <button type="submit" id="btn-submit-ipcn" class="ios-btn px-6 py-2.5 rounded-2xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 shadow-lg shadow-teal-600/25 flex items-center gap-2">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i><span>Simpan Hasil Supervisi IPCN</span>
+          </button>
+        </div>
+      </form>
+    </div>`;
+  }
+
+  workspaceEl.innerHTML = subNavHtml + bodyHtml;
+  lucide.createIcons();
+}
+
+function recalcIpcnLiveScore() {
+  const checkedRadios = document.querySelectorAll('input[name^="ipcn_row_"]:checked');
+  let ya = 0;
+  checkedRadios.forEach(r => { if (r.value === 'YA') ya++; });
+  const pct = checkedRadios.length > 0 ? Math.round((ya / checkedRadios.length) * 100) : 0;
+  const pill = document.getElementById('ipcn-live-score-pill');
+  if (pill) pill.textContent = `Skor Sementara: ${pct}% (${ya}/${checkedRadios.length})`;
+}
+
+async function submitIpcnSupervision(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btn-submit-ipcn');
+  btn.disabled = true;
+  btn.innerHTML = '<span>Menyimpan ke Google Sheets...</span>';
+
+  const answers = {};
+  document.querySelectorAll('input[name^="ipcn_row_"]:checked').forEach(r => {
+    const rowNum = r.name.replace('ipcn_row_', '');
+    answers[rowNum] = r.value;
+  });
+
+  const payload = {
+    unit: document.getElementById('ipcn-unit').value,
+    tanggal: document.getElementById('ipcn-tanggal').value,
+    penilai: document.getElementById('ipcn-penilai').value,
+    petugas: document.getElementById('ipcn-petugas').value,
+    answers: answers
+  };
+
+  try {
+    const res = await fetch(IPCN_API_URL, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      playSoftChime();
+      showToast(data.message, 'teal');
+      ipcnState.subTab = 'dashboard';
+      await fetchIpcnData(false);
+    } else {
+      alert('Gagal menyimpan supervisi: ' + (data.error || 'Terjadi kesalahan'));
+    }
+  } catch (err) {
+    alert('Koneksi gagal saat mengirim data IPCN: ' + err.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<span>Simpan Hasil Supervisi IPCN</span>';
+    }
+  }
+}
+
+function openIpcnDetailModal(obsId) {
+  const obs = ipcnState.observations.find(o => o.id === obsId);
+  if (!obs) return;
+
+  modal.classList.remove('hidden');
+  modalExtLink.classList.add('hidden');
+  modalTitle.textContent = `Detail Supervisi IPCN • ${obs.unit} (${obs.tanggal})`;
+
+  const rowsHtml = (obs.details || []).map(d => {
+    const badge = d.jawaban === 'YA'
+      ? '<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 font-bold text-[11px]">YA</span>'
+      : d.jawaban === 'TDK'
+        ? '<span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-600 font-bold text-[11px]">TDK</span>'
+        : '<span class="text-slate-400 text-[11px]">-</span>';
+
+    return `<tr class="border-b border-slate-200/60">
+      <td class="py-2 px-3 text-xs font-bold text-slate-500">${d.no}</td>
+      <td class="py-2 px-3 text-xs text-slate-800">${d.indikator}<div class="text-[10px] text-slate-400">${d.section}</div></td>
+      <td class="py-2 px-3 text-center">${badge}</td>
+    </tr>`;
+  }).join('');
+
+  modalBody.innerHTML = `<div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+    <div class="p-3.5 rounded-2xl bg-slate-100 text-xs text-slate-700 flex flex-wrap justify-between gap-2">
+      <span><b>Penilai:</b> ${obs.penilai} &bull; <b>Petugas:</b> ${obs.petugas}</span>
+      <span class="font-extrabold text-teal-700">Nilai Kepatuhan: ${obs.skorPersen}% (${obs.yaCount}/${obs.totalAnswered})</span>
+    </div>
+    <table class="w-full text-left border-collapse">
+      <thead><tr class="bg-slate-900 text-white text-[11px]"><th class="py-2 px-3 w-10">No</th><th class="py-2 px-3">Indikator Observasi</th><th class="py-2 px-3 text-center w-20">Hasil</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+  </div>`;
+}

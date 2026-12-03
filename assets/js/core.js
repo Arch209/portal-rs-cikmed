@@ -74,12 +74,12 @@ function selectSection(sectionKey) {
   currentSection = sectionKey;
   const meta = SECTION_META[sectionKey];
 
-  const activeNavKey = (sectionKey === 'mfk-workspace' || sectionKey === 'kebersihan-workspace')
-    ? 'fasilitas'
-    : (sectionKey === 'ranap-workspace' ? 'pelayanan'
-    : (sectionKey === 'casemix-workspace' ? 'casemix'
-    : (sectionKey === 'rekred-workspace' ? 'kredensialing'
-    : ((sectionKey === 'hr-workspace' || sectionKey === 'notulensi-workspace') ? 'sdm' : sectionKey))));
+  const activeNavKey = (sectionKey === 'mfk-workspace' || sectionKey === 'kebersihan-workspace' || sectionKey === 'ipcn-workspace')
+  ? 'fasilitas'
+  : (sectionKey === 'ranap-workspace' ? 'pelayanan'
+  : (sectionKey === 'casemix-workspace' ? 'casemix'
+  : (sectionKey === 'rekred-workspace' ? 'kredensialing'
+  : ((sectionKey === 'hr-workspace' || sectionKey === 'notulensi-workspace') ? 'sdm' : sectionKey))));
   document.querySelectorAll('[data-nav]').forEach(el => {
     el.classList.toggle('active', el.dataset.nav === activeNavKey);
   });
@@ -89,7 +89,7 @@ function selectSection(sectionKey) {
   document.getElementById('section-title').textContent = meta.title;
   document.getElementById('section-desc').textContent = meta.desc;
   document.getElementById('global-search-wrapper').style.display = 
-    (sectionKey === 'mfk-workspace' || sectionKey === 'kebersihan-workspace' || sectionKey === 'ranap-workspace' || sectionKey === 'casemix-workspace' || sectionKey === 'rekred-workspace' || sectionKey === 'hr-workspace' || sectionKey === 'notulensi-workspace' || sectionKey === 'server-lokal') ? 'none' : 'block';
+  (sectionKey === 'mfk-workspace' || sectionKey === 'kebersihan-workspace' || sectionKey === 'ipcn-workspace' || sectionKey === 'ranap-workspace' || sectionKey === 'casemix-workspace' || sectionKey === 'rekred-workspace' || sectionKey === 'hr-workspace' || sectionKey === 'notulensi-workspace' || sectionKey === 'server-lokal') ? 'none' : 'block';
   toggleSidebar(false);
   
   renderContent();
@@ -198,7 +198,12 @@ function renderContent() {
   if (meta.type === 'casemix-workspace') {
     renderCasemixWorkspace(workspaceEl);
     return;
+    
   }
+  if (meta.type === 'ipcn-workspace') {
+  renderIpcnWorkspace();
+  return;
+}
   
 
   if (meta.type === 'apps') {
@@ -219,6 +224,8 @@ function renderContent() {
         actionButtons = `<button onclick="openMfkWorkspace('form-unit')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 flex items-center justify-center gap-1.5 shadow-md shadow-rose-600/25"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i><span>Lapor Rusak</span></button><button onclick="openMfkWorkspace('dashboard')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1 shadow-md"><i data-lucide="activity" class="w-3.5 h-3.5 text-teal-400"></i><span>Dashboard</span>${pendingBadge}</button>`;
       } else if (app.isKebersihanApp) {
         actionButtons = `<button onclick="openKebersihanWorkspace('form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i><span>Isi Ceklis Jumat</span></button><button onclick="openKebersihanWorkspace('riwayat')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="printer" class="w-3.5 h-3.5 text-emerald-400"></i><span>Riwayat & Print</span></button>`;
+        } else if (app.isIpcnApp) {
+        actionButtons = `<button onclick="openIpcnWorkspace('form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i><span>Isi Supervisi</span></button><button onclick="openIpcnWorkspace('dashboard')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-teal-400"></i><span>Dashboard</span></button>`;
       } else if (app.isRanapApp) {
         actionButtons = `<button onclick="openRanapWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-cyan-600 text-white text-xs font-semibold hover:bg-cyan-700 flex items-center justify-center gap-1.5 shadow-md shadow-cyan-600/25"><i data-lucide="activity" class="w-3.5 h-3.5"></i><span>Dashboard Ranap</span></button><a href="${app.sheetUrl}" target="_blank" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center" title="Buka Spreadsheet Asli"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i></a>`;
       } else if (app.isCasemixApp) {
