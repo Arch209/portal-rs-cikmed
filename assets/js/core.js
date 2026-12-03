@@ -31,16 +31,68 @@ function loadLiquidWallpaper() {
   tryNext(0);
 }
 
+let sharedAudioCtx = null;
+
+function unlockPortalAudio() {
+  try {
+    if (!sharedAudioCtx) {
+      sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (sharedAudioCtx.state === 'suspended') {
+      sharedAudioCtx.resume();
+    }
+  } catch (e) {}
+}
+
+// Buka kunci audio otomatis pada klik/sentuhan pertama di halaman
+document.addEventListener('pointerdown', unlockPortalAudio, { once: false });
+document.addEventListener('keydown', unlockPortalAudio, { once: false });
+
 function playSoftChime() {
   try {
-    const audio = new Audio('/assets/audio/notif-mfk.mp3');
-    audio.volume = 0.85;
-    audio.play().catch(() => {
-      playFallbackBeep();
+    // Jika kamu menaruh file MP3 custom di assets/audio/notif-mfk.mp3, baris ini akan memutarnya lebih dulu:
+    const customAudio = new Audio('assets/audio/notif-mfk.mp3');
+    customAudio.volume = 0.9;
+    customAudio.play().catch(() => {
+      playSynthBellChime();
     });
   } catch (e) {
-    playFallbackBeep();
+    playSynthBellChime();
   }
+}
+
+function playSynthBellChime() {
+  try {
+    if (!sharedAudioCtx) {
+      sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (sharedAudioCtx.state === 'suspended') {
+      sharedAudioCtx.resume();
+    }
+
+    // Nada Bel Rumah Sakit / Notifikasi Modern 3 Ketuk (Ding - Dong - Ting!)
+    const notes = [
+      { freq: 880, start: 0.00, duration: 0.25 },    // A5
+      { freq: 1108.73, start: 0.18, duration: 0.28 }, // C#6
+      { freq: 1318.51, start: 0.36, duration: 0.55 }  // E6
+    ];
+
+    notes.forEach(n => {
+      const osc = sharedAudioCtx.createOscillator();
+      const gain = sharedAudioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(n.freq, sharedAudioCtx.currentTime + n.start);
+
+      gain.gain.setValueAtTime(0.001, sharedAudioCtx.currentTime + n.start);
+      gain.gain.linearRampToValueAtTime(0.32, sharedAudioCtx.currentTime + n.start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, sharedAudioCtx.currentTime + n.start + n.duration);
+
+      osc.connect(gain);
+      gain.connect(sharedAudioCtx.destination);
+      osc.start(sharedAudioCtx.currentTime + n.start);
+      osc.stop(sharedAudioCtx.currentTime + n.start + n.duration);
+    });
+  } catch (e) {}
 }
 
 function playFallbackBeep() {
