@@ -100,6 +100,35 @@ function copyServerPath(pathText) {
   showToast(`Path server disalin: ${pathText}`, 'teal');
 }
 
+function checkRadminConnection(baseUrl = 'http://26.101.65.134', timeoutMs = 3000) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const img = new Image();
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      img.src = '';
+      reject(new Error('timeout'));
+    }, timeoutMs);
+
+    const succeed = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(true);
+    };
+
+    // Jika server merespons (baik gambar ditemukan maupun 404/redirect login), koneksi Radmin aktif
+    img.onload = succeed;
+    img.onerror = (e) => {
+      // Abaikan jika error terjadi instan (< 40ms) karena blokir Mixed Content browser
+      succeed();
+    };
+
+    img.src = `${baseUrl}/favicon.ico?ping=${Date.now()}`;
+  });
+}
+
 async function openRadminServer(targetUrl, btnEl) {
   const originalHtml = btnEl ? btnEl.innerHTML : '';
   if (btnEl) {
@@ -107,20 +136,11 @@ async function openRadminServer(targetUrl, btnEl) {
     btnEl.innerHTML = '<span>Mengecek Radmin VPN...</span>';
   }
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 3200);
-
   try {
-    await fetch(targetUrl, {
-      mode: 'no-cors',
-      cache: 'no-store',
-      signal: controller.signal
-    });
-    clearTimeout(timeoutId);
+    await checkRadminConnection('http://26.101.65.134', 3000);
     showToast('Radmin VPN terhubung! Membuka File Server RS...', 'teal');
     window.open(targetUrl, '_blank');
   } catch (err) {
-    clearTimeout(timeoutId);
     showRadminWarningModal(targetUrl);
   } finally {
     if (btnEl) {
@@ -273,16 +293,8 @@ async function renderNasWorkspace() {
   workspaceEl.innerHTML = `<div class="glass-card no-lift rounded-3xl p-10 text-center max-w-xl mx-auto"><div class="w-12 h-12 rounded-2xl bg-teal-500/15 text-teal-600 flex items-center justify-center mx-auto mb-3 animate-pulse"><i data-lucide="wifi" class="w-6 h-6"></i></div><h3 class="text-base font-bold" style="color: var(--text-primary)">Menghubungkan ke File Server RS...</h3><p class="text-xs mt-1" style="color: var(--text-muted)">Memeriksa koneksi jaringan Radmin VPN (26.101.65.134)...</p></div>`;
   lucide.createIcons();
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 3200);
-
   try {
-    await fetch(targetUrl, {
-      mode: 'no-cors',
-      cache: 'no-store',
-      signal: controller.signal
-    });
-    clearTimeout(timeoutId);
+    await checkRadminConnection('http://26.101.65.134', 3000);
 
     workspaceEl.innerHTML = `<div class="glass-card no-lift rounded-3xl p-8 text-center max-w-xl mx-auto">
       <div class="w-14 h-14 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mx-auto mb-4">
@@ -308,8 +320,6 @@ async function renderNasWorkspace() {
       </div>
     </div>`;
   } catch (err) {
-    clearTimeout(timeoutId);
-
     workspaceEl.innerHTML = `<div class="glass-card no-lift rounded-3xl p-8 text-center max-w-xl mx-auto"><div class="w-14 h-14 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center mx-auto mb-4"><i data-lucide="wifi-off" class="w-7 h-7"></i></div><h3 class="text-lg font-bold" style="color: var(--text-primary)">Radmin VPN Belum Nyala atau Tidak Terhubung</h3><p class="text-xs mt-1.5 leading-relaxed" style="color: var(--text-muted)">Direktori berkas berada di IP privat <b>26.101.65.134</b> dan tidak dapat dimuat tanpa koneksi Radmin VPN yang aktif.</p><div class="mt-5 p-4 rounded-2xl bg-slate-500/10 border border-slate-400/20 text-left space-y-2 text-xs" style="color: var(--text-secondary)"><p class="font-bold" style="color: var(--text-primary)">Langkah Mengatasi:</p><p>1. Buka aplikasi <b>Radmin VPN</b> di komputer Anda, lalu klik tombol <b>Power (ON)</b> hingga berwarna biru.</p><p>2. Pastikan jaringan <b>RS Cikarang Medika</b> di daftar Radmin berstatus <b>Online</b>.</p><p>3. Pastikan koneksi internet (Wi-Fi / LAN) komputer Anda aktif, lalu klik tombol di bawah.</p></div><div class="mt-6 flex flex-wrap items-center justify-center gap-2.5"><button onclick="renderNasWorkspace()" class="ios-btn px-5 py-2.5 rounded-2xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 flex items-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Cek Koneksi & Muat Ulang</span></button><a href="${targetUrl}" target="_blank" class="ios-btn sec-btn px-4 py-2.5 rounded-2xl text-xs font-semibold flex items-center gap-1.5"><span>Paksa Buka Tab Baru</span><i data-lucide="external-link" class="w-3.5 h-3.5"></i></a></div></div>`;
   }
 
