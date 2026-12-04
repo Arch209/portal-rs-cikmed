@@ -66,7 +66,7 @@ async function fetchPerizinanFolder(folderId, isRootInit = false) {
   renderPerizinanWorkspace();
 
   try {
-    const url = `${REKRED_API_URL}?folderId=${encodeURIComponent(folderId)}`;
+    const url = `${PERIZINAN_API_URL}?folderId=${encodeURIComponent(folderId)}`;
     const res = await fetch(url);
     const data = await res.json();
 

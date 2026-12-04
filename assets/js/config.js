@@ -7,6 +7,8 @@ const NOTULENSI_API_URL = 'https://script.google.com/macros/s/AKfycbxaiiANiYyjnU
 const CASEMIX_API_URL = 'https://script.google.com/macros/s/AKfycbzMakq9yJTxxP4QzpRN3fdKXl4_vYdcy3F-FkQhdv3NeG38CkH4lxMuRTz_bc_6f2XkIA/exec';
 const CASEMIX_PENDING_API_URL = 'https://script.google.com/macros/s/AKfycbwUUmP7HDj_FapamgfriI3FOZQWxUItwBAbNJcnMy0KWJL9as_U_Q8AYf3PR2DFhvMp/exec';
 const IPCN_API_URL = 'https://script.google.com/macros/s/AKfycbynzkntliXZTr1enwp1I1Li68fTM5ImftO0j13H6nrIXhshuohd8ytBEivFen8WUH8p/exec';
+const PERIZINAN_API_URL = 'https://script.google.com/macros/s/AKfycbzLI_kdHsYM4MIrWebVuGXuFCxSv-gEBJgNpavT8C8cFSmPbxTLlH47QngHGupHEP7B0g/exec'
+
 
 // ============================================================================
 // KONFIGURASI FOLDER GOOGLE DRIVE PERIZINAN & LEGALITAS (3 LAMAN TERPISAH)
