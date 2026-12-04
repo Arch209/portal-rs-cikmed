@@ -4,7 +4,8 @@ const modal = document.getElementById('app-modal');
 const modalTitle = document.getElementById('modal-title');
 const modalBody = document.getElementById('modal-body');
 const modalExtLink = document.getElementById('modal-ext-link');
-let currentSection = 'all-apps';
+const LAST_SECTION_STORAGE_KEY = 'cikmed_last_section';
+let currentSection = localStorage.getItem(LAST_SECTION_STORAGE_KEY) || 'all-apps';
 
 function setTheme(themeName) {
   const validTheme = ['light', 'dark', 'liquid'].includes(themeName)
@@ -258,7 +259,13 @@ function notifyIncomingPortalEvent({ moduleKey, incomingDelta, title, detailText
   }
 }
 
-window.addEventListener('DOMContentLoaded', initPushNotificationPrompt);
+window.addEventListener('DOMContentLoaded', () => {
+  initPushNotificationPrompt();
+  const savedSection = localStorage.getItem(LAST_SECTION_STORAGE_KEY);
+  if (savedSection && typeof SECTION_META !== 'undefined' && SECTION_META[savedSection]) {
+    selectSection(savedSection);
+  }
+});
 
 function showToast(msg, color = 'teal') {
   const container = document.getElementById('toast-container');
@@ -283,7 +290,11 @@ function toggleSidebar(open) {
 }
 
 function selectSection(sectionKey) {
+  if (typeof SECTION_META !== 'undefined' && !SECTION_META[sectionKey]) {
+    sectionKey = 'all-apps';
+  }
   currentSection = sectionKey;
+  localStorage.setItem(LAST_SECTION_STORAGE_KEY, sectionKey);
   const meta = SECTION_META[sectionKey];
 
   const activeNavKey = (sectionKey === 'mfk-workspace' || sectionKey === 'kebersihan-workspace')

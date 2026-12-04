@@ -1,4 +1,5 @@
 const NOTULEN_QR_FORM_URL = 'https://forms.gle/JnJ1eUxH9Z7Ls17G6';
+const NOTULEN_CACHE_KEY = 'rscm_notulen_cache';
 
 let notulenState = {
   allData: [],
@@ -68,8 +69,11 @@ function handleNotulenDateMask(inputEl, isFilter = false) {
 
   if (isFilter) {
     renderNotulenArsipTable();
-  } else if (inputEl.value.length === 10) {
-    handleNotulenTanggalChanged();
+  } else {
+    saveNotulenBrowserCache();
+    if (inputEl.value.length === 10) {
+      handleNotulenTanggalChanged();
+    }
   }
 }
 
@@ -80,6 +84,7 @@ function syncNotulenNativePicker(pickerEl, textInputId, isFilter = false) {
   if (isFilter) {
     renderNotulenArsipTable();
   } else {
+    saveNotulenBrowserCache();
     handleNotulenTanggalChanged();
   }
 }
@@ -114,7 +119,11 @@ function renderNotulensiWorkspace() {
         <span>Kembali ke SDM & Sekretariat</span>
       </button>
       <div class="flex items-center gap-2">
-        <span id="notulen-save-status" class="text-xs font-bold text-emerald-600 opacity-0 transition-opacity">● Cache Aman</span>
+        <span id="notulen-save-status" class="text-xs font-bold text-emerald-600 opacity-0 transition-opacity">● Draft Tersimpan Lokal</span>
+        <button type="button" onclick="confirmResetNotulenDraft()" class="ios-btn sec-btn px-3.5 py-2 rounded-2xl text-xs font-bold text-rose-600 flex items-center gap-1.5" title="Kosongkan seluruh form dan draft lokal">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Reset Form</span>
+        </button>
         <button onclick="fetchNotulenData()" class="ios-btn sec-btn px-3.5 py-2 rounded-2xl text-xs font-bold flex items-center gap-1.5">
           <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
           <span>Refresh Arsip</span>
@@ -198,15 +207,15 @@ function renderNotulensiWorkspace() {
               </div>
               <div>
                 <label class="block text-[11px] font-bold mb-1" style="color: var(--text-primary)">Topik Pembahasan *</label>
-                <textarea id="notulen-input-pembahasan" rows="2" placeholder="Tuliskan topik pembahasan..." class="form-input w-full px-3 py-2 rounded-xl text-xs"></textarea>
+                <textarea id="notulen-input-pembahasan" rows="2" placeholder="Tuliskan topik pembahasan..." oninput="saveNotulenBrowserCache()" class="form-input w-full px-3 py-2 rounded-xl text-xs"></textarea>
               </div>
               <div>
                 <label class="block text-[11px] font-bold mb-1" style="color: var(--text-secondary)">Tindak Lanjut / Action Plan *</label>
-                <textarea id="notulen-input-tl" rows="2" placeholder="Tuliskan rencana tindak lanjut..." class="form-input w-full px-3 py-2 rounded-xl text-xs"></textarea>
+                <textarea id="notulen-input-tl" rows="2" placeholder="Tuliskan rencana tindak lanjut..." oninput="saveNotulenBrowserCache()" class="form-input w-full px-3 py-2 rounded-xl text-xs"></textarea>
               </div>
               <div>
                 <label class="block text-[11px] font-bold mb-1 text-emerald-700">Konfirmasi / Verifikasi Unit Terkait *</label>
-                <textarea id="notulen-input-verifikasi" rows="2" placeholder="Tuliskan status konfirmasi/verifikasi..." class="form-input w-full px-3 py-2 rounded-xl text-xs"></textarea>
+                <textarea id="notulen-input-verifikasi" rows="2" placeholder="Tuliskan status konfirmasi/verifikasi..." oninput="saveNotulenBrowserCache()" class="form-input w-full px-3 py-2 rounded-xl text-xs"></textarea>
               </div>
               <div class="flex gap-2">
                 <button type="button" id="btn-push-bahasan" onclick="pushNotulenPembahasan()" class="ios-btn flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">
@@ -359,13 +368,31 @@ function tambahBarisPesertaNotulen(nama = '') {
   tbody.appendChild(tr);
 }
 
+/**
+ * Mengubah tanggal TANPA menghapus pemimpin, notulis, peserta, maupun daftar pembahasan yang sudah diketik
+ */
 function handleNotulenTanggalChanged() {
   if (notulenState.isProgrammaticUpdate) return;
-  const newDate = document.getElementById('notulen-tanggal').value.trim();
-  resetNotulenFieldsForNewDate(newDate);
+  const newDate = document.getElementById('notulen-tanggal')?.value.trim() || '';
+  const pemimpin = document.getElementById('notulen-pemimpin')?.value.trim() || '';
+
+  if (newDate && pemimpin) {
+    if (!notulenState.activeSessionCode) {
+      notulenState.activeSessionCode = createNotulenSessionCode();
+    }
+    renderNotulenQrBox(notulenState.activeSessionCode);
+    startNotulenAutoSyncAbsen();
+  }
+
+  saveNotulenBrowserCache();
 }
 
-function resetNotulenFieldsForNewDate(newDateValue) {
+function confirmResetNotulenDraft() {
+  if (!confirm('Kosongkan seluruh isian form dan daftar pembahasan yang sedang diketik?')) return;
+  resetNotulenFormCompletely();
+}
+
+function resetNotulenFormCompletely() {
   if (notulenState.qrPollTimer) clearInterval(notulenState.qrPollTimer);
   notulenState.activeSessionCode = '';
   notulenState.qrRendered = false;
@@ -379,25 +406,23 @@ function resetNotulenFieldsForNewDate(newDateValue) {
   if (qrBadge) qrBadge.textContent = '0 Hadir';
   if (qrSess) qrSess.textContent = '';
 
-  localStorage.removeItem('rscm_notulen_cache');
+  localStorage.removeItem(NOTULEN_CACHE_KEY);
 
   notulenState.isProgrammaticUpdate = true;
   document.getElementById('notulenId').value = '';
-  document.getElementById('notulen-tanggal').value = newDateValue || '';
+  document.getElementById('notulen-tanggal').value = '';
   document.getElementById('notulen-pemimpin').value = '';
   document.getElementById('notulen-notulis').value = '';
   document.getElementById('notulen-peserta-tbody').innerHTML = '';
   notulenState.bahasanList = [];
   tambahBarisPesertaNotulen('');
   renderNotulenBahasanListUI();
-  resetNotulenBahasanInput();
+  resetNotulenBahasanInput(false);
   document.getElementById('notulen-form-title').innerText = 'Buat Notulen Baru';
   document.getElementById('btn-save-notulen').innerHTML = '<i data-lucide="save" class="w-4 h-4"></i><span>Selesai / Simpan ke Arsip</span>';
   document.getElementById('btn-cancel-notulen').classList.add('hidden');
   lucide.createIcons();
   notulenState.isProgrammaticUpdate = false;
-
-  if (newDateValue) saveNotulenBrowserCache();
 }
 
 function handleNotulenHeaderForQr() {
@@ -524,7 +549,7 @@ function pushNotulenPembahasan() {
     notulenState.bahasanList.push({ pembahasan, tindakLanjut, verifikasi });
   } else {
     notulenState.bahasanList[editIndex] = { pembahasan, tindakLanjut, verifikasi };
-    resetNotulenBahasanInput();
+    resetNotulenBahasanInput(false);
   }
 
   document.getElementById('notulen-input-pembahasan').value = '';
@@ -546,9 +571,10 @@ function editNotulenBahasanItem(index) {
   document.getElementById('notulen-bahasan-form-title').innerText = `Edit Poin Pembahasan #${index + 1}`;
   document.getElementById('btn-push-bahasan').innerText = 'Simpan Perubahan Poin';
   document.getElementById('btn-cancel-edit-bahasan').classList.remove('hidden');
+  saveNotulenBrowserCache();
 }
 
-function resetNotulenBahasanInput() {
+function resetNotulenBahasanInput(shouldSaveCache = true) {
   document.getElementById('notulen-input-pembahasan').value = '';
   document.getElementById('notulen-input-tl').value = '';
   document.getElementById('notulen-input-verifikasi').value = '';
@@ -556,6 +582,7 @@ function resetNotulenBahasanInput() {
   document.getElementById('notulen-bahasan-form-title').innerText = 'Input Poin Pembahasan';
   document.getElementById('btn-push-bahasan').innerText = '+ Tambah ke Daftar Pembahasan';
   document.getElementById('btn-cancel-edit-bahasan').classList.add('hidden');
+  if (shouldSaveCache) saveNotulenBrowserCache();
 }
 
 function hapusNotulenBahasanItem(index) {
@@ -596,29 +623,39 @@ function saveNotulenBrowserCache() {
   const notulis = document.getElementById('notulen-notulis')?.value || '';
   const notulenId = document.getElementById('notulenId')?.value || '';
 
+  const draftPembahasan = document.getElementById('notulen-input-pembahasan')?.value || '';
+  const draftTl = document.getElementById('notulen-input-tl')?.value || '';
+  const draftVerifikasi = document.getElementById('notulen-input-verifikasi')?.value || '';
+  const editBahasanIdx = document.getElementById('notulen-edit-bahasan-idx')?.value || '-1';
+
   const pesertaList = Array.from(document.querySelectorAll('.notulen-peserta-nama'))
     .map(i => i.value.trim())
     .filter(v => v !== '');
 
-  localStorage.setItem('rscm_notulen_cache', JSON.stringify({
+  localStorage.setItem(NOTULEN_CACHE_KEY, JSON.stringify({
     notulenId,
     sessionCode: notulenState.activeSessionCode,
     tanggal,
     pemimpin,
     notulis,
     peserta: pesertaList,
-    bahasan: notulenState.bahasanList
+    bahasan: notulenState.bahasanList,
+    draftPembahasan,
+    draftTl,
+    draftVerifikasi,
+    editBahasanIdx
   }));
 
   const status = document.getElementById('notulen-save-status');
   if (status) {
     status.classList.remove('opacity-0');
-    setTimeout(() => status.classList.add('opacity-0'), 1000);
+    clearTimeout(status._hideTimer);
+    status._hideTimer = setTimeout(() => status.classList.add('opacity-0'), 1200);
   }
 }
 
 function loadNotulenBrowserCache() {
-  const saved = localStorage.getItem('rscm_notulen_cache');
+  const saved = localStorage.getItem(NOTULEN_CACHE_KEY);
   if (!saved) {
     tambahBarisPesertaNotulen('');
     return;
@@ -631,6 +668,25 @@ function loadNotulenBrowserCache() {
     document.getElementById('notulen-pemimpin').value = cache.pemimpin || '';
     document.getElementById('notulen-notulis').value = cache.notulis || '';
     notulenState.activeSessionCode = cache.sessionCode || '';
+
+    // Pulihkan draft poin pembahasan yang sedang diketik saat halaman terefresh
+    document.getElementById('notulen-input-pembahasan').value = cache.draftPembahasan || '';
+    document.getElementById('notulen-input-tl').value = cache.draftTl || '';
+    document.getElementById('notulen-input-verifikasi').value = cache.draftVerifikasi || '';
+    const idxEdit = parseInt(cache.editBahasanIdx ?? '-1', 10);
+    document.getElementById('notulen-edit-bahasan-idx').value = String(idxEdit);
+    if (idxEdit >= 0) {
+      document.getElementById('notulen-bahasan-form-title').innerText = `Edit Poin Pembahasan #${idxEdit + 1}`;
+      document.getElementById('btn-push-bahasan').innerText = 'Simpan Perubahan Poin';
+      document.getElementById('btn-cancel-edit-bahasan').classList.remove('hidden');
+    }
+
+    if (cache.notulenId) {
+      document.getElementById('notulen-form-title').innerText = 'Edit Arsip Notulen';
+      document.getElementById('btn-save-notulen').innerHTML = '<i data-lucide="save" class="w-4 h-4"></i><span>Update Final Notulen</span>';
+      document.getElementById('btn-cancel-notulen').classList.remove('hidden');
+      lucide.createIcons();
+    }
 
     document.getElementById('notulen-peserta-tbody').innerHTML = '';
     if (cache.peserta && cache.peserta.length > 0) {
@@ -734,7 +790,7 @@ async function submitNotulenForm(e) {
     } else {
       notulenState.bahasanList[editIdx] = { pembahasan: draftBahasan, tindakLanjut: draftTL, verifikasi: draftVerif };
     }
-    resetNotulenBahasanInput();
+    resetNotulenBahasanInput(false);
     renderNotulenBahasanListUI();
   }
 
@@ -779,7 +835,7 @@ async function submitNotulenForm(e) {
     const json = await res.json();
     if (json.success === false) throw new Error(json.error || 'Gagal menyimpan notulen');
 
-    localStorage.removeItem('rscm_notulen_cache');
+    localStorage.removeItem(NOTULEN_CACHE_KEY);
     playSoftChime();
     showToast('Notulensi berhasil disimpan ke Arsip!', 'teal');
     resetNotulenFormCompletely();
@@ -813,6 +869,7 @@ function editNotulenData(id) {
 
   notulenState.bahasanList = [...normalizeNotulenArray(item.bahasan)];
   renderNotulenBahasanListUI();
+  resetNotulenBahasanInput(false);
   notulenState.isProgrammaticUpdate = false;
 
   notulenState.activeSessionCode = item.absenToken || createNotulenSessionCode();
@@ -828,10 +885,6 @@ function editNotulenData(id) {
   document.getElementById('btn-cancel-notulen').classList.remove('hidden');
   lucide.createIcons();
   window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function resetNotulenFormCompletely() {
-  resetNotulenFieldsForNewDate('');
 }
 
 function previewNotulenData(id) {
