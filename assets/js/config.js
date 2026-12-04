@@ -8,6 +8,15 @@ const CASEMIX_API_URL = 'https://script.google.com/macros/s/AKfycbzMakq9yJTxxP4Q
 const CASEMIX_PENDING_API_URL = 'https://script.google.com/macros/s/AKfycbwUUmP7HDj_FapamgfriI3FOZQWxUItwBAbNJcnMy0KWJL9as_U_Q8AYf3PR2DFhvMp/exec';
 const IPCN_API_URL = 'https://script.google.com/macros/s/AKfycbynzkntliXZTr1enwp1I1Li68fTM5ImftO0j13H6nrIXhshuohd8ytBEivFen8WUH8p/exec';
 
+// ============================================================================
+// KONFIGURASI FOLDER GOOGLE DRIVE PERIZINAN & LEGALITAS (3 LAMAN TERPISAH)
+// ============================================================================
+const PERIZINAN_FOLDER_IDS = {
+  'izin-rs': '1erFZBK9ngOdHZGDKYY52Dw2eiSKPw5aP',
+  'str-sip': '1X8hsQAMLOpnXHvceKHho-JZ2TdNGTv3q',
+  'kalibrasi': '1up-7edBAerklSPI1zLHPPcHx4pWFV-X2'
+};
+
 const KEBERSIHAN_TEMPLATE = [
   { area: 'Lantai', items: ['Bersih', 'Kering', 'Tidak licin', 'Bebas debu/sampah', 'Sudut ruangan (plint) tidak berkerak'] },
   { area: 'Dinding & Plafon', items: ['Bebas noda', 'Percikan darah/cairan', 'Sarang laba-laba', 'Tidak berjamur'] },
@@ -116,7 +125,7 @@ const APPS_DATA = [
   },
   {
     id: 'supervisi-ipcn',
-    category: 'mutu', // samakan persis dengan value `category` milik kartu MFK / Kebersihan di APPS_DATA
+    category: 'mutu',
     isIpcnApp: true,
     title: 'Supervisi APD & IPCN Terpadu',
     subtitle: 'Komite PPI • Monitoring Kepatuhan Unit',
@@ -125,7 +134,7 @@ const APPS_DATA = [
     badgeColor: 'bg-teal-500/15 text-teal-600 border-teal-500/30',
     icon: 'shield-check',
     iconBg: 'bg-gradient-to-br from-teal-500 to-emerald-600'
-},
+  },
   {
     id: 'ranap2026',
     title: 'Laporan Pasien Rawat Inap 2026',
@@ -305,8 +314,10 @@ const DOCUMENTS_DATA = [
     icon: 'shield',
     iconBg: 'bg-gradient-to-br from-purple-500 to-fuchsia-500',
     description: 'NIB, Izin Operasional RS Cikarang Medika, Izin IPAL/Limbah B3, dan Sertifikat Laik Fungsi (SLF).',
-    pathInfo: '\\\\SERVER-RS\\Legal_Perizinan\\Izin_RS',
-    docUrl: '#'
+    pathInfo: `https://drive.google.com/drive/folders/${PERIZINAN_FOLDER_IDS['izin-rs']}`,
+    docUrl: `https://drive.google.com/drive/folders/${PERIZINAN_FOLDER_IDS['izin-rs']}`,
+    isPerizinanApp: true,
+    perizinanKey: 'izin-rs'
   },
   {
     id: 'izin-sip',
@@ -318,8 +329,10 @@ const DOCUMENTS_DATA = [
     icon: 'id-card',
     iconBg: 'bg-gradient-to-br from-rose-400 to-red-500',
     description: 'Arsip scan STR seumur hidup, SIP Dokter/Perawat/Bidan/Apoteker, dan pengingat masa berlaku.',
-    pathInfo: '\\\\SERVER-RS\\SDM\\STR_SIP_Nakes',
-    docUrl: '#'
+    pathInfo: `https://drive.google.com/drive/folders/${PERIZINAN_FOLDER_IDS['str-sip']}`,
+    docUrl: `https://drive.google.com/drive/folders/${PERIZINAN_FOLDER_IDS['str-sip']}`,
+    isPerizinanApp: true,
+    perizinanKey: 'str-sip'
   },
   {
     id: 'izin-kalibrasi',
@@ -331,8 +344,10 @@ const DOCUMENTS_DATA = [
     icon: 'activity',
     iconBg: 'bg-gradient-to-br from-emerald-400 to-green-600',
     description: 'Sertifikat kalibrasi alkes tahunan, izin BAPETEN pesawat X-Ray, dan inspeksi K3.',
-    pathInfo: '\\\\SERVER-RS\\IPSRS\\Kalibrasi_Alkes',
-    docUrl: '#'
+    pathInfo: `https://drive.google.com/drive/folders/${PERIZINAN_FOLDER_IDS['kalibrasi']}`,
+    docUrl: `https://drive.google.com/drive/folders/${PERIZINAN_FOLDER_IDS['kalibrasi']}`,
+    isPerizinanApp: true,
+    perizinanKey: 'kalibrasi'
   },
   {
     id: 'nas-utama',
@@ -384,7 +399,6 @@ const SECTION_META = {
     desc: 'Formulir pelaporan unit, dashboard pemantauan status real-time, dan panel tindak lanjut Bagian Umum.',
     type: 'mfk-workspace'
   },
-  
   'kebersihan-workspace': {
     badge: 'Supervisi Mingguan (Jumat Bersih) • MFK & PPI',
     title: 'Ceklis Supervisi Kebersihan Unit',
@@ -438,6 +452,12 @@ const SECTION_META = {
     type: 'docs',
     docSection: 'perizinan'
   },
+  'perizinan-workspace': {
+    badge: 'Google Drive Explorer • Real-Time Sync',
+    title: 'Perizinan & Legalitas RS',
+    desc: 'Navigasi langsung direktori dokumen perizinan & legalitas RS Cikarang Medika.',
+    type: 'perizinan-workspace'
+  },
   'server-lokal': {
     badge: 'Integrasi Jaringan Lokal (LAN/NAS)',
     title: 'Repositori Server Lokal RS',
@@ -469,6 +489,5 @@ const SECTION_META = {
     title: 'Dashboard & Laporan Klaim BPJS',
     desc: 'Rekapitulasi pengajuan klaim, persetujuan INA-CBG, monitoring pending Tahap 1–5, dan log tindak lanjut SEP.',
     type: 'casemix-workspace'
-  },
-  
+  }
 };

@@ -56,6 +56,7 @@ const MODULE_LAZY_MAP = [
   { fn: 'openRanapWorkspace',      src: 'assets/js/ranap.js' },
   { fn: 'openCasemixWorkspace',    src: 'assets/js/casemix.js?v=2' },
   { fn: 'openRekredWorkspace',     src: 'assets/js/rekred.js' },
+  { fn: 'openPerizinanWorkspace',  src: 'assets/js/perizinan.js' },
   { fn: 'openHrWorkspace',         src: 'assets/js/hr.js' },
   { fn: 'openNotulensiWorkspace',  src: 'assets/js/notulensi.js' }
 ];
@@ -411,6 +412,11 @@ function renderContent() {
     else openRekredWorkspace();
     return;
   }
+  if (meta.type === 'perizinan-workspace') {
+    if (typeof renderPerizinanWorkspace === 'function') renderPerizinanWorkspace();
+    else openPerizinanWorkspace();
+    return;
+  }
   if (meta.type === 'casemix-workspace') {
     if (typeof renderCasemixWorkspace === 'function') renderCasemixWorkspace(workspaceEl);
     else openCasemixWorkspace();
@@ -472,6 +478,8 @@ function renderContent() {
 
       let actionBtnHtml = '';
       if (doc.isRekredApp) {
+        actionBtnHtml = `<button onclick="openRekredWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/20"><i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>Buka Direktori</span></button><a href="${doc.docUrl}" target="_blank" title="Buka Langsung di Google Drive" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center"><i data-lucide="external-link" class="w-3.5 h-3.5 text-amber-500"></i></a>`;
+      } else if (doc.isPerizinanApp) {
         actionBtnHtml = `<button onclick="openRekredWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/20"><i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>Buka Direktori</span></button><a href="${doc.docUrl}" target="_blank" title="Buka Langsung di Google Drive" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center"><i data-lucide="external-link" class="w-3.5 h-3.5 text-amber-500"></i></a>`;
       } else if (doc.requiresRadmin) {
         actionBtnHtml = `<button onclick="openRadminServer('${doc.docUrl}', this)" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="globe" class="w-3.5 h-3.5"></i><span>Buka File Server</span></button><button onclick="copyServerPath('${escapedPath}')" title="Salin Alamat URL" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>`;
