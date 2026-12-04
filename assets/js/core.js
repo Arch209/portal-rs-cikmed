@@ -57,7 +57,7 @@ const MODULE_LAZY_MAP = [
   { fn: 'openKebersihanWorkspace', src: 'assets/js/kebersihan.js' },
   { fn: 'openIpcnWorkspace',       src: 'assets/js/ipcn.js' },
   { fn: 'openRanapWorkspace',      src: 'assets/js/ranap.js' },
-  { fn: 'openCasemixWorkspace',    src: 'assets/js/casemix.js?v=2' },
+  { fn: 'openCasemixWorkspace',    src: 'assets/js/casemix.js?v=3' },
   { fn: 'openRekredWorkspace',     src: 'assets/js/rekred.js' },
   { fn: 'openPerizinanWorkspace',  src: 'assets/js/perizinan.js' },
   { fn: 'openHrWorkspace',         src: 'assets/js/hr.js' },
