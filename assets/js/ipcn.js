@@ -15,7 +15,7 @@ async function fetchIpcnData(showToastOnManual = false) {
   if (typeof IPCN_API_URL === 'undefined' || !IPCN_API_URL || IPCN_API_URL.includes('PASTE_URL')) return;
   try {
     ipcnState.loading = true;
-    const res = await fetch(IPCN_API_URL);
+    const res = await fetch(`${IPCN_API_URL}?api=1`);
     const data = await res.json();
 
     if (data.success) {
@@ -258,7 +258,7 @@ function renderIpcnWorkspace() {
           </div>
           <div>
             <label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Nama Penilai (IPCN / IPCLN) *</label>
-            <input type="text" id="ipcn-penilai" required placeholder="Contoh: Boy Simatupang / Emi" class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm" />
+            <input type="text" id="ipcn-penilai" required placeholder="Contoh: Boy Simatupang / Erni" class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm" />
           </div>
           <div>
             <label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Nama Perawat / Petugas Disupervisi *</label>
@@ -346,28 +346,58 @@ function openIpcnDetailModal(obsId) {
   modalExtLink.classList.add('hidden');
   modalTitle.textContent = `Detail Supervisi IPCN • ${obs.unit} (${obs.tanggal})`;
 
-  const rowsHtml = (obs.details || []).map(d => {
-    const badge = d.jawaban === 'YA'
-      ? '<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 font-bold text-[11px]">YA</span>'
-      : d.jawaban === 'TDK'
-        ? '<span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-600 font-bold text-[11px]">TDK</span>'
-        : '<span class="text-slate-400 text-[11px]">-</span>';
+  // Kelompokkan item berdasarkan nama kategori (section) agar tidak berulang
+  const groupedSections = [];
+  const sectionMap = {};
 
-    return `<tr class="border-b border-slate-200/60">
-      <td class="py-2 px-3 text-xs font-bold text-slate-500">${d.no}</td>
-      <td class="py-2 px-3 text-xs text-slate-800">${d.indikator}<div class="text-[10px] text-slate-400">${d.section}</div></td>
-      <td class="py-2 px-3 text-center">${badge}</td>
-    </tr>`;
+  (obs.details || []).forEach(d => {
+    const secName = d.section || 'INDIKATOR OBSERVASI';
+    if (!sectionMap[secName]) {
+      sectionMap[secName] = { title: secName, items: [] };
+      groupedSections.push(sectionMap[secName]);
+    }
+    sectionMap[secName].items.push(d);
+  });
+
+  const sectionsHtml = groupedSections.map(sec => {
+    // Hitung skor per kategori untuk ditampilkan di pojok kanan header kategori
+    const validItems = sec.items.filter(it => it.jawaban === 'YA' || it.jawaban === 'TDK');
+    const yaCount = validItems.filter(it => it.jawaban === 'YA').length;
+    const secPct = validItems.length > 0 ? Math.round((yaCount / validItems.length) * 100) + '%' : '-';
+
+    const itemsHtml = sec.items.map(d => {
+      const badge = d.jawaban === 'YA'
+        ? '<span class="px-3.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-600 border border-emerald-500/30 font-bold text-xs inline-block">YA</span>'
+        : d.jawaban === 'TDK'
+          ? '<span class="px-3.5 py-1 rounded-xl bg-rose-500/15 text-rose-600 border border-rose-500/30 font-bold text-xs inline-block">TDK</span>'
+          : '<span class="px-3 py-1 rounded-xl bg-slate-200/70 text-slate-500 font-bold text-xs inline-block">-</span>';
+
+      return `<div class="px-4 py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50/80 transition">
+        <div class="text-xs font-medium text-slate-800 leading-relaxed">
+          <span class="font-bold text-teal-600 mr-2">${d.no}.</span>${d.indikator}
+        </div>
+        <div class="shrink-0">${badge}</div>
+      </div>`;
+    }).join('');
+
+    return `<div class="rounded-2xl border border-slate-200/90 overflow-hidden bg-white">
+      <div class="bg-slate-900 text-white px-4 py-3 text-xs font-bold flex items-center justify-between gap-2">
+        <span>${sec.title}</span>
+        <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-white/15 text-teal-200 shrink-0">${secPct} (${yaCount}/${validItems.length})</span>
+      </div>
+      <div class="divide-y divide-slate-200/70">
+        ${itemsHtml}
+      </div>
+    </div>`;
   }).join('');
 
-  modalBody.innerHTML = `<div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+  modalBody.innerHTML = `<div class="p-5 sm:p-6 space-y-4 max-h-[75vh] overflow-y-auto">
     <div class="p-3.5 rounded-2xl bg-slate-100 text-xs text-slate-700 flex flex-wrap justify-between gap-2">
       <span><b>Penilai:</b> ${obs.penilai} &bull; <b>Petugas:</b> ${obs.petugas}</span>
-      <span class="font-extrabold text-teal-700">Nilai Kepatuhan: ${obs.skorPersen}% (${obs.yaCount}/${obs.totalAnswered})</span>
+      <span class="font-extrabold text-teal-700">Nilai Kepatuhan Total: ${obs.skorPersen}% (${obs.yaCount}/${obs.totalAnswered})</span>
     </div>
-    <table class="w-full text-left border-collapse">
-      <thead><tr class="bg-slate-900 text-white text-[11px]"><th class="py-2 px-3 w-10">No</th><th class="py-2 px-3">Indikator Observasi</th><th class="py-2 px-3 text-center w-20">Hasil</th></tr></thead>
-      <tbody>${rowsHtml}</tbody>
-    </table>
+    <div class="space-y-4">
+      ${sectionsHtml}
+    </div>
   </div>`;
 }

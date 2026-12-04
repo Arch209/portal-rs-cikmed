@@ -9,7 +9,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest" defer></script>
-  <link rel="stylesheet" href="assets/css/style.css?v=5" />
+  <link rel="stylesheet" href="assets/css/style.css?v=6" />
 </head>
 <body class="flex min-h-screen">
 
@@ -18,6 +18,34 @@
     <div class="orb orb-2"></div>
     <div class="orb orb-3"></div>
   </div>
+
+  <!-- SVG Optical Refraction Filter untuk Real Liquid Glass -->
+  <svg width="0" height="0" style="position:fixed; pointer-events:none; opacity:0;" aria-hidden="true">
+    <defs>
+      <filter id="super-liquid-refraction" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+        <!-- Peta gelombang & kelengkungan kaca cembung -->
+        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="7" result="noise" />
+        <feGaussianBlur in="noise" stdDeviation="6" result="smoothMap" />
+        
+        <!-- Pembiasan (Bending) Channel Merah, Hijau, Biru sedikit berbeda untuk efek Chromatic Aberration -->
+        <feDisplacementMap in="SourceGraphic" in2="smoothMap" scale="38" xChannelSelector="R" yChannelSelector="G" result="dispR" />
+        <feColorMatrix in="dispR" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="redChannel" />
+
+        <feDisplacementMap in="SourceGraphic" in2="smoothMap" scale="32" xChannelSelector="R" yChannelSelector="G" result="dispG" />
+        <feColorMatrix in="dispG" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="greenChannel" />
+
+        <feDisplacementMap in="SourceGraphic" in2="smoothMap" scale="26" xChannelSelector="R" yChannelSelector="G" result="dispB" />
+        <feColorMatrix in="dispB" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="blueChannel" />
+
+        <!-- Gabungkan kembali 3 channel warna -->
+        <feBlend in="redChannel" in2="greenChannel" mode="screen" result="rg" />
+        <feBlend in="rg" in2="blueChannel" mode="screen" result="refracted" />
+
+        <!-- Sedikit soft polish supaya tidak bergerigi -->
+        <feGaussianBlur in="refracted" stdDeviation="0.6" />
+      </filter>
+    </defs>
+  </svg>
 
   <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-xs hidden lg:hidden transition-opacity"></div>
 
@@ -203,6 +231,10 @@
               <i data-lucide="droplets" class="w-3.5 h-3.5"></i>
               <span class="hidden md:inline">Liquid Glass</span>
             </button>
+            <button onclick="setTheme('super-liquid')" data-theme-btn="super-liquid" title="Tema Super Liquid Glass" class="theme-btn px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-500"></i>
+              <span class="hidden md:inline">Super Liquid</span>
+            </button>
           </div>
 
           <span id="live-clock" class="hidden xl:inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full theme-switcher shadow-sm" style="color: var(--text-secondary)">
@@ -267,22 +299,22 @@
     </div>
   </div>
 
-  <!-- Hanya muat config, core, dan mfk (untuk notifikasi lonceng) saat awal -->
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/core.js"></script>
-  <script src="assets/js/mfk.js"></script>
+  <script src="assets/js/config.js?v=6"></script>
+  <script src="assets/js/core.js?v=6"></script>
+  <script src="assets/js/mfk.js?v=6"></script>
+  <script src="assets/js/ipcn.js?v=6"></script>
   <script>
     window.addEventListener('DOMContentLoaded', () => {
       setTheme(localStorage.getItem('cikmed_launcher_theme') || 'light');
       loadLiquidWallpaper();
       updateClock();
-      setInterval(updateClock, 15000); // Update tiap 15 detik (cukup untuk format jam:menit)
+      setInterval(updateClock, 15000);
       renderContent();
       if (typeof fetchMfkTickets === 'function') {
         fetchMfkTickets(false);
         setInterval(() => {
           if (!document.hidden) fetchMfkTickets(false);
-        }, 60000); // Polling latar belakang tiap 60 detik & hanya saat tab aktif
+        }, 60000);
       }
     });
   </script>

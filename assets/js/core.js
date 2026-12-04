@@ -7,10 +7,13 @@ const modalExtLink = document.getElementById('modal-ext-link');
 let currentSection = 'all-apps';
 
 function setTheme(themeName) {
-  document.documentElement.setAttribute('data-theme', themeName);
-  localStorage.setItem('cikmed_launcher_theme', themeName);
+  const validTheme = ['light', 'dark', 'liquid'].includes(themeName)
+    ? themeName
+    : (themeName === 'super-liquid' ? 'liquid' : 'light');
+  document.documentElement.setAttribute('data-theme', validTheme);
+  localStorage.setItem('cikmed_launcher_theme', validTheme);
   document.querySelectorAll('[data-theme-btn]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.themeBtn === themeName);
+    btn.classList.toggle('active', btn.dataset.themeBtn === validTheme);
   });
 }
 
@@ -69,7 +72,6 @@ MODULE_LAZY_MAP.forEach(({ fn, src }) => {
       }
       await loadModuleScript(src);
     }
-    // Setelah script dimuat, fungsi deklarasi dari file modul otomatis menggantikan window[fn]
     if (typeof window[fn] === 'function' && loadedModuleScripts.has(src)) {
       return window[fn](...args);
     }
@@ -478,7 +480,7 @@ function renderContent() {
 
       let actionBtnHtml = '';
       if (doc.isRekredApp) {
-         actionBtnHtml = `<button onclick="openRekredWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/20"><i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>Buka Direktori</span></button><a href="${doc.docUrl}" target="_blank" title="Buka Langsung di Google Drive" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center"><i data-lucide="external-link" class="w-3.5 h-3.5 text-amber-500"></i></a>`;
+           actionBtnHtml = `<button onclick="openRekredWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/20"><i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>Buka Direktori</span></button><a href="${doc.docUrl}" target="_blank" title="Buka Langsung di Google Drive" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center"><i data-lucide="external-link" class="w-3.5 h-3.5 text-amber-500"></i></a>`;
       } else if (doc.isPerizinanApp) {
         actionBtnHtml = `<button onclick="openPerizinanWorkspace('${doc.perizinanKey}')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/20"><i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>Buka Direktori</span></button><a href="${doc.docUrl}" target="_blank" title="Buka Langsung di Google Drive" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center"><i data-lucide="external-link" class="w-3.5 h-3.5 text-amber-500"></i></a>`;
       } else if (doc.requiresRadmin) {
