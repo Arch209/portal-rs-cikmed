@@ -292,7 +292,7 @@ function summarizeMonthCasemix(monthName, jenisFilter = 'ALL') {
 }
 
 /**
- * TAB 1: DASHBOARD PENDAPATAN CASEMIX (SIAP PRESENTASI KE DIREKTUR + ANALISIS TARIF RS)
+ * TAB 1: DASHBOARD PENDAPATAN CASEMIX (SIAP PRESENTASI KE DIREKTUR + ANALISIS TARIF RS & % CAIR)
  */
 function renderCasemixDashboardTab(body) {
   const filtered = getFilteredCasemixRecords();
@@ -371,10 +371,18 @@ function renderCasemixDashboardTab(body) {
     .filter(m => casemixState.bulan === 'ALL' || m.bulan === casemixState.bulan)
     .reduce((acc, m) => acc + m.pendingAktif, 0);
 
+  // Persentase Utama (Cair vs Pengajuan, Pending vs Pengajuan, Tidak Layak vs Pengajuan)
   const pctApproval = pengajuanAwal > 0 ? ((disetujuiKumulatif / pengajuanAwal) * 100).toFixed(1) : '0.0';
   const pctPending = pengajuanAwal > 0 ? ((sisaPendingAktif / pengajuanAwal) * 100).toFixed(1) : '0.0';
   const pctTidakLayak = pengajuanAwal > 0 ? ((tidakLayakKumulatif / pengajuanAwal) * 100).toFixed(1) : '0.0';
   const pctSubmission = totalPelayanan > 0 ? ((pasienDiajukanAwal / totalPelayanan) * 100).toFixed(1) : '0.0';
+
+  // Persentase Cair vs Pengajuan per Layanan (RJ & RI) dan Bulan Fokus
+  const rjPctCair = rjPengajuanFilter > 0 ? ((rjDisetujuiFilter / rjPengajuanFilter) * 100).toFixed(1) : '0.0';
+  const riPctCair = riPengajuanFilter > 0 ? ((riDisetujuiFilter / riPengajuanFilter) * 100).toFixed(1) : '0.0';
+  const focusPctCair = focusMonthObj.pengajuanAwal > 0
+    ? ((focusMonthObj.disetujuiTotal / focusMonthObj.pengajuanAwal) * 100).toFixed(1)
+    : '0.0';
 
   // Perhitungan Analisis TARIF RS vs INA-CBGs (Cost Recovery Rate)
   const selisihTarifRs = pengajuanAwal - tarifRsAwal;
@@ -411,7 +419,7 @@ function renderCasemixDashboardTab(body) {
         </div>
         <div class="mt-2 text-xl font-extrabold text-emerald-600">${formatRpCasemix(disetujuiKumulatif)}</div>
         <div class="mt-1.5 text-[11px]" style="color: var(--text-secondary)">
-          Approval: <b class="text-emerald-600">${pctApproval}%</b> • CRR Riil: <b>${crrCair}%</b>
+          Cair vs Pengajuan: <b class="text-emerald-600">${pctApproval}%</b> • CRR: <b>${crrCair}%</b>
         </div>
       </div>
 
@@ -438,7 +446,7 @@ function renderCasemixDashboardTab(body) {
       </div>
     </div>
 
-    <!-- PANEL ANALISIS BARU: PERBANDINGAN TARIF RS (BILLING) VS PENGAJUAN INA-CBGS -->
+    <!-- PANEL ANALISIS: PERBANDINGAN TARIF RS (BILLING) VS PENGAJUAN INA-CBGS & CAIR -->
     <div class="glass-card no-lift rounded-3xl p-5 space-y-4 border-l-4 border-indigo-500">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -465,9 +473,11 @@ function renderCasemixDashboardTab(body) {
         </div>
 
         <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20">
-          <div class="text-[11px] font-bold text-emerald-600">Realisasi Disetujui BPJS</div>
+          <div class="text-[11px] font-bold text-emerald-600">Realisasi Disetujui (Cair)</div>
           <div class="text-base font-extrabold mt-0.5 text-emerald-600">${formatRpCasemix(disetujuiKumulatif)}</div>
-          <div class="text-[10.5px] mt-1 font-semibold" style="color: var(--text-secondary)">Cost Recovery Riil: <b>${crrCair}%</b></div>
+          <div class="text-[10.5px] mt-1 font-semibold" style="color: var(--text-secondary)">
+            <b class="text-emerald-600">${pctApproval}%</b> dari Pengajuan • <b>${crrCair}%</b> Tarif RS
+          </div>
         </div>
 
         <div class="p-3.5 rounded-2xl bg-slate-500/10 border border-slate-400/20">
@@ -477,11 +487,21 @@ function renderCasemixDashboardTab(body) {
         </div>
       </div>
 
-      <!-- Visual Progress Bar Cakupan Tarif RS -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t" style="border-color: var(--card-divider)">
+      <!-- Visual Progress Bar -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t" style="border-color: var(--card-divider)">
         <div>
           <div class="flex justify-between text-[11px] font-bold mb-1">
-            <span style="color: var(--text-secondary)">Rasio Pengajuan INA-CBGs terhadap Tarif RS</span>
+            <span style="color: var(--text-secondary)">Rasio Cair vs Pengajuan</span>
+            <span class="text-emerald-600">${pctApproval}%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-500/15 overflow-hidden">
+            <div class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: ${Math.min(100, Number(pctApproval))}%"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-[11px] font-bold mb-1">
+            <span style="color: var(--text-secondary)">Pengajuan INA-CBGs vs Tarif RS</span>
             <span class="text-sky-600">${crrPengajuan}%</span>
           </div>
           <div class="w-full h-2.5 rounded-full bg-slate-500/15 overflow-hidden">
@@ -491,11 +511,11 @@ function renderCasemixDashboardTab(body) {
 
         <div>
           <div class="flex justify-between text-[11px] font-bold mb-1">
-            <span style="color: var(--text-secondary)">Cost Recovery Rate (Disetujui BPJS vs Tarif RS)</span>
-            <span class="text-emerald-600">${crrCair}%</span>
+            <span style="color: var(--text-secondary)">Cost Recovery Riil (Cair vs Tarif RS)</span>
+            <span class="text-indigo-600">${crrCair}%</span>
           </div>
           <div class="w-full h-2.5 rounded-full bg-slate-500/15 overflow-hidden">
-            <div class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: ${barPctCair}%"></div>
+            <div class="h-full rounded-full bg-indigo-500 transition-all duration-500" style="width: ${barPctCair}%"></div>
           </div>
         </div>
       </div>
@@ -517,12 +537,12 @@ function renderCasemixDashboardTab(body) {
           <div class="p-4 rounded-2xl bg-sky-500/10 border border-sky-500/20 space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-xs font-extrabold text-sky-700 dark:text-sky-400">RAWAT JALAN (RJ)</span>
-              <i data-lucide="stethoscope" class="w-4 h-4 text-sky-600"></i>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 text-[10.5px] font-extrabold">Cair ${rjPctCair}%</span>
             </div>
             <div class="text-lg font-extrabold text-emerald-600">${formatRpCasemix(rjDisetujuiFilter)}</div>
             <div class="text-[11px] space-y-0.5" style="color: var(--text-secondary)">
               <div>Tarif RS (Billing): <b class="text-indigo-600">${formatRpCasemix(rjTarifRsFilter)}</b></div>
-              <div>Pengajuan INA-CBGs: <b>${formatRpCasemix(rjPengajuanFilter)}</b> (${rjCrr}%)</div>
+              <div>Pengajuan INA-CBGs: <b>${formatRpCasemix(rjPengajuanFilter)}</b> (${rjCrr}% Tarif RS)</div>
               <div>Pending Aktif: <b class="text-amber-600">${formatRpCasemix(rjPendingFilter)}</b></div>
             </div>
           </div>
@@ -530,12 +550,12 @@ function renderCasemixDashboardTab(body) {
           <div class="p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-xs font-extrabold text-indigo-700 dark:text-indigo-400">RAWAT INAP (RI)</span>
-              <i data-lucide="bed-double" class="w-4 h-4 text-indigo-600"></i>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 text-[10.5px] font-extrabold">Cair ${riPctCair}%</span>
             </div>
             <div class="text-lg font-extrabold text-emerald-600">${formatRpCasemix(riDisetujuiFilter)}</div>
             <div class="text-[11px] space-y-0.5" style="color: var(--text-secondary)">
               <div>Tarif RS (Billing): <b class="text-indigo-600">${formatRpCasemix(riTarifRsFilter)}</b></div>
-              <div>Pengajuan INA-CBGs: <b>${formatRpCasemix(riPengajuanFilter)}</b> (${riCrr}%)</div>
+              <div>Pengajuan INA-CBGs: <b>${formatRpCasemix(riPengajuanFilter)}</b> (${riCrr}% Tarif RS)</div>
               <div>Pending Aktif: <b class="text-amber-600">${formatRpCasemix(riPendingFilter)}</b></div>
             </div>
           </div>
@@ -560,7 +580,7 @@ function renderCasemixDashboardTab(body) {
           </div>
           <div class="flex justify-between text-emerald-600">
             <span>Sudah Disetujui (Cair):</span>
-            <span class="font-extrabold">${formatRpCasemix(focusMonthObj.disetujuiTotal)}</span>
+            <span class="font-extrabold">${formatRpCasemix(focusMonthObj.disetujuiTotal)} (${focusPctCair}%)</span>
           </div>
           <div class="flex justify-between text-amber-600">
             <span>Masih Pending:</span>
@@ -585,7 +605,7 @@ function renderCasemixDashboardTab(body) {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 class="text-sm font-extrabold" style="color: var(--text-primary)">Progres Verifikasi & Penyelesaian Pending (Tahap 1 → Tahap 5)</h3>
-          <p class="text-xs" style="color: var(--text-muted)">Melacak konversi dana pending & perbandingan Tarif RS dari BA Tahap 1 hingga Tahap 5.</p>
+          <p class="text-xs" style="color: var(--text-muted)">Melacak persentase pencairan & perbandingan Tarif RS dari BA Tahap 1 hingga Tahap 5.</p>
         </div>
         ${casemixState.lastSync ? `<span class="text-[11px]" style="color: var(--text-muted)">Sinkron terakhir: ${casemixState.lastSync} WIB</span>` : ''}
       </div>
@@ -594,6 +614,7 @@ function renderCasemixDashboardTab(body) {
         ${[1, 2, 3, 4, 5].map(s => {
           const st = stageTotals[s];
           const isFilled = st.pengajuan > 0 || st.tarifRs > 0 || st.disetujui > 0 || st.pending > 0;
+          const stagePctCair = st.pengajuan > 0 ? ((st.disetujui / st.pengajuan) * 100).toFixed(1) : '0.0';
           return `
             <div class="rounded-2xl p-4 border ${isFilled ? 'bg-emerald-500/5 border-emerald-500/30' : 'bg-slate-500/5 border-slate-400/20 opacity-60'} space-y-2">
               <div class="flex items-center justify-between">
@@ -611,7 +632,7 @@ function renderCasemixDashboardTab(body) {
                 </div>
                 <div class="flex justify-between text-emerald-600">
                   <span>Disetujui:</span>
-                  <span class="font-bold">${formatShortRp(st.disetujui)}</span>
+                  <span class="font-bold">${formatShortRp(st.disetujui)} (${stagePctCair}%)</span>
                 </div>
                 <div class="flex justify-between text-amber-600">
                   <span>Pending:</span>
@@ -647,10 +668,11 @@ function renderCasemixDashboardTab(body) {
           const hDisetujui = Math.round((item.disetujuiTotal / maxMonthlyVal) * 100);
           const hPending = Math.round((item.pendingAktif / maxMonthlyVal) * 100);
           const hTdkLayak = Math.round((item.tidakLayakTotal / maxMonthlyVal) * 100);
+          const monthPctCair = item.pengajuanAwal > 0 ? ((item.disetujuiTotal / item.pengajuanAwal) * 100).toFixed(1) : '0.0';
           const isSelected = casemixState.bulan === item.bulan;
           return `
             <div onclick="changeCasemixFilter('bulan', '${isSelected ? 'ALL' : item.bulan}')"
-              title="${item.bulan}: Tarif RS ${formatRpCasemix(item.tarifRsAwal)} | Pengajuan ${formatRpCasemix(item.pengajuanAwal)} | Terklaim ${formatRpCasemix(item.disetujuiTotal)} | Pending ${formatRpCasemix(item.pendingAktif)}"
+              title="${item.bulan}: Tarif RS ${formatRpCasemix(item.tarifRsAwal)} | Pengajuan ${formatRpCasemix(item.pengajuanAwal)} | Terklaim ${formatRpCasemix(item.disetujuiTotal)} (${monthPctCair}%) | Pending ${formatRpCasemix(item.pendingAktif)}"
               class="cursor-pointer group flex flex-col items-center h-full justify-end">
               <div class="w-full max-w-[34px] flex flex-col-reverse rounded-t-xl overflow-hidden transition-transform group-hover:scale-105 ${isSelected ? 'ring-2 ring-emerald-500' : ''}" style="height: 85%;">
                 <div style="height: ${hDisetujui}%" class="bg-emerald-500 w-full transition-all"></div>
