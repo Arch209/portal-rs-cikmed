@@ -4,22 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Portal Ekosistem & Arsip Digital — RS Cikarang Medika</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="assets/css/style.css?v=4" />
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <link rel="stylesheet" href="assets/css/style.css?v=5" />
 </head>
 <body class="flex min-h-screen">
-
-  <svg width="0" height="0" style="position:fixed; pointer-events:none; z-index:-1;">
-    <defs>
-      <filter id="liquid-refraction" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
-        <feImage result="dispMap" preserveAspectRatio="none"
-          href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><defs><radialGradient id='g' cx='50%25' cy='50%25' r='52%25'><stop offset='72%25' stop-color='%23808080'/><stop offset='92%25' stop-color='%23a86880'/><stop offset='100%25' stop-color='%2348c080'/></radialGradient></defs><rect width='120' height='120' fill='url(%23g)' rx='20'/></svg>" />
-        <feDisplacementMap in="SourceGraphic" in2="dispMap" scale="16" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </defs>
-  </svg>
 
   <div class="liquid-orbs">
     <div class="orb orb-1"></div>
@@ -275,24 +267,24 @@
     </div>
   </div>
 
+  <!-- Hanya muat config, core, dan mfk (untuk notifikasi lonceng) saat awal -->
   <script src="assets/js/config.js"></script>
   <script src="assets/js/core.js"></script>
   <script src="assets/js/mfk.js"></script>
-  <script src="assets/js/kebersihan.js"></script>
-  <script src="assets/js/ranap.js"></script>
-  <script src="assets/js/rekred.js"></script>
-  <script src="assets/js/hr.js"></script>
-  <script src="assets/js/notulensi.js"></script>
-  <script src="assets/js/casemix.js?v=2"></script>
-  <script src="assets/js/ipcn.js"></script>
   <script>
-    setTheme(localStorage.getItem('cikmed_launcher_theme') || 'light');
-    loadLiquidWallpaper();
-    updateClock();
-    setInterval(updateClock, 1000);
-    renderContent();
-    fetchMfkTickets(false);
-    setInterval(() => fetchMfkTickets(false), 45000);
+    window.addEventListener('DOMContentLoaded', () => {
+      setTheme(localStorage.getItem('cikmed_launcher_theme') || 'light');
+      loadLiquidWallpaper();
+      updateClock();
+      setInterval(updateClock, 15000); // Update tiap 15 detik (cukup untuk format jam:menit)
+      renderContent();
+      if (typeof fetchMfkTickets === 'function') {
+        fetchMfkTickets(false);
+        setInterval(() => {
+          if (!document.hidden) fetchMfkTickets(false);
+        }, 60000); // Polling latar belakang tiap 60 detik & hanya saat tab aktif
+      }
+    });
   </script>
 </body>
 </html>
