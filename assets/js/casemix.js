@@ -1,6 +1,6 @@
 /**
  * MODUL CASEMIX - DASHBOARD PENDAPATAN & LAPORAN KLAIM BPJS (RS CIKARANG MEDIKA)
- * Sinkron 2 arah dengan Google Sheets LAPORAN KLAIM BPJS (Tahap 1 - Tahap 5 + TARIF RS)
+ * Sinkron 2 arah dengan Google Sheets LAPORAN KLAIM BPJS (Tahap 1 - Tahap 5 + TARIF RS + Info Tooltip)
  */
 
 const casemixState = {
@@ -39,6 +39,57 @@ function formatShortRp(num) {
   if (abs >= 1e6) return sign + 'Rp' + (abs / 1e6).toFixed(1).replace('.', ',') + ' Jt';
   return formatRpCasemix(n);
 }
+
+/**
+ * Helper membuat tombol ikon info (i) dengan popup keterangan (Hover & Klik)
+ */
+function renderCmxInfoTooltip(title, desc, formula, example, align = 'center') {
+  const posClass = align === 'right'
+    ? 'right-0'
+    : align === 'left'
+      ? 'left-0'
+      : 'left-1/2 -translate-x-1/2';
+
+  return `
+    <span class="relative inline-flex items-center group/tip" onclick="toggleCmxTooltip(event, this)">
+      <button type="button" aria-label="Keterangan ${title}"
+        class="w-4 h-4 rounded-full bg-slate-500/15 hover:bg-sky-500/25 text-slate-600 hover:text-sky-600 inline-flex items-center justify-center transition focus:outline-none">
+        <i data-lucide="info" class="w-3 h-3"></i>
+      </button>
+      <div class="cmx-tooltip-box hidden group-hover/tip:block absolute bottom-full ${posClass} mb-2 w-72 sm:w-80 p-3.5 rounded-2xl bg-slate-900/95 backdrop-blur-xl text-white border border-white/15 shadow-2xl z-50 text-left pointer-events-none">
+        <div class="flex items-center gap-1.5 text-[11px] font-extrabold text-sky-400 mb-1">
+          <i data-lucide="help-circle" class="w-3.5 h-3.5 shrink-0"></i>
+          <span>${title}</span>
+        </div>
+        <p class="text-[11px] text-slate-200 leading-relaxed font-normal">${desc}</p>
+        ${formula ? `
+          <div class="mt-2 pt-2 border-t border-white/10 text-[10.5px]">
+            <span class="text-slate-400 font-semibold block">Rumus:</span>
+            <code class="text-emerald-300 font-mono">${formula}</code>
+          </div>
+        ` : ''}
+        ${example ? `
+          <div class="mt-1.5 text-[10.5px] text-amber-300 font-semibold">
+            ${example}
+          </div>
+        ` : ''}
+      </div>
+    </span>
+  `;
+}
+
+function toggleCmxTooltip(e, wrapperEl) {
+  e.stopPropagation();
+  const box = wrapperEl.querySelector('.cmx-tooltip-box');
+  if (!box) return;
+  const isShown = box.classList.contains('!block');
+  document.querySelectorAll('.cmx-tooltip-box').forEach(el => el.classList.remove('!block'));
+  if (!isShown) box.classList.add('!block');
+}
+
+document.addEventListener('click', () => {
+  document.querySelectorAll('.cmx-tooltip-box').forEach(el => el.classList.remove('!block'));
+});
 
 async function fetchCasemixData(force = false) {
   if (typeof CASEMIX_API_URL === 'undefined' || !CASEMIX_API_URL || CASEMIX_API_URL.includes('PASTE_URL')) {
@@ -86,7 +137,7 @@ function renderCasemixWorkspace(container = workspaceEl) {
 
   container.innerHTML = `
     <div id="casemix-root" class="space-y-5">
-      <!-- Bar Navigasi Atas (Seragam dengan modul workspace lain) -->
+      <!-- Bar Navigasi Atas -->
       <div class="flex flex-wrap items-center justify-between gap-3">
         <button onclick="selectSection('casemix')" class="ios-btn sec-btn px-3.5 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5">
           <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
@@ -260,7 +311,6 @@ function summarizeMonthCasemix(monthName, jenisFilter = 'ALL') {
     if (r.jenisRawat === 'RAWAT JALAN') disetujuiRj += rowApproved;
     if (r.jenisRawat === 'RAWAT INAP') disetujuiRi += rowApproved;
 
-    // Pending aktif diambil dari tahap tertinggi yang memiliki data pada baris tersebut
     let rowPending = 0;
     for (let s = 5; s >= 1; s--) {
       const st = r.stages?.[s];
@@ -292,7 +342,7 @@ function summarizeMonthCasemix(monthName, jenisFilter = 'ALL') {
 }
 
 /**
- * TAB 1: DASHBOARD PENDAPATAN CASEMIX (SIAP PRESENTASI KE DIREKTUR + ANALISIS TARIF RS & % CAIR)
+ * TAB 1: DASHBOARD PENDAPATAN CASEMIX (DENGAN POPUP KETERANGAN LENGKAP)
  */
 function renderCasemixDashboardTab(body) {
   const filtered = getFilteredCasemixRecords();
@@ -350,11 +400,9 @@ function renderCasemixDashboardTab(body) {
     }
   });
 
-  // Ringkasan per bulan sepanjang tahun
   const monthlySummaries = CASEMIX_MONTHS.map(m => summarizeMonthCasemix(m, casemixState.jenisRawat));
   const filledMonths = monthlySummaries.filter(m => m.hasData);
 
-  // Bulan yang dipilih di filter, atau bulan terakhir yang sudah terisi datanya
   const focusMonthObj = casemixState.bulan !== 'ALL'
     ? summarizeMonthCasemix(casemixState.bulan, casemixState.jenisRawat)
     : (filledMonths[filledMonths.length - 1] || monthlySummaries[0]);
@@ -371,20 +419,17 @@ function renderCasemixDashboardTab(body) {
     .filter(m => casemixState.bulan === 'ALL' || m.bulan === casemixState.bulan)
     .reduce((acc, m) => acc + m.pendingAktif, 0);
 
-  // Persentase Utama (Cair vs Pengajuan, Pending vs Pengajuan, Tidak Layak vs Pengajuan)
   const pctApproval = pengajuanAwal > 0 ? ((disetujuiKumulatif / pengajuanAwal) * 100).toFixed(1) : '0.0';
   const pctPending = pengajuanAwal > 0 ? ((sisaPendingAktif / pengajuanAwal) * 100).toFixed(1) : '0.0';
   const pctTidakLayak = pengajuanAwal > 0 ? ((tidakLayakKumulatif / pengajuanAwal) * 100).toFixed(1) : '0.0';
   const pctSubmission = totalPelayanan > 0 ? ((pasienDiajukanAwal / totalPelayanan) * 100).toFixed(1) : '0.0';
 
-  // Persentase Cair vs Pengajuan per Layanan (RJ & RI) dan Bulan Fokus
   const rjPctCair = rjPengajuanFilter > 0 ? ((rjDisetujuiFilter / rjPengajuanFilter) * 100).toFixed(1) : '0.0';
   const riPctCair = riPengajuanFilter > 0 ? ((riDisetujuiFilter / riPengajuanFilter) * 100).toFixed(1) : '0.0';
   const focusPctCair = focusMonthObj.pengajuanAwal > 0
     ? ((focusMonthObj.disetujuiTotal / focusMonthObj.pengajuanAwal) * 100).toFixed(1)
     : '0.0';
 
-  // Perhitungan Analisis TARIF RS vs INA-CBGs (Cost Recovery Rate)
   const selisihTarifRs = pengajuanAwal - tarifRsAwal;
   const isSurplusTarif = selisihTarifRs >= 0;
   const crrPengajuan = tarifRsAwal > 0 ? ((pengajuanAwal / tarifRsAwal) * 100).toFixed(1) : '0.0';
@@ -397,6 +442,63 @@ function renderCasemixDashboardTab(body) {
 
   const maxMonthlyVal = Math.max(...monthlySummaries.map(x => Math.max(x.pengajuanAwal, x.tarifRsAwal)), 1);
   const labelPeriode = casemixState.bulan === 'ALL' ? `Akumulasi Tahun ${casemixState.year}` : `Bulan ${casemixState.bulan} ${casemixState.year}`;
+
+  // Kumpulan teks penjelasan popup untuk 7 titik yang dikotaki
+  const tipTarifRs = renderCmxInfoTooltip(
+    'Total Tarif RS (Billing Riil)',
+    'Total seluruh biaya pelayanan riil rumah sakit berdasarkan tarif normal RS (tindakan, obat, penunjang, kamar, visite) sebelum dikonversi ke paket INA-CBGs.',
+    'Σ Tarif RS (Tahap 1)',
+    `Baseline Tagihan: ${formatRpCasemix(tarifRsAwal)} (100%)`,
+    'left'
+  );
+
+  const tipPengajuanInacbg = renderCmxInfoTooltip(
+    'Pengajuan INA-CBGs & Cover Rate',
+    'Total nilai klaim paket INA-CBGs yang diajukan RS ke BPJS Kesehatan. Cover Rate menunjukkan seberapa besar tarif paket INA-CBGs menutup tagihan riil RS.',
+    '(Pengajuan INA-CBGs ÷ Tarif RS) × 100%',
+    `Hitungan: ${formatShortRp(pengajuanAwal)} ÷ ${formatShortRp(tarifRsAwal)} = ${crrPengajuan}%`,
+    'center'
+  );
+
+  const tipRealisasiCair = renderCmxInfoTooltip(
+    'Realisasi Disetujui (Cair)',
+    'Total dana klaim yang sudah diverifikasi layak dan disetujui BPJS (akumulasi Tahap 1 s/d 5). Menampilkan rasio pencairan dari pengajuan sekaligus Cost Recovery terhadap Tarif RS.',
+    'Disetujui ÷ Pengajuan | Disetujui ÷ Tarif RS',
+    `${pctApproval}% dari Pengajuan • ${crrCair}% dari Tarif RS`,
+    'center'
+  );
+
+  const tipSelisihTarif = renderCmxInfoTooltip(
+    'Selisih Tarif Paket vs Billing RS',
+    'Selisih antara nilai klaim paket INA-CBGs yang diajukan dengan total billing riil RS. Nilai minus (-) menandakan tarif paket INA-CBGs lebih kecil dari tarif umum RS (perlu kendali mutu & kendali biaya).',
+    'Pengajuan INA-CBGs − Tarif RS',
+    `${formatShortRp(pengajuanAwal)} − ${formatShortRp(tarifRsAwal)} = ${formatRpCasemix(selisihTarifRs)}`,
+    'right'
+  );
+
+  const tipBarCairPengajuan = renderCmxInfoTooltip(
+    'Rasio Cair vs Pengajuan',
+    'Persentase klaim yang sudah disetujui/cair dibandingkan total nilai klaim INA-CBGs yang diajukan ke BPJS. Sisanya merupakan klaim yang masih berstatus Pending atau Tidak Layak.',
+    '(Total Disetujui ÷ Pengajuan INA-CBGs) × 100%',
+    `${formatShortRp(disetujuiKumulatif)} ÷ ${formatShortRp(pengajuanAwal)} = ${pctApproval}%`,
+    'left'
+  );
+
+  const tipBarPengajuanTarif = renderCmxInfoTooltip(
+    'Pengajuan INA-CBGs vs Tarif RS',
+    'Persentase perbandingan nilai klaim paket INA-CBGs yang diajukan terhadap total billing riil RS (100%). Menggambarkan tingkat kecukupan tarif INA-CBGs dibanding tarif rumah sakit.',
+    '(Pengajuan INA-CBGs ÷ Total Tarif RS) × 100%',
+    `${formatShortRp(pengajuanAwal)} ÷ ${formatShortRp(tarifRsAwal)} = ${crrPengajuan}%`,
+    'center'
+  );
+
+  const tipBarCrrRiil = renderCmxInfoTooltip(
+    'Cost Recovery Rate (CRR Riil)',
+    'Persentase dana riil yang benar-benar sudah cair/disetujui BPJS dibandingkan total biaya billing pelayanan RS. Angka ini akan terus naik seiring cairnya klaim Pending di Tahap 2–5.',
+    '(Total Disetujui BPJS ÷ Total Tarif RS) × 100%',
+    `${formatShortRp(disetujuiKumulatif)} ÷ ${formatShortRp(tarifRsAwal)} = ${crrCair}%`,
+    'right'
+  );
 
   body.innerHTML = `
     <!-- 4 Kartu KPI Utama Pendapatan Klaim -->
@@ -447,51 +549,73 @@ function renderCasemixDashboardTab(body) {
     </div>
 
     <!-- PANEL ANALISIS: PERBANDINGAN TARIF RS (BILLING) VS PENGAJUAN INA-CBGS & CAIR -->
-    <div class="glass-card no-lift rounded-3xl p-5 space-y-4 border-l-4 border-indigo-500">
+    <div class="glass-card no-lift rounded-3xl p-5 space-y-4 border-l-4 border-indigo-500 !overflow-visible">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Analisis Biaya Pelayanan vs Paket JKN (${labelPeriode})</span>
           <h3 class="text-sm font-extrabold" style="color: var(--text-primary)">Perbandingan Tarif RS (Billing Riil) vs Klaim INA-CBGs</h3>
         </div>
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold ${isSurplusTarif ? 'bg-emerald-500/15 text-emerald-600' : 'bg-rose-500/15 text-rose-600'}">
-          <i data-lucide="${isSurplusTarif ? 'trending-up' : 'trending-down'}" class="w-3.5 h-3.5"></i>
-          <span>Selisih Paket (Pengajuan - Tarif RS): ${formatRpCasemix(selisihTarifRs)}</span>
-        </span>
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-semibold hidden sm:inline" style="color: var(--text-muted)">Arahkan/klik ikon <i data-lucide="info" class="w-3 h-3 inline"></i> untuk penjelasan</span>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold ${isSurplusTarif ? 'bg-emerald-500/15 text-emerald-600' : 'bg-rose-500/15 text-rose-600'}">
+            <i data-lucide="${isSurplusTarif ? 'trending-up' : 'trending-down'}" class="w-3.5 h-3.5"></i>
+            <span>Selisih Paket (Pengajuan - Tarif RS): ${formatRpCasemix(selisihTarifRs)}</span>
+          </span>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20">
-          <div class="text-[11px] font-bold text-indigo-600">Total Tarif RS (Billing)</div>
+        <!-- Kotak 1: Total Tarif RS -->
+        <div class="p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 relative">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[11px] font-bold text-indigo-600">Total Tarif RS (Billing)</span>
+            ${tipTarifRs}
+          </div>
           <div class="text-base font-extrabold mt-0.5" style="color: var(--text-primary)">${formatRpCasemix(tarifRsAwal)}</div>
           <div class="text-[10.5px] mt-1" style="color: var(--text-muted)">Baseline 100% Tagihan RS</div>
         </div>
 
-        <div class="p-3.5 rounded-2xl bg-sky-500/10 border border-sky-500/20">
-          <div class="text-[11px] font-bold text-sky-600">Pengajuan INA-CBGs</div>
+        <!-- Kotak 2: Pengajuan INA-CBGs -->
+        <div class="p-3.5 rounded-2xl bg-sky-500/10 border border-sky-500/20 relative">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[11px] font-bold text-sky-600">Pengajuan INA-CBGs</span>
+            ${tipPengajuanInacbg}
+          </div>
           <div class="text-base font-extrabold mt-0.5 text-sky-600">${formatRpCasemix(pengajuanAwal)}</div>
           <div class="text-[10.5px] mt-1 font-semibold" style="color: var(--text-secondary)">Cover Rate: <b>${crrPengajuan}%</b> dari Tarif RS</div>
         </div>
 
-        <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20">
-          <div class="text-[11px] font-bold text-emerald-600">Realisasi Disetujui (Cair)</div>
+        <!-- Kotak 3: Realisasi Disetujui (Cair) -->
+        <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 relative">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[11px] font-bold text-emerald-600">Realisasi Disetujui (Cair)</span>
+            ${tipRealisasiCair}
+          </div>
           <div class="text-base font-extrabold mt-0.5 text-emerald-600">${formatRpCasemix(disetujuiKumulatif)}</div>
           <div class="text-[10.5px] mt-1 font-semibold" style="color: var(--text-secondary)">
             <b class="text-emerald-600">${pctApproval}%</b> dari Pengajuan • <b>${crrCair}%</b> Tarif RS
           </div>
         </div>
 
-        <div class="p-3.5 rounded-2xl bg-slate-500/10 border border-slate-400/20">
-          <div class="text-[11px] font-bold" style="color: var(--text-muted)">Selisih Tarif vs Pengajuan</div>
+        <!-- Kotak 4: Selisih Tarif vs Pengajuan -->
+        <div class="p-3.5 rounded-2xl bg-slate-500/10 border border-slate-400/20 relative">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[11px] font-bold" style="color: var(--text-muted)">Selisih Tarif vs Pengajuan</span>
+            ${tipSelisihTarif}
+          </div>
           <div class="text-base font-extrabold mt-0.5 ${isSurplusTarif ? 'text-emerald-600' : 'text-rose-600'}">${formatRpCasemix(selisihTarifRs)}</div>
           <div class="text-[10.5px] mt-1" style="color: var(--text-muted)">${isSurplusTarif ? 'Tarif INA-CBGs di atas Billing RS' : 'Selisih negatif / efisiensi biaya RS'}</div>
         </div>
       </div>
 
-      <!-- Visual Progress Bar -->
+      <!-- 3 Visual Progress Bar dengan Popup Keterangan -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t" style="border-color: var(--card-divider)">
         <div>
-          <div class="flex justify-between text-[11px] font-bold mb-1">
-            <span style="color: var(--text-secondary)">Rasio Cair vs Pengajuan</span>
+          <div class="flex justify-between items-center text-[11px] font-bold mb-1">
+            <span class="inline-flex items-center gap-1" style="color: var(--text-secondary)">
+              <span>Rasio Cair vs Pengajuan</span>
+              ${tipBarCairPengajuan}
+            </span>
             <span class="text-emerald-600">${pctApproval}%</span>
           </div>
           <div class="w-full h-2.5 rounded-full bg-slate-500/15 overflow-hidden">
@@ -500,8 +624,11 @@ function renderCasemixDashboardTab(body) {
         </div>
 
         <div>
-          <div class="flex justify-between text-[11px] font-bold mb-1">
-            <span style="color: var(--text-secondary)">Pengajuan INA-CBGs vs Tarif RS</span>
+          <div class="flex justify-between items-center text-[11px] font-bold mb-1">
+            <span class="inline-flex items-center gap-1" style="color: var(--text-secondary)">
+              <span>Pengajuan INA-CBGs vs Tarif RS</span>
+              ${tipBarPengajuanTarif}
+            </span>
             <span class="text-sky-600">${crrPengajuan}%</span>
           </div>
           <div class="w-full h-2.5 rounded-full bg-slate-500/15 overflow-hidden">
@@ -510,8 +637,11 @@ function renderCasemixDashboardTab(body) {
         </div>
 
         <div>
-          <div class="flex justify-between text-[11px] font-bold mb-1">
-            <span style="color: var(--text-secondary)">Cost Recovery Riil (Cair vs Tarif RS)</span>
+          <div class="flex justify-between items-center text-[11px] font-bold mb-1">
+            <span class="inline-flex items-center gap-1" style="color: var(--text-secondary)">
+              <span>Cost Recovery Riil (Cair vs Tarif RS)</span>
+              ${tipBarCrrRiil}
+            </span>
             <span class="text-indigo-600">${crrCair}%</span>
           </div>
           <div class="w-full h-2.5 rounded-full bg-slate-500/15 overflow-hidden">
@@ -523,7 +653,6 @@ function renderCasemixDashboardTab(body) {
 
     <!-- Panel Rincian Cepat Untuk Laporan ke Direktur (Rawat Jalan vs Rawat Inap + Perbandingan Bulan Lalu) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <!-- Rincian Sumber Pendapatan RJ vs RI -->
       <div class="lg:col-span-7 glass-card no-lift rounded-3xl p-5 space-y-4">
         <div class="flex items-center justify-between">
           <div>
@@ -562,7 +691,6 @@ function renderCasemixDashboardTab(body) {
         </div>
       </div>
 
-      <!-- Sorotan Bulan Terakhir vs Bulan Sebelumnya -->
       <div class="lg:col-span-5 glass-card no-lift rounded-3xl p-5 space-y-3">
         <div class="flex items-center justify-between">
           <h3 class="text-sm font-extrabold" style="color: var(--text-primary)">Sorotan Bulan ${focusMonthObj.bulan}</h3>
@@ -953,7 +1081,6 @@ function recalcCasemixBalance() {
   const pending = Number(document.getElementById('inp-cmx-pending')?.value || 0);
   const tdkLayak = Number(document.getElementById('inp-cmx-tidak-layak')?.value || 0);
 
-  // 1. Hitung selisih Tarif RS vs Pengajuan
   const tarifDiffBox = document.getElementById('inp-cmx-tarif-diff-box');
   const tarifDiffVal = document.getElementById('inp-cmx-tarif-diff-val');
   if (tarifDiffBox && tarifDiffVal) {
@@ -962,7 +1089,6 @@ function recalcCasemixBalance() {
     tarifDiffVal.textContent = `${formatRpCasemix(selisihTarif)} (CRR: ${crrPct}%)`;
   }
 
-  // 2. Hitung balance verifikasi BPJS
   const diff = pengajuan - (disetujui + pending + tdkLayak);
   const box = document.getElementById('inp-cmx-balance-box');
   const valEl = document.getElementById('inp-cmx-balance-val');
@@ -1059,7 +1185,6 @@ function renderCasemixPendingLogTab(body) {
 
   body.innerHTML = `
     <div class="space-y-4">
-      <!-- Manajemen Link Spreadsheet Bulanan -->
       <div class="glass-card no-lift rounded-3xl p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -1080,7 +1205,6 @@ function renderCasemixPendingLogTab(body) {
           </div>
         </div>
 
-        <!-- Pilihan Pil Bulan -->
         <div class="flex flex-wrap items-center gap-2">
           ${pendingMonitorState.sources.map(src => {
             const isSel = src.id === pendingMonitorState.activeSourceId;
@@ -1098,7 +1222,6 @@ function renderCasemixPendingLogTab(body) {
           }).join('')}
         </div>
 
-        <!-- Form Tambah Link Bulan Baru -->
         <form onsubmit="addPendingSpreadsheetLink(event)" class="pt-3 border-t flex flex-wrap gap-2" style="border-color: var(--card-divider)">
           <input type="text" id="pnd-new-label" placeholder="Label Bulan (mis. November 2026)" required
             class="form-input px-3 py-2 rounded-xl text-xs font-semibold w-full sm:w-52" />
@@ -1110,7 +1233,6 @@ function renderCasemixPendingLogTab(body) {
         </form>
       </div>
 
-      <!-- Kontainer Hasil Data Pending -->
       <div id="pnd-content-area"></div>
     </div>
   `;
@@ -1219,7 +1341,6 @@ function renderPendingMonitorContent() {
     syncInfo.innerHTML = `File: <b>${d.spreadsheetTitle}</b> • Terdeteksi <b>Tahap ${d.detectedStage}</b> • Sinkron: ${waktu} WIB`;
   }
 
-  // Helper filter baris SEP valid (abaikan catatan bawah seperti "rawat di igd")
   const isValidSepRow = (r) => {
     const nama = String(r.nama_pasien || '').trim();
     const inacbg = String(r.inacbg || '').trim();
@@ -1246,7 +1367,6 @@ function renderPendingMonitorContent() {
 
   area.innerHTML = `
     <div class="space-y-4">
-      <!-- 4 KPI Ringkas Tab Aktif -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="glass-card no-lift rounded-2xl p-4 border-l-4 border-sky-500">
           <div class="text-[11px] font-bold uppercase" style="color: var(--text-muted)">Status & Total Tab</div>
@@ -1266,10 +1386,8 @@ function renderPendingMonitorContent() {
         </div>
       </div>
 
-      <!-- Tabel Log Kasus Pending -->
       <div class="glass-card no-lift rounded-3xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <!-- Tab Sheet (RITL, RJTL, RITL 2, dll) -->
           <div class="flex flex-wrap gap-1.5">
             ${tabs.map((t, idx) => {
               const validCount = (t.rows || []).filter(isValidSepRow).length;
@@ -1282,7 +1400,6 @@ function renderPendingMonitorContent() {
             }).join('')}
           </div>
 
-          <!-- Filter Status & Search -->
           <div class="flex flex-wrap items-center gap-2">
             <select onchange="pendingMonitorState.statusFilter = this.value; renderPendingMonitorContent();"
               class="form-input px-3 py-2 rounded-xl text-xs font-bold">
@@ -1380,7 +1497,6 @@ function openPendingDetailModal(rowIdx) {
   const r = tab?.rows?.[rowIdx];
   if (!r) return;
 
-  // Gunakan modal bawaan portal (#app-modal) agar tema konsisten
   const modal = document.getElementById('app-modal');
   const titleEl = document.getElementById('modal-title');
   const extLink = document.getElementById('modal-ext-link');
