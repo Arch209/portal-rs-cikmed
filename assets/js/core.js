@@ -32,6 +32,50 @@ function loadLiquidWallpaper() {
 }
 
 // ============================================================================
+// LAZY-LOADER MODUL (MENCEGAH BEBAN AWAL BERAT & AMAN DIKLIK)
+// ============================================================================
+const loadedModuleScripts = new Set();
+
+function loadModuleScript(src) {
+  if (loadedModuleScripts.has(src)) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = () => {
+      loadedModuleScripts.add(src);
+      resolve();
+    };
+    script.onerror = () => reject(new Error('Gagal memuat modul: ' + src));
+    document.body.appendChild(script);
+  });
+}
+
+const MODULE_LAZY_MAP = [
+  { fn: 'openKebersihanWorkspace', src: 'assets/js/kebersihan.js' },
+  { fn: 'openIpcnWorkspace',       src: 'assets/js/ipcn.js' },
+  { fn: 'openRanapWorkspace',      src: 'assets/js/ranap.js' },
+  { fn: 'openCasemixWorkspace',    src: 'assets/js/casemix.js?v=2' },
+  { fn: 'openRekredWorkspace',     src: 'assets/js/rekred.js' },
+  { fn: 'openHrWorkspace',         src: 'assets/js/hr.js' },
+  { fn: 'openNotulensiWorkspace',  src: 'assets/js/notulensi.js' }
+];
+
+MODULE_LAZY_MAP.forEach(({ fn, src }) => {
+  window[fn] = async function(...args) {
+    if (!loadedModuleScripts.has(src)) {
+      if (workspaceEl) {
+        workspaceEl.innerHTML = `<div class="glass-card no-lift rounded-3xl p-10 text-center max-w-md mx-auto"><div class="w-8 h-8 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div><p class="text-xs font-bold" style="color: var(--text-primary)">Memuat Modul...</p></div>`;
+      }
+      await loadModuleScript(src);
+    }
+    // Setelah script dimuat, fungsi deklarasi dari file modul otomatis menggantikan window[fn]
+    if (typeof window[fn] === 'function' && loadedModuleScripts.has(src)) {
+      return window[fn](...args);
+    }
+  };
+});
+
+// ============================================================================
 // SISTEM AUDIO NOTIFIKASI TUNGGAL (FILE MP3 DI assets/audio/ + FALLBACK)
 // ============================================================================
 let sharedAudioCtx = null;
@@ -126,7 +170,7 @@ function initPushNotificationPrompt() {
     `;
 
     container.appendChild(banner);
-    if (typeof lucide !== 'undefined') lucide.createIcons();
+    if (typeof lucide !== 'undefined') lucide.createIcons({ root: banner });
 
     document.getElementById('btn-dismiss-notif').onclick = () => banner.remove();
 
@@ -310,7 +354,7 @@ async function openRadminServer(targetUrl, btnEl) {
     if (btnEl) {
       btnEl.disabled = false;
       btnEl.innerHTML = originalHtml;
-      lucide.createIcons();
+      if (typeof lucide !== 'undefined') lucide.createIcons({ root: btnEl });
     }
   }
 }
@@ -321,7 +365,7 @@ function showRadminWarningModal(targetUrl) {
   modalExtLink.classList.remove('hidden');
   modalTitle.textContent = 'Koneksi Server Lokal Gagal (No Connection)';
   modalBody.innerHTML = `<div class="p-7 bg-white text-center"><div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4 shadow-inner"><i data-lucide="wifi-off" class="w-7 h-7"></i></div><h4 class="text-base font-bold text-slate-800">Radmin VPN Belum Nyala atau Tidak Terhubung</h4><p class="text-xs text-slate-500 max-w-md mx-auto mt-1.5 leading-relaxed">Server berkas berada di jaringan privat <b>26.101.65.134</b> dan tidak dapat dijangkau dari koneksi internet biasa.</p><div class="mt-5 p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-left max-w-md mx-auto space-y-2 text-xs text-slate-700"><p class="font-bold text-slate-800">Langkah Mengatasi:</p><p>1. Pastikan aplikasi <b>Radmin VPN</b> di komputer/laptop sudah dibuka dan tombol power dalam kondisi <b>ON (Biru/Aktif)</b>.</p><p>2. Pastikan status jaringan RS Cikarang Medika di Radmin VPN sudah <b>Online</b>.</p><p>3. Periksa kembali koneksi internet (Wi-Fi / LAN) komputer Anda.</p></div><div class="mt-6 flex items-center justify-center gap-2.5"><button onclick="closeModal()" class="ios-btn sec-btn px-4 py-2.5 rounded-xl text-xs font-semibold">Tutup</button><button onclick="closeModal(); openRadminServer('${targetUrl}')" class="ios-btn px-5 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 flex items-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Coba Hubungkan Lagi</span></button></div></div>`;
-  lucide.createIcons();
+  if (typeof lucide !== 'undefined') lucide.createIcons({ root: modalBody });
 }
 
 function renderContent() {
@@ -334,19 +378,23 @@ function renderContent() {
     return;
   }
   if (meta.type === 'ipcn-workspace') {
-    renderIpcnWorkspace();
+    if (typeof renderIpcnWorkspace === 'function') renderIpcnWorkspace();
+    else openIpcnWorkspace('form');
     return;
   }
   if (meta.type === 'hr-workspace') {
-    renderHrWorkspace();
+    if (typeof renderHrWorkspace === 'function') renderHrWorkspace();
+    else openHrWorkspace('form');
     return;
   }
   if (meta.type === 'notulensi-workspace') {
-    renderNotulensiWorkspace();
+    if (typeof renderNotulensiWorkspace === 'function') renderNotulensiWorkspace();
+    else openNotulensiWorkspace();
     return;
   }
   if (meta.type === 'kebersihan-workspace') {
-    renderKebersihanWorkspace();
+    if (typeof renderKebersihanWorkspace === 'function') renderKebersihanWorkspace();
+    else openKebersihanWorkspace('form');
     return;
   }
   if (meta.type === 'nas-embed') {
@@ -354,15 +402,18 @@ function renderContent() {
     return;
   }
   if (meta.type === 'ranap-workspace') {
-    renderRanapWorkspace();
+    if (typeof renderRanapWorkspace === 'function') renderRanapWorkspace();
+    else openRanapWorkspace();
     return;
   }
   if (meta.type === 'rekred-workspace') {
-    renderRekredWorkspace();
+    if (typeof renderRekredWorkspace === 'function') renderRekredWorkspace();
+    else openRekredWorkspace();
     return;
   }
   if (meta.type === 'casemix-workspace') {
-    renderCasemixWorkspace(workspaceEl);
+    if (typeof renderCasemixWorkspace === 'function') renderCasemixWorkspace(workspaceEl);
+    else openCasemixWorkspace();
     return;
   }
 
@@ -402,7 +453,7 @@ function renderContent() {
         actionButtons = `<a href="${app.sheetUrl}" target="_blank" class="ios-btn w-full py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/25"><i data-lucide="table" class="w-3.5 h-3.5"></i><span>Buka Spreadsheet</span><i data-lucide="external-link" class="w-3 h-3 opacity-80"></i></a>`;
       }
 
-      return `<div style="animation-delay: ${index * 45}ms" class="card-animate glass-card rounded-3xl p-5 flex flex-col justify-between"><div><div class="flex items-start justify-between gap-3 mb-4"><div class="app-icon-box w-12 h-12 rounded-2xl ${app.iconBg} text-white flex items-center justify-center shrink-0"><i data-lucide="${app.icon}" class="w-6 h-6"></i></div><span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${app.badgeColor}">${app.badge}</span></div><h3 class="text-base font-bold leading-snug" style="color: var(--text-primary)">${app.title}</h3><p class="text-xs font-medium mt-0.5" style="color: var(--text-accent)">${app.subtitle}</p><p class="text-xs mt-2.5 leading-relaxed" style="color: var(--text-muted)">${app.description}</p></div><div class="mt-5 pt-4 card-divider flex items-center gap-2">${actionButtons}</div></div>`;
+      return `<div style="animation-delay: ${index * 30}ms" class="card-animate glass-card rounded-3xl p-5 flex flex-col justify-between"><div><div class="flex items-start justify-between gap-3 mb-4"><div class="app-icon-box w-12 h-12 rounded-2xl ${app.iconBg} text-white flex items-center justify-center shrink-0"><i data-lucide="${app.icon}" class="w-6 h-6"></i></div><span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${app.badgeColor}">${app.badge}</span></div><h3 class="text-base font-bold leading-snug" style="color: var(--text-primary)">${app.title}</h3><p class="text-xs font-medium mt-0.5" style="color: var(--text-accent)">${app.subtitle}</p><p class="text-xs mt-2.5 leading-relaxed" style="color: var(--text-muted)">${app.description}</p></div><div class="mt-5 pt-4 card-divider flex items-center gap-2">${actionButtons}</div></div>`;
     }).join('');
 
     workspaceEl.innerHTML = `<div id="content-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">${cardsHtml}</div>`;
@@ -430,13 +481,15 @@ function renderContent() {
         actionBtnHtml = `<button onclick="copyServerPath('${escapedPath}')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-800 text-white text-xs font-semibold hover:bg-slate-700 flex items-center justify-center gap-1.5 shadow-sm"><i data-lucide="hard-drive" class="w-3.5 h-3.5"></i><span>Salin Path Lokal</span></button>`;
       }
 
-      return `<div style="animation-delay: ${index * 45}ms" class="card-animate glass-card rounded-3xl p-5 flex flex-col justify-between"><div><div class="flex items-start justify-between gap-3 mb-4"><div class="app-icon-box w-12 h-12 rounded-2xl ${doc.iconBg} text-white flex items-center justify-center shrink-0"><i data-lucide="${doc.icon}" class="w-6 h-6"></i></div><span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${doc.badgeColor}">${doc.sourceType}</span></div><h3 class="text-base font-bold leading-snug" style="color: var(--text-primary)">${doc.title}</h3><p class="text-xs font-medium mt-0.5" style="color: var(--text-accent)">${doc.subtitle}</p><p class="text-xs mt-2.5 leading-relaxed" style="color: var(--text-muted)">${doc.description}</p><div class="mt-3 px-2.5 py-1.5 rounded-xl bg-slate-500/10 border border-slate-400/20 flex items-center justify-between gap-2"><code class="text-[10px] truncate font-mono" style="color: var(--text-secondary)">${doc.pathInfo}</code><button onclick="copyServerPath('${escapedPath}')" title="Salin Alamat" class="shrink-0 p-1 rounded-lg hover:bg-slate-400/20" style="color: var(--text-primary)"><i data-lucide="copy" class="w-3 h-3"></i></button></div></div><div class="mt-4 pt-4 card-divider flex items-center gap-2">${actionBtnHtml}</div></div>`;
+      return `<div style="animation-delay: ${index * 30}ms" class="card-animate glass-card rounded-3xl p-5 flex flex-col justify-between"><div><div class="flex items-start justify-between gap-3 mb-4"><div class="app-icon-box w-12 h-12 rounded-2xl ${doc.iconBg} text-white flex items-center justify-center shrink-0"><i data-lucide="${doc.icon}" class="w-6 h-6"></i></div><span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${doc.badgeColor}">${doc.sourceType}</span></div><h3 class="text-base font-bold leading-snug" style="color: var(--text-primary)">${doc.title}</h3><p class="text-xs font-medium mt-0.5" style="color: var(--text-accent)">${doc.subtitle}</p><p class="text-xs mt-2.5 leading-relaxed" style="color: var(--text-muted)">${doc.description}</p><div class="mt-3 px-2.5 py-1.5 rounded-xl bg-slate-500/10 border border-slate-400/20 flex items-center justify-between gap-2"><code class="text-[10px] truncate font-mono" style="color: var(--text-secondary)">${doc.pathInfo}</code><button onclick="copyServerPath('${escapedPath}')" title="Salin Alamat" class="shrink-0 p-1 rounded-lg hover:bg-slate-400/20" style="color: var(--text-primary)"><i data-lucide="copy" class="w-3 h-3"></i></button></div></div><div class="mt-4 pt-4 card-divider flex items-center gap-2">${actionBtnHtml}</div></div>`;
     }).join('');
 
     workspaceEl.innerHTML = `<div id="content-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">${docsHtml}</div>`;
   }
 
-  lucide.createIcons();
+  if (typeof lucide !== 'undefined') {
+    lucide.createIcons();
+  }
 }
 
 function updateSidebarAppCounts() {
@@ -458,7 +511,7 @@ async function renderNasWorkspace() {
   const targetUrl = 'http://26.101.65.134/login?redirect=/files/';
 
   workspaceEl.innerHTML = `<div class="glass-card no-lift rounded-3xl p-10 text-center max-w-xl mx-auto"><div class="w-12 h-12 rounded-2xl bg-teal-500/15 text-teal-600 flex items-center justify-center mx-auto mb-3 animate-pulse"><i data-lucide="wifi" class="w-6 h-6"></i></div><h3 class="text-base font-bold" style="color: var(--text-primary)">Menghubungkan ke File Server RS...</h3><p class="text-xs mt-1" style="color: var(--text-muted)">Memeriksa koneksi jaringan Radmin VPN (26.101.65.134)...</p></div>`;
-  lucide.createIcons();
+  if (typeof lucide !== 'undefined') lucide.createIcons({ root: workspaceEl });
 
   try {
     await checkRadminConnection('http://26.101.65.134', 3000);
@@ -490,7 +543,7 @@ async function renderNasWorkspace() {
     workspaceEl.innerHTML = `<div class="glass-card no-lift rounded-3xl p-8 text-center max-w-xl mx-auto"><div class="w-14 h-14 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center mx-auto mb-4"><i data-lucide="wifi-off" class="w-7 h-7"></i></div><h3 class="text-lg font-bold" style="color: var(--text-primary)">Radmin VPN Belum Nyala atau Tidak Terhubung</h3><p class="text-xs mt-1.5 leading-relaxed" style="color: var(--text-muted)">Direktori berkas berada di IP privat <b>26.101.65.134</b> dan tidak dapat dimuat tanpa koneksi Radmin VPN yang aktif.</p><div class="mt-5 p-4 rounded-2xl bg-slate-500/10 border border-slate-400/20 text-left space-y-2 text-xs" style="color: var(--text-secondary)"><p class="font-bold" style="color: var(--text-primary)">Langkah Mengatasi:</p><p>1. Buka aplikasi <b>Radmin VPN</b> di komputer Anda, lalu klik tombol <b>Power (ON)</b> hingga berwarna biru.</p><p>2. Pastikan jaringan <b>RS Cikarang Medika</b> di daftar Radmin berstatus <b>Online</b>.</p><p>3. Pastikan koneksi internet (Wi-Fi / LAN) komputer Anda aktif, lalu klik tombol di bawah.</p></div><div class="mt-6 flex flex-wrap items-center justify-center gap-2.5"><button onclick="renderNasWorkspace()" class="ios-btn px-5 py-2.5 rounded-2xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 flex items-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Cek Koneksi & Muat Ulang</span></button><a href="${targetUrl}" target="_blank" class="ios-btn sec-btn px-4 py-2.5 rounded-2xl text-xs font-semibold flex items-center gap-1.5"><span>Paksa Buka Tab Baru</span><i data-lucide="external-link" class="w-3.5 h-3.5"></i></a></div></div>`;
   }
 
-  lucide.createIcons();
+  if (typeof lucide !== 'undefined') lucide.createIcons({ root: workspaceEl });
 }
 
 function getKopSuratHtml() {
@@ -498,7 +551,11 @@ function getKopSuratHtml() {
   return `<div style="width:100%; text-align:center; margin-bottom:10px;"><img src="${kopUrl}" alt="Kop Surat RS Cikarang Medika" style="width:100%; max-height:155px; object-fit:contain; display:block; margin:0 auto;"></div>`;
 }
 
-searchInput.addEventListener('input', renderContent);
+let searchDebounceTimer;
+searchInput.addEventListener('input', () => {
+  clearTimeout(searchDebounceTimer);
+  searchDebounceTimer = setTimeout(renderContent, 200);
+});
 
 function openAppAction(appId, mode) {
   const app = APPS_DATA.find(a => a.id === appId);
@@ -525,7 +582,7 @@ function openModal(type) {
     openNotulensiWorkspace();
     closeModal();
   }
-  lucide.createIcons();
+  if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 function closeModal() {
