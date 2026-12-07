@@ -10,7 +10,7 @@ let currentSection = localStorage.getItem(LAST_SECTION_STORAGE_KEY) || 'all-apps
 function setTheme(themeName) {
   const validTheme = ['light', 'dark', 'liquid'].includes(themeName)
     ? themeName
-    : (themeName === 'super-liquid' ? 'liquid' : 'light');
+    : 'light';
   document.documentElement.setAttribute('data-theme', validTheme);
   localStorage.setItem('cikmed_launcher_theme', validTheme);
   document.querySelectorAll('[data-theme-btn]').forEach(btn => {
