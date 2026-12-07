@@ -8,7 +8,7 @@ const LAST_SECTION_STORAGE_KEY = 'cikmed_last_section';
 let currentSection = localStorage.getItem(LAST_SECTION_STORAGE_KEY) || 'all-apps';
 
 function setTheme(themeName) {
-  const validTheme = ['light', 'dark', 'liquid'].includes(themeName)
+  const validTheme = ['light', 'dark', 'liquid', 'cikmed'].includes(themeName)
     ? themeName
     : 'light';
   document.documentElement.setAttribute('data-theme', validTheme);

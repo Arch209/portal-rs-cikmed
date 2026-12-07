@@ -475,3 +475,115 @@ body {
   transform: translateY(-2px) scale(0.98) !important;
   transition-duration: 0.12s !important;
 }
+
+/* ==========================================================================
+   TEMA KE-4: CIKMED COLOUR (SOFT MUTED BLUE & ELEVATED SHADOWS)
+   ========================================================================== */
+
+[data-theme="cikmed"] {
+  --bg-main: #DCE9F5;
+  --text-primary: #1E354D;
+  --text-secondary: #315275;
+  --text-muted: #567391;
+  --text-accent: #256BA3;
+  --card-bg: #FBFDFF;
+  --card-divider: #C2D9EE;
+  --sidebar-border: #C2D9EE;
+}
+
+/* Latar belakang biru keabuan lembut agar mata tidak silau */
+[data-theme="cikmed"] body {
+  background-color: #DCE9F5 !important;
+  background-image: radial-gradient(rgba(49, 82, 117, 0.16) 1.25px, transparent 1.25px) !important;
+  background-size: 22px 22px !important;
+  color: #1E354D;
+}
+
+/* Header atas sedikit lebih redup & menyatu */
+[data-theme="cikmed"] .top-header {
+  background: rgba(226, 238, 249, 0.9) !important;
+  border-bottom: 1px solid #C2D9EE !important;
+  box-shadow: 0 4px 16px -4px rgba(30, 53, 77, 0.08) !important;
+  backdrop-filter: blur(12px);
+}
+
+/* Card Sidebar & Kartu Modul Utama dengan bayangan berlapis yang tegas */
+[data-theme="cikmed"] .sidebar-card,
+[data-theme="cikmed"] .glass-card {
+  background: #FBFDFF !important;
+  border: 1px solid #C6DDF2 !important;
+  box-shadow:
+    0 12px 28px -6px rgba(30, 53, 77, 0.15),
+    0 4px 10px -2px rgba(30, 53, 77, 0.08) !important;
+}
+
+[data-theme="cikmed"] #content-grid .glass-card:hover {
+  border-color: #4DA8ED !important;
+  box-shadow:
+    0 20px 36px -6px rgba(30, 53, 77, 0.22),
+    0 8px 18px -4px rgba(77, 168, 237, 0.25) !important;
+}
+
+/* Menu Sidebar & Tombol Aktif */
+[data-theme="cikmed"] .side-nav-item {
+  color: #1E354D;
+}
+
+[data-theme="cikmed"] .side-nav-item:hover {
+  background: #E4F0FB !important;
+  color: #15283C !important;
+  box-shadow: 0 6px 14px -4px rgba(30, 53, 77, 0.12) !important;
+}
+
+[data-theme="cikmed"] .side-nav-item.active {
+  background: #3B96DE !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 8px 18px -4px rgba(59, 150, 222, 0.5) !important;
+}
+
+[data-theme="cikmed"] .side-nav-item.active svg {
+  color: #FFFFFF !important;
+}
+
+[data-theme="cikmed"] .side-nav-item.active span[id^="count-"] {
+  background: rgba(255, 255, 255, 0.26) !important;
+  color: #FFFFFF !important;
+}
+
+/* Theme Switcher, Notifikasi & Search Box dengan shadow menonjol */
+[data-theme="cikmed"] .theme-switcher,
+[data-theme="cikmed"] .search-box {
+  background: #FBFDFF !important;
+  border: 1px solid #C2D9EE !important;
+  color: #1E354D !important;
+  box-shadow:
+    0 8px 20px -5px rgba(30, 53, 77, 0.13),
+    0 2px 6px -1px rgba(30, 53, 77, 0.06) !important;
+}
+
+[data-theme="cikmed"] .theme-btn {
+  color: #1E354D;
+}
+
+[data-theme="cikmed"] .theme-btn.active {
+  background: #3B96DE !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 12px rgba(59, 150, 222, 0.42);
+}
+
+/* Badge Seksi solid pink coral */
+[data-theme="cikmed"] #section-badge {
+  background: #DE5B84 !important;
+  border: none !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 5px 14px -3px rgba(222, 91, 132, 0.42) !important;
+}
+
+/* Drawer Sidebar saat layar mobile (< 1024px) */
+@media (max-width: 1023px) {
+  [data-theme="cikmed"] #main-sidebar.glass-sidebar {
+    background: #DCE9F5 !important;
+    border-right: 1px solid #C2D9EE !important;
+    box-shadow: 14px 0 36px rgba(30, 53, 77, 0.22) !important;
+  }
+}
