@@ -50,8 +50,9 @@
   <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-xs hidden lg:hidden transition-opacity"></div>
 
   <aside id="main-sidebar" class="glass-sidebar fixed lg:sticky top-0 left-0 z-50 h-screen w-72 shrink-0 flex flex-col justify-between -translate-x-full lg:translate-x-0">
-    <div class="p-5 overflow-y-auto flex-1">
-      <div class="flex items-center justify-between mb-7 px-1">
+    <div class="p-3.5 overflow-y-auto flex-1 space-y-3.5">
+      <!-- Card 1: Identitas RS -->
+      <div class="sidebar-card flex items-center justify-between">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-teal-500 to-sky-500 flex items-center justify-center text-white font-bold shadow-md shadow-teal-500/25 shrink-0">
             CM
@@ -66,7 +67,8 @@
         </button>
       </div>
 
-      <div class="mb-6">
+      <!-- Card 2: Aplikasi & Pelaporan Unit -->
+      <div class="sidebar-card space-y-1">
         <p class="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-muted)">
           Aplikasi & Pelaporan Unit
         </p>
@@ -121,7 +123,8 @@
         </nav>
       </div>
 
-      <div>
+      <!-- Card 3: Berkas & Dokumen Legal RS -->
+      <div class="sidebar-card space-y-1">
         <p class="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-muted)">
           Berkas & Dokumen Legal RS
         </p>
@@ -161,8 +164,9 @@
       </div>
     </div>
 
-    <div class="p-4 border-t" style="border-color: var(--sidebar-border)">
-      <div class="glass-card no-lift rounded-2xl p-3 flex items-center gap-3">
+    <!-- Card 4: Google Cloud Sync -->
+    <div class="p-3.5 pt-0">
+      <div class="sidebar-card flex items-center gap-3">
         <div class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
           <i data-lucide="server" class="w-4 h-4"></i>
         </div>
