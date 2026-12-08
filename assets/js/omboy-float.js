@@ -52,124 +52,114 @@ function removeOuterBackgroundToDataUrl(imgElement) {
       const ctx = canvas.getContext('2d');
       ctx.drawImage(imgElement, 0, 0, w, h);
 
-      const imgData = ctx.getImageData(0, 0, w, h);
-      const data = imgData.data;
+      const originalImgData = ctx.getImageData(0, 0, w, h);
 
-      // Cek apakah gambar sudah punya kanal alpha transparan bawaan
+      // Cek apakah PNG sudah punya transparansi bawaan
       let transparentEdgeCount = 0;
       for (let x = 0; x < w; x++) {
-        if (data[x * 4 + 3] < 30) transparentEdgeCount++;
-        if (data[((h - 1) * w + x) * 4 + 3] < 30) transparentEdgeCount++;
+        if (originalImgData.data[x * 4 + 3] < 30) transparentEdgeCount++;
+        if (originalImgData.data[((h - 1) * w + x) * 4 + 3] < 30) transparentEdgeCount++;
       }
       if (transparentEdgeCount > w * 0.3) {
         resolve(canvas.toDataURL('image/png'));
         return;
       }
 
-      // Kumpulkan sampel warna dari seluruh tepi luar (atas, bawah, kiri, kanan)
-      const borderSeeds = [];
-      const addSeed = (x, y) => {
-        const idx = (y * w + x) * 4;
-        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-        // Simpan warna unik (jarak RGB > 18) agar hemat pengecekan
-        const exists = borderSeeds.some(s =>
-          Math.hypot(r - s[0], g - s[1], b - s[2]) < 18
+      const runFloodFill = (seedTol, stepTol) => {
+        const imgData = new ImageData(
+          new Uint8ClampedArray(originalImgData.data),
+          w,
+          h
         );
-        if (!exists) borderSeeds.push([r, g, b]);
-      };
+        const data = imgData.data;
 
-      for (let x = 0; x < w; x += 2) {
-        addSeed(x, 0);
-        addSeed(x, h - 1);
-      }
-      for (let y = 0; y < h; y += 2) {
-        addSeed(0, y);
-        addSeed(w - 1, y);
-      }
-
-      const visited = new Uint8Array(w * h);
-      const queue = [];
-
-      // Cek apakah piksel cocok dengan salah satu warna tepi atau gradasi tetangganya
-      const isBgPixel = (idx, refR, refG, refB) => {
-        const a = data[idx + 3];
-        if (a < 30) return true;
-        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-
-        // 1. Dekat dengan warna piksel tetangga sebelumnya (mengikuti gradasi halus)
-        const stepDist = Math.hypot(r - refR, g - refG, b - refB);
-        if (stepDist <= 26) {
-          // Pastikan masih dalam radius warna latar tepi (toleransi 78)
-          const matchSeed = borderSeeds.some(s => Math.hypot(r - s[0], g - s[1], b - s[2]) <= 78);
-          if (matchSeed) return true;
-        }
-
-        // 2. Cocok langsung dengan sampel tepi luar (toleransi 62)
-        return borderSeeds.some(s => Math.hypot(r - s[0], g - s[1], b - s[2]) <= 62);
-      };
-
-      const pushPixel = (x, y, refR, refG, refB) => {
-        if (x < 0 || x >= w || y < 0 || y >= h) return;
-        const pos = y * w + x;
-        if (visited[pos]) return;
-        visited[pos] = 1;
-        const idx = pos * 4;
-        if (isBgPixel(idx, refR, refG, refB)) {
-          queue.push(pos);
-        }
-      };
-
-      // Mulai flood-fill dari seluruh perimeter tepi luar
-      for (let x = 0; x < w; x++) {
-        const iTop = x * 4;
-        pushPixel(x, 0, data[iTop], data[iTop + 1], data[iTop + 2]);
-        const iBot = ((h - 1) * w + x) * 4;
-        pushPixel(x, h - 1, data[iBot], data[iBot + 1], data[iBot + 2]);
-      }
-      for (let y = 0; y < h; y++) {
-        const iLeft = (y * w) * 4;
-        pushPixel(0, y, data[iLeft], data[iLeft + 1], data[iLeft + 2]);
-        const iRight = (y * w + (w - 1)) * 4;
-        pushPixel(w - 1, y, data[iRight], data[iRight + 1], data[iRight + 2]);
-      }
-
-      let head = 0;
-      while (head < queue.length) {
-        const pos = queue[head++];
-        const x = pos % w;
-        const y = (pos - x) / w;
-        const idx = pos * 4;
-        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-
-        data[idx + 3] = 0; // Hapus background menjadi transparan
-
-        pushPixel(x + 1, y, r, g, b);
-        pushPixel(x - 1, y, r, g, b);
-        pushPixel(x, y + 1, r, g, b);
-        pushPixel(x, y - 1, r, g, b);
-      }
-
-      // Haluskan tepi objek (anti-aliasing feathering 1px)
-      for (let y = 1; y < h - 1; y++) {
-        for (let x = 1; x < w - 1; x++) {
-          const pos = y * w + x;
-          const idx = pos * 4;
-          if (data[idx + 3] > 0) {
-            const emptyNeighbors =
-              (data[(pos - 1) * 4 + 3] === 0 ? 1 : 0) +
-              (data[(pos + 1) * 4 + 3] === 0 ? 1 : 0) +
-              (data[(pos - w) * 4 + 3] === 0 ? 1 : 0) +
-              (data[(pos + w) * 4 + 3] === 0 ? 1 : 0);
-            if (emptyNeighbors >= 2) {
-              data[idx + 3] = 0;
-            } else if (emptyNeighbors === 1) {
-              data[idx + 3] = Math.round(data[idx + 3] * 0.45);
-            }
+        const borderSeeds = [];
+        const addSeed = (x, y) => {
+          const idx = (y * w + x) * 4;
+          const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+          if (!borderSeeds.some(s => Math.hypot(r - s[0], g - s[1], b - s[2]) < 16)) {
+            borderSeeds.push([r, g, b]);
           }
+        };
+
+        for (let x = 0; x < w; x += 3) {
+          addSeed(x, 0);
+          addSeed(x, h - 1);
         }
+        for (let y = 0; y < h; y += 3) {
+          addSeed(0, y);
+          addSeed(w - 1, y);
+        }
+
+        const visited = new Uint8Array(w * h);
+        const queue = [];
+
+        const isBgPixel = (idx, refR, refG, refB) => {
+          if (data[idx + 3] < 30) return true;
+          const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+          const stepDist = Math.hypot(r - refR, g - refG, b - refB);
+          if (stepDist <= stepTol) {
+            return borderSeeds.some(s => Math.hypot(r - s[0], g - s[1], b - s[2]) <= seedTol);
+          }
+          return borderSeeds.some(s => Math.hypot(r - s[0], g - s[1], b - s[2]) <= seedTol * 0.8);
+        };
+
+        const pushPixel = (x, y, refR, refG, refB) => {
+          if (x < 0 || x >= w || y < 0 || y >= h) return;
+          const pos = y * w + x;
+          if (visited[pos]) return;
+          visited[pos] = 1;
+          if (isBgPixel(pos * 4, refR, refG, refB)) {
+            queue.push(pos);
+          }
+        };
+
+        for (let x = 0; x < w; x++) {
+          pushPixel(x, 0, data[x * 4], data[x * 4 + 1], data[x * 4 + 2]);
+          const ib = ((h - 1) * w + x) * 4;
+          pushPixel(x, h - 1, data[ib], data[ib + 1], data[ib + 2]);
+        }
+        for (let y = 0; y < h; y++) {
+          const il = (y * w) * 4;
+          pushPixel(0, y, data[il], data[il + 1], data[il + 2]);
+          const ir = (y * w + (w - 1)) * 4;
+          pushPixel(w - 1, y, data[ir], data[ir + 1], data[ir + 2]);
+        }
+
+        let head = 0;
+        let removedCount = 0;
+        while (head < queue.length) {
+          const pos = queue[head++];
+          const x = pos % w;
+          const y = (pos - x) / w;
+          const idx = pos * 4;
+          const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+
+          data[idx + 3] = 0;
+          removedCount++;
+
+          pushPixel(x + 1, y, r, g, b);
+          pushPixel(x - 1, y, r, g, b);
+          pushPixel(x, y + 1, r, g, b);
+          pushPixel(x, y - 1, r, g, b);
+        }
+
+        return { imgData, ratio: removedCount / (w * h) };
+      };
+
+      // Coba toleransi sedang dulu; jika bocor (>78% terhapus), ulangi dengan toleransi ketat
+      let result = runFloodFill(55, 20);
+      if (result.ratio > 0.78) {
+        result = runFloodFill(28, 10);
       }
 
-      ctx.putImageData(imgData, 0, 0);
+      // Jika tetap bocor parah (>85%), pakai gambar asli dengan sudut membulat agar tidak hilang
+      if (result.ratio > 0.85) {
+        resolve(imgElement.src);
+        return;
+      }
+
+      ctx.putImageData(result.imgData, 0, 0);
       resolve(canvas.toDataURL('image/png'));
     } catch (err) {
       resolve(imgElement.src);
