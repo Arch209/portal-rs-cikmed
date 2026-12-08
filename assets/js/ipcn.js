@@ -208,17 +208,17 @@ function renderIpcnWorkspace() {
           <div class="bg-slate-900 text-white px-4 py-2.5 text-xs font-bold">${sec.title}</div>
           <div class="divide-y divide-slate-300/40">
             ${sec.items.map(it => `
-              <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-500/5">
+              <div data-ipcn-item-row="${it.row}" class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-500/5 transition-colors">
                 <div class="text-xs font-medium leading-relaxed" style="color: var(--text-primary)">
                   <span class="font-bold text-teal-600 mr-1.5">${it.no}.</span>${it.indikator}
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <label class="cursor-pointer">
-                    <input type="radio" name="ipcn_row_${it.row}" value="YA" required class="peer hidden" onchange="recalcIpcnLiveScore()" />
+                    <input type="radio" name="ipcn_row_${it.row}" value="YA" class="peer sr-only" onchange="recalcIpcnLiveScore()" />
                     <span class="px-3.5 py-1.5 rounded-xl border border-slate-300/70 text-xs font-bold peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition inline-block">YA</span>
                   </label>
                   <label class="cursor-pointer">
-                    <input type="radio" name="ipcn_row_${it.row}" value="TDK" required class="peer hidden" onchange="recalcIpcnLiveScore()" />
+                    <input type="radio" name="ipcn_row_${it.row}" value="TDK" class="peer sr-only" onchange="recalcIpcnLiveScore()" />
                     <span class="px-3.5 py-1.5 rounded-xl border border-slate-300/70 text-xs font-bold peer-checked:bg-rose-600 peer-checked:text-white peer-checked:border-rose-600 transition inline-block">TDK</span>
                   </label>
                 </div>
@@ -244,25 +244,25 @@ function renderIpcnWorkspace() {
         </div>
       </div>
 
-      <form onsubmit="submitIpcnSupervision(event)" class="space-y-4">
+      <form id="ipcn-supervision-form" novalidate onsubmit="submitIpcnSupervision(event)" class="space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Pilih Ruangan / Unit *</label>
-            <select id="ipcn-unit" required onchange="ipcnState.selectedUnitForm=this.value; renderIpcnWorkspace()" class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm font-semibold">
+            <select id="ipcn-unit" onchange="ipcnState.selectedUnitForm=this.value; renderIpcnWorkspace()" class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm font-semibold">
               ${unitSelectHtml}
             </select>
           </div>
           <div>
             <label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Tanggal Observasi (Bebas Atur) *</label>
-            <input type="date" id="ipcn-tanggal" value="${todayIso}" required class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm font-semibold" />
+            <input type="date" id="ipcn-tanggal" value="${todayIso}" class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm font-semibold" />
           </div>
           <div>
             <label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Nama Penilai (IPCN / IPCLN) *</label>
-            <input type="text" id="ipcn-penilai" required placeholder="Contoh: Boy Simatupang / Erni" class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm" />
+            <input type="text" id="ipcn-penilai" placeholder="Contoh: Boy Simatupang / Erni" class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm" />
           </div>
           <div>
             <label class="block text-xs font-bold mb-1.5" style="color: var(--text-primary)">Nama Perawat / Petugas Disupervisi *</label>
-            <input type="text" id="ipcn-petugas" required placeholder="Nama Petugas yang diamati" class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm" />
+            <input type="text" id="ipcn-petugas" placeholder="Nama Petugas yang diamati" class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm" />
           </div>
         </div>
 
@@ -283,9 +283,15 @@ function renderIpcnWorkspace() {
 }
 
 function recalcIpcnLiveScore() {
-  const checkedRadios = document.querySelectorAll('input[name^="ipcn_row_"]:checked');
+  const form = document.getElementById('ipcn-supervision-form');
+  if (!form) return;
+  const checkedRadios = form.querySelectorAll('input[name^="ipcn_row_"]:checked');
   let ya = 0;
-  checkedRadios.forEach(r => { if (r.value === 'YA') ya++; });
+  checkedRadios.forEach(r => {
+    if (r.value === 'YA') ya++;
+    const rowEl = r.closest('[data-ipcn-item-row]');
+    if (rowEl) rowEl.classList.remove('bg-rose-500/10');
+  });
   const pct = checkedRadios.length > 0 ? Math.round((ya / checkedRadios.length) * 100) : 0;
   const pill = document.getElementById('ipcn-live-score-pill');
   if (pill) pill.textContent = `Skor Sementara: ${pct}% (${ya}/${checkedRadios.length})`;
@@ -293,22 +299,76 @@ function recalcIpcnLiveScore() {
 
 async function submitIpcnSupervision(e) {
   e.preventDefault();
+  const form = e.target;
+
+  const unit = document.getElementById('ipcn-unit')?.value.trim();
+  const tanggal = document.getElementById('ipcn-tanggal')?.value.trim();
+  const penilai = document.getElementById('ipcn-penilai')?.value.trim();
+  const petugas = document.getElementById('ipcn-petugas')?.value.trim();
+
+  if (!unit) {
+    showToast('Pilih Ruangan / Unit terlebih dahulu.', 'rose');
+    document.getElementById('ipcn-unit')?.focus();
+    return;
+  }
+  if (!tanggal) {
+    showToast('Tanggal observasi wajib diisi.', 'rose');
+    document.getElementById('ipcn-tanggal')?.focus();
+    return;
+  }
+  if (!penilai) {
+    showToast('Nama Penilai (IPCN / IPCLN) wajib diisi.', 'rose');
+    document.getElementById('ipcn-penilai')?.focus();
+    return;
+  }
+  if (!petugas) {
+    showToast('Nama Perawat / Petugas Disupervisi wajib diisi.', 'rose');
+    document.getElementById('ipcn-petugas')?.focus();
+    return;
+  }
+
+  // Validasi semua indikator checklist pada unit aktif sudah dipilih YA atau TDK
+  const itemRows = Array.from(form.querySelectorAll('[data-ipcn-item-row]'));
+  if (itemRows.length === 0) {
+    showToast('Indikator checklist belum termuat. Klik Sinkronkan terlebih dahulu.', 'rose');
+    return;
+  }
+
+  let firstMissingRow = null;
+  let missingCount = 0;
+  itemRows.forEach(rowEl => {
+    const checked = rowEl.querySelector('input[type="radio"]:checked');
+    if (!checked) {
+      missingCount++;
+      rowEl.classList.add('bg-rose-500/10');
+      if (!firstMissingRow) firstMissingRow = rowEl;
+    } else {
+      rowEl.classList.remove('bg-rose-500/10');
+    }
+  });
+
+  if (firstMissingRow) {
+    firstMissingRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    showToast(`Masih ada ${missingCount} poin checklist yang belum dipilih YA / TDK.`, 'rose');
+    return;
+  }
+
   const btn = document.getElementById('btn-submit-ipcn');
   btn.disabled = true;
   btn.innerHTML = '<span>Menyimpan ke Google Sheets...</span>';
 
   const answers = {};
-  document.querySelectorAll('input[name^="ipcn_row_"]:checked').forEach(r => {
+  form.querySelectorAll('input[name^="ipcn_row_"]:checked').forEach(r => {
     const rowNum = r.name.replace('ipcn_row_', '');
     answers[rowNum] = r.value;
   });
 
   const payload = {
-    unit: document.getElementById('ipcn-unit').value,
-    tanggal: document.getElementById('ipcn-tanggal').value,
-    penilai: document.getElementById('ipcn-penilai').value,
-    petugas: document.getElementById('ipcn-petugas').value,
-    answers: answers
+    unit,
+    tanggal,
+    penilai,
+    petugas,
+    answers
   };
 
   try {
@@ -319,21 +379,22 @@ async function submitIpcnSupervision(e) {
     const data = await res.json();
 
     if (data.success) {
-      showToast(data.message, 'teal');
+      showToast(data.message || 'Hasil supervisi IPCN berhasil disimpan!', 'teal');
       if (typeof markSelfSubmission === 'function') {
         markSelfSubmission('ipcn', 1);
       }
       ipcnState.subTab = 'dashboard';
       await fetchIpcnData(false);
     } else {
-      alert('Gagal menyimpan supervisi: ' + (data.error || 'Terjadi kesalahan'));
+      showToast('Gagal menyimpan supervisi: ' + (data.error || 'Terjadi kesalahan'), 'rose');
     }
   } catch (err) {
-    alert('Koneksi gagal saat mengirim data IPCN: ' + err.message);
+    showToast('Koneksi gagal saat mengirim data IPCN: ' + err.message, 'rose');
   } finally {
     if (btn) {
       btn.disabled = false;
-      btn.innerHTML = '<span>Simpan Hasil Supervisi IPCN</span>';
+      btn.innerHTML = '<i data-lucide="send" class="w-3.5 h-3.5"></i><span>Simpan Hasil Supervisi IPCN</span>';
+      if (typeof lucide !== 'undefined') lucide.createIcons({ root: btn });
     }
   }
 }
@@ -346,7 +407,6 @@ function openIpcnDetailModal(obsId) {
   modalExtLink.classList.add('hidden');
   modalTitle.textContent = `Detail Supervisi IPCN • ${obs.unit} (${obs.tanggal})`;
 
-  // Kelompokkan item berdasarkan nama kategori (section) agar tidak berulang
   const groupedSections = [];
   const sectionMap = {};
 
@@ -360,7 +420,6 @@ function openIpcnDetailModal(obsId) {
   });
 
   const sectionsHtml = groupedSections.map(sec => {
-    // Hitung skor per kategori untuk ditampilkan di pojok kanan header kategori
     const validItems = sec.items.filter(it => it.jawaban === 'YA' || it.jawaban === 'TDK');
     const yaCount = validItems.filter(it => it.jawaban === 'YA').length;
     const secPct = validItems.length > 0 ? Math.round((yaCount / validItems.length) * 100) + '%' : '-';

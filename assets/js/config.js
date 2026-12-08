@@ -1,4 +1,4 @@
-const MFK_API_URL = 'https://script.google.com/macros/s/AKfycbw5YQtXJYxlsEhxAVBbzurlyVB-CuODuJHUmBETCknfVjHM_DrHqimpa77P9MCG5XAH3g/exec';
+const MFK_API_URL = 'https://script.google.com/macros/s/AKfycby1vdzqFe9DEr9WQRdr6UTqvbINGGjRNC7250rpzbdXilXC9Er_1h6w2Vm_nV3VMRhYaQ/exec';
 const KEBERSIHAN_API_URL = 'https://script.google.com/macros/s/AKfycbzNrmX8oDHvC3b1Nuk-T2ZIaxCi2L4UGygFzpNA8pEYrcAavi-XvGfeAdVutYTZ2MAl/exec';
 const RANAP_API_URL = 'https://script.google.com/macros/s/AKfycbygG1h0hx85iG71Jlx0FlDZP_D2gSkpDDhL7DG9sKe2iF_P6VIPU3wkGFdlSwTT48r2hg/exec';
 const REKRED_API_URL = 'https://script.google.com/macros/s/AKfycbyzE4U-rEsnih-7yDjHPrQ_mL7x5_lmWEUl83qKUOwPn_fl-_pXmhkpOL1obn4cxBtJOw/exec';
