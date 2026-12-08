@@ -57,6 +57,7 @@ function loadModuleScript(src) {
 const MODULE_LAZY_MAP = [
   { fn: 'openKebersihanWorkspace', src: 'assets/js/kebersihan.js' },
   { fn: 'openIpcnWorkspace',       src: 'assets/js/ipcn.js' },
+  { fn: 'openCpWorkspace',         src: 'assets/js/cp.js' },
   { fn: 'openRanapWorkspace',      src: 'assets/js/ranap.js' },
   { fn: 'openCasemixWorkspace',    src: 'assets/js/casemix.js?v=3' },
   { fn: 'openRekredWorkspace',     src: 'assets/js/rekred.js' },
@@ -299,7 +300,7 @@ function selectSection(sectionKey) {
 
   const activeNavKey = (sectionKey === 'mfk-workspace' || sectionKey === 'kebersihan-workspace')
     ? 'fasilitas'
-    : (sectionKey === 'ipcn-workspace' ? 'mutu'
+    : ((sectionKey === 'ipcn-workspace' || sectionKey === 'cp-workspace') ? 'mutu'
     : (sectionKey === 'ranap-workspace' ? 'pelayanan'
     : (sectionKey === 'casemix-workspace' ? 'casemix'
     : (sectionKey === 'rekred-workspace' ? 'kredensialing'
@@ -406,6 +407,11 @@ function renderContent() {
     else openNotulensiWorkspace();
     return;
   }
+  if (meta.type === 'cp-workspace') {
+    if (typeof renderCpWorkspace === 'function') renderCpWorkspace();
+    else openCpWorkspace();
+    return;
+  }
   if (meta.type === 'kebersihan-workspace') {
     if (typeof renderKebersihanWorkspace === 'function') renderKebersihanWorkspace();
     else openKebersihanWorkspace('form');
@@ -458,6 +464,8 @@ function renderContent() {
         actionButtons = `<button onclick="openIpcnWorkspace('form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i><span>Isi Supervisi</span></button><button onclick="openIpcnWorkspace('dashboard')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-teal-400"></i><span>Dashboard</span></button>`;
       } else if (app.isRanapApp) {
         actionButtons = `<button onclick="openRanapWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-cyan-600 text-white text-xs font-semibold hover:bg-cyan-700 flex items-center justify-center gap-1.5 shadow-md shadow-cyan-600/25"><i data-lucide="activity" class="w-3.5 h-3.5"></i><span>Dashboard Ranap</span></button><a href="${app.sheetUrl}" target="_blank" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center" title="Buka Spreadsheet Asli"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i></a>`;
+      } else if (app.isCpApp) {
+        actionButtons = `<button onclick="openCpWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/25"><i data-lucide="file-check-2" class="w-3.5 h-3.5"></i><span>Buka Audit CP</span></button><a href="${app.sheetUrl}" target="_blank" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center" title="Buka Google Spreadsheet CP"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i></a>`;
       } else if (app.isCasemixApp) {
         actionButtons = `<button onclick="openCasemixWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/25"><i data-lucide="file-badge-2" class="w-3.5 h-3.5"></i><span>Dashboard & Input</span></button><a href="${app.sheetUrl}" target="_blank" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center" title="Buka Spreadsheet Klaim BPJS"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i></a>`;
       } else if (app.isHrApp) {

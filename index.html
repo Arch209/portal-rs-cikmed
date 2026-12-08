@@ -303,13 +303,26 @@
     </div>
   </div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
+
   <script src="assets/js/config.js?v=6"></script>
   <script src="assets/js/core.js?v=6"></script>
   <script src="assets/js/mfk.js?v=6"></script>
   <script src="assets/js/ipcn.js?v=6"></script>
   <script>
     window.addEventListener('DOMContentLoaded', () => {
-      setTheme(localStorage.getItem('cikmed_launcher_theme') || 'light');
+      // Migrasi default sekali ke Cikmed Colour jika user belum pernah memilih secara manual di versi baru
+      if (!localStorage.getItem('cikmed_theme_v2_migrated')) {
+        localStorage.setItem('cikmed_launcher_theme', 'cikmed');
+        localStorage.setItem('cikmed_theme_v2_migrated', '1');
+      }
+      setTheme(localStorage.getItem('cikmed_launcher_theme') || 'cikmed');
       loadLiquidWallpaper();
       updateClock();
       setInterval(updateClock, 15000);

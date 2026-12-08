@@ -8,6 +8,9 @@ const CASEMIX_API_URL = 'https://script.google.com/macros/s/AKfycbzMakq9yJTxxP4Q
 const CASEMIX_PENDING_API_URL = 'https://script.google.com/macros/s/AKfycbwUUmP7HDj_FapamgfriI3FOZQWxUItwBAbNJcnMy0KWJL9as_U_Q8AYf3PR2DFhvMp/exec';
 const IPCN_API_URL = 'https://script.google.com/macros/s/AKfycbynzkntliXZTr1enwp1I1Li68fTM5ImftO0j13H6nrIXhshuohd8ytBEivFen8WUH8p/exec';
 const PERIZINAN_API_URL = 'https://script.google.com/macros/s/AKfycbzLI_kdHsYM4MIrWebVuGXuFCxSv-gEBJgNpavT8C8cFSmPbxTLlH47QngHGupHEP7B0g/exec'
+const CP_SPREADSHEET_URL = 'https://docs.google.com/spreadsheets/d/1behi8nbxwKaJ9Lz8SWetE5oVb1pnLM6ZaEapUOmq87A/edit?gid=1476709560#gid=1476709560';
+const CP_PENUNJANG_MASTER_URL = 'https://docs.google.com/spreadsheets/d/1_oghWInVlWKy57KovLFMycVwoQlqxnZn2vojlL_Lg4U/edit?gid=1958436024#gid=1958436024';
+const CP_API_URL = 'https://script.google.com/macros/s/AKfycbwL62Z7KtLYfTta2FhiYlGzUHOR2qps7m6KtKhYLZroWRU0exxeDV-kdBfH38IbMc8c/exec'
 
 
 // ============================================================================
@@ -136,6 +139,19 @@ const APPS_DATA = [
     badgeColor: 'bg-teal-500/15 text-teal-600 border-teal-500/30',
     icon: 'shield-check',
     iconBg: 'bg-gradient-to-br from-teal-500 to-emerald-600'
+  },
+  {
+    id: 'clinical-pathway',
+    category: 'mutu',
+    isCpApp: true,
+    title: 'Audit Kepatuhan Clinical Pathway (CP)',
+    subtitle: 'Komite Mutu • Evaluasi Berkas Casemix',
+    description: 'Hitung persentase kepatuhan CP rawat inap dari berkas Casemix terhadap standar CP di Google Spreadsheet (deteksi diagnosa di luar CP & substitusi obat zat aktif sama).',
+    badge: 'Mutu & CP',
+    badgeColor: 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30',
+    icon: 'file-check-2',
+    iconBg: 'bg-gradient-to-br from-emerald-500 to-teal-600',
+    sheetUrl: CP_SPREADSHEET_URL
   },
   {
     id: 'ranap2026',
@@ -387,6 +403,12 @@ const SECTION_META = {
     badge: 'PPI & MFK • IPCN Terpadu',
     title: 'Supervisi APD & IPCN Terpadu',
     desc: 'Formulir observasi kepatuhan APD, fasilitas kebersihan tangan, pengelolaan limbah, dan rekap hasil supervisi per unit.'
+  },
+  'cp-workspace': {
+    type: 'cp-workspace',
+    badge: 'Komite Mutu • Audit Kepatuhan Clinical Pathway',
+    title: 'Audit Kepatuhan Clinical Pathway (CP)',
+    desc: 'Unggah berkas pasien rawat inap dari Casemix untuk pencocokan otomatis terhadap referensi CP di Google Spreadsheet.'
   },
   'fasilitas': {
     badge: 'Manajemen Fasilitas & Keselamatan',
