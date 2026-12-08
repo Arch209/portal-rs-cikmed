@@ -6,9 +6,9 @@
  */
 
 const OM_BOY_ASSETS = [
-  'bg/tema-om-boy/doraemon1.jpg',
+  'bg/tema-om-boy/doraemon1.png',
   'bg/tema-om-boy/doraemon2.png',
-  'bg/tema-om-boy/doraemon3.jpg',
+  'bg/tema-om-boy/doraemon3.png',
   'bg/tema-om-boy/hamtaro1.png',
   'bg/tema-om-boy/hamtaro2.png',
   'bg/tema-om-boy/hamtaro3.png',
