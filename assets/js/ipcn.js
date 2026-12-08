@@ -8,7 +8,8 @@ let ipcnState = {
   filterUnit: 'ALL',
   filterMonth: 'ALL',
   selectedUnitForm: '',
-  selectedObsDetail: null
+  selectedObsDetail: null,
+  ipcnPinUnlocked: sessionStorage.getItem('cikmed_ipcn_pin') || ''
 };
 
 async function fetchIpcnData(showToastOnManual = false) {
@@ -161,6 +162,8 @@ function renderIpcnWorkspace() {
             .map(sc => `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-slate-500/10" style="color: var(--text-secondary)">${sc.sectionTitle.replace(/^\d+\.\s*/, '')}: <b>${sc.pct}%</b></span>`)
             .join('');
 
+          const safeId = String(obs.id || '').replace(/'/g, "\\'");
+
           return `<div class="glass-card no-lift rounded-3xl p-5">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -171,10 +174,13 @@ function renderIpcnWorkspace() {
                 </div>
                 <div class="flex flex-wrap gap-1.5 mt-2.5">${sectionBadges}</div>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <span class="text-xs font-extrabold px-3 py-1 rounded-full border ${badgeClass}">Skor: ${skor}% (${obs.yaCount}/${obs.totalAnswered})</span>
-                <button type="button" onclick="openIpcnDetailModal('${obs.id}')" class="ios-btn sec-btn px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1">
+                <button type="button" onclick="openIpcnDetailModal('${safeId}')" class="ios-btn sec-btn px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1">
                   <i data-lucide="eye" class="w-3.5 h-3.5"></i><span>Rincian</span>
+                </button>
+                <button type="button" onclick="openIpcnDeleteModal('${safeId}')" title="Hapus Data Supervisi" class="ios-btn px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-600 border border-rose-500/30 hover:bg-rose-600 hover:text-white text-xs font-bold flex items-center gap-1 transition">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Hapus</span>
                 </button>
               </div>
             </div>
@@ -364,6 +370,7 @@ async function submitIpcnSupervision(e) {
   });
 
   const payload = {
+    action: 'create',
     unit,
     tanggal,
     penilai,
@@ -399,9 +406,127 @@ async function submitIpcnSupervision(e) {
   }
 }
 
+function openIpcnDeleteModal(obsId) {
+  const obs = ipcnState.observations.find(o => o.id === obsId);
+  if (!obs) return;
+
+  const safeId = String(obs.id || '').replace(/'/g, "\\'");
+
+  modal.classList.remove('hidden');
+  modalExtLink.classList.add('hidden');
+  modalTitle.textContent = `Hapus Hasil Supervisi IPCN • ${obs.unit}`;
+
+  modalBody.innerHTML = `<form onsubmit="confirmDeleteIpcnObservation(event, '${safeId}')" class="p-5 sm:p-6 space-y-4">
+    <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs space-y-1.5">
+      <p class="font-extrabold text-rose-700">Konfirmasi Penghapusan Permanen</p>
+      <p class="text-slate-700">Data observasi berikut akan dihapus langsung dari Google Sheets:</p>
+      <div class="pt-1.5 border-t border-rose-500/20 text-slate-800 space-y-0.5">
+        <p><b>Unit / Ruangan:</b> ${obs.unit}</p>
+        <p><b>Tanggal Observasi:</b> ${obs.tanggal}</p>
+        <p><b>Penilai:</b> ${obs.penilai} &bull; <b>Petugas:</b> ${obs.petugas}</p>
+        <p><b>Skor Kepatuhan:</b> ${obs.skorPersen}% (${obs.yaCount}/${obs.totalAnswered})</p>
+      </div>
+    </div>
+
+    <div>
+      <label for="ipcn-delete-password" class="block text-xs font-bold mb-1.5 text-slate-800">Password Otorisasi IPCN *</label>
+      <input
+        type="password"
+        id="ipcn-delete-password"
+        value="${ipcnState.ipcnPinUnlocked}"
+        required
+        autocomplete="off"
+        placeholder="Masukkan password hapus IPCN"
+        class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm font-semibold"
+      />
+      <p class="text-[11px] text-slate-500 mt-1">Masukkan password IPCN untuk memverifikasi penghapusan data.</p>
+    </div>
+
+    <div class="pt-2 flex items-center justify-end gap-2.5">
+      <button type="button" onclick="modal.classList.add('hidden')" class="ios-btn sec-btn px-4 py-2.5 rounded-2xl text-xs font-semibold">Batal</button>
+      <button type="submit" id="btn-confirm-delete-ipcn" class="ios-btn px-5 py-2.5 rounded-2xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 shadow-lg shadow-rose-600/25 flex items-center gap-1.5">
+        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        <span>Hapus Permanen</span>
+      </button>
+    </div>
+  </form>`;
+
+  if (typeof lucide !== 'undefined') lucide.createIcons({ root: modalBody });
+  setTimeout(() => {
+    const pwInput = document.getElementById('ipcn-delete-password');
+    if (pwInput && !pwInput.value) pwInput.focus();
+  }, 80);
+}
+
+async function confirmDeleteIpcnObservation(e, obsId) {
+  e.preventDefault();
+  const obs = ipcnState.observations.find(o => o.id === obsId);
+  if (!obs) return;
+
+  const pwInput = document.getElementById('ipcn-delete-password');
+  const pin = pwInput ? pwInput.value.trim() : '';
+
+  if (pin !== 'ipcn2026') {
+    showToast('Password IPCN salah! Penghapusan dibatalkan.', 'rose');
+    if (pwInput) {
+      pwInput.value = '';
+      pwInput.focus();
+    }
+    return;
+  }
+
+  const btn = document.getElementById('btn-confirm-delete-ipcn');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span>Menghapus...</span>';
+  }
+
+  let colIndex = Number(obs.colIndex);
+  if (!colIndex && obs.id) {
+    const m = String(obs.id).match(/_col_(\d+)$/);
+    if (m) colIndex = Number(m[1]);
+  }
+
+  try {
+    const res = await fetch(IPCN_API_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'delete',
+        pin: pin,
+        id: obs.id,
+        unit: obs.unit,
+        colIndex: colIndex
+      })
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      sessionStorage.setItem('cikmed_ipcn_pin', pin);
+      ipcnState.ipcnPinUnlocked = pin;
+      modal.classList.add('hidden');
+      showToast(data.message || `Data supervisi ${obs.unit} berhasil dihapus.`, 'rose');
+      await fetchIpcnData(false);
+    } else {
+      sessionStorage.removeItem('cikmed_ipcn_pin');
+      ipcnState.ipcnPinUnlocked = '';
+      showToast(data.error || 'Gagal menghapus data supervisi.', 'rose');
+    }
+  } catch (err) {
+    showToast('Koneksi gagal saat menghapus data: ' + err.message, 'rose');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Hapus Permanen</span>';
+      if (typeof lucide !== 'undefined') lucide.createIcons({ root: btn });
+    }
+  }
+}
+
 function openIpcnDetailModal(obsId) {
   const obs = ipcnState.observations.find(o => o.id === obsId);
   if (!obs) return;
+
+  const safeId = String(obs.id || '').replace(/'/g, "\\'");
 
   modal.classList.remove('hidden');
   modalExtLink.classList.add('hidden');
@@ -451,12 +576,19 @@ function openIpcnDetailModal(obsId) {
   }).join('');
 
   modalBody.innerHTML = `<div class="p-5 sm:p-6 space-y-4 max-h-[75vh] overflow-y-auto">
-    <div class="p-3.5 rounded-2xl bg-slate-100 text-xs text-slate-700 flex flex-wrap justify-between gap-2">
+    <div class="p-3.5 rounded-2xl bg-slate-100 text-xs text-slate-700 flex flex-wrap items-center justify-between gap-2">
       <span><b>Penilai:</b> ${obs.penilai} &bull; <b>Petugas:</b> ${obs.petugas}</span>
-      <span class="font-extrabold text-teal-700">Nilai Kepatuhan Total: ${obs.skorPersen}% (${obs.yaCount}/${obs.totalAnswered})</span>
+      <div class="flex items-center gap-2.5">
+        <span class="font-extrabold text-teal-700">Nilai Kepatuhan Total: ${obs.skorPersen}% (${obs.yaCount}/${obs.totalAnswered})</span>
+        <button type="button" onclick="openIpcnDeleteModal('${safeId}')" class="ios-btn px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-600 border border-rose-500/30 hover:bg-rose-600 hover:text-white text-xs font-bold inline-flex items-center gap-1 transition">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Hapus Data</span>
+        </button>
+      </div>
     </div>
     <div class="space-y-4">
       ${sectionsHtml}
     </div>
   </div>`;
+
+  if (typeof lucide !== 'undefined') lucide.createIcons({ root: modalBody });
 }
