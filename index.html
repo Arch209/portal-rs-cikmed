@@ -248,6 +248,13 @@
             <span class="hidden sm:inline">Tema Om Boy</span>
           </button>
 
+          <button type="button" id="btn-bg-music" onclick="toggleBgMusic()"
+            class="ios-btn px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm transition"
+            title="Putar / Jeda Musik Latar">
+            <i id="icon-bg-music" data-lucide="play" class="w-3.5 h-3.5"></i>
+            <span id="label-bg-music" class="hidden sm:inline">Play</span>
+          </button>
+
           <span id="live-clock" class="hidden xl:inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full theme-switcher shadow-sm whitespace-nowrap" style="color: var(--text-secondary)">
             <i data-lucide="clock" class="w-3.5 h-3.5 text-teal-500"></i>
             <span>Memuat waktu...</span>
@@ -323,7 +330,7 @@
   <script src="assets/js/mfk.js?v=6"></script>
   <script src="assets/js/ipcn.js?v=6"></script>
   <script src="assets/js/omboy-float.js?v=5"></script>
-  <script src="assets/js/bg-music.js?v=1"></script>
+  <script src="assets/js/bg-music.js?v=2"></script>
   <script>
     window.addEventListener('DOMContentLoaded', () => {
       // Migrasi default sekali ke Cikmed Colour jika user belum pernah memilih secara manual di versi baru
