@@ -6,15 +6,16 @@
  */
 
 const BG_MUSIC_SRC = 'bg/bg.mp3';
-const BG_MUSIC_MAX_VOL = 0.45; // Volume maksimal (0.0 - 1.0)
-const BG_MUSIC_FADE_SEC = 2.5; // Durasi fade-in & fade-out dalam detik
+const BG_MUSIC_MAX_VOL = 0.45;
+const BG_MUSIC_FADE_SEC = 2.5;
 
 let bgMusicState = {
   audio: null,
-  enabled: localStorage.getItem('cikmed_bg_music_enabled') !== '0', // Default ON
+  enabled: localStorage.getItem('cikmed_bg_music_enabled') !== '0',
   isFadingOut: false,
   targetVol: BG_MUSIC_MAX_VOL,
-  rafId: null
+  rafId: null,
+  unlockBound: false
 };
 
 function initBgMusic() {
@@ -25,9 +26,9 @@ function initBgMusic() {
   audio.volume = 0;
   bgMusicState.audio = audio;
 
-  // Sinkronkan tombol setiap kali status audio berubah (Play / Pause asli dari browser)
   audio.addEventListener('play', () => {
     bgMusicState.isFadingOut = false;
+    removeInteractionUnlockers();
     updateBgMusicButtonUi();
   });
 
@@ -35,7 +36,6 @@ function initBgMusic() {
     updateBgMusicButtonUi();
   });
 
-  // Seamless loop dengan fade-out menjelang akhir lagu & fade-in saat mulai/mengulang
   const monitorLoopFade = () => {
     const a = bgMusicState.audio;
     if (a && !a.paused && bgMusicState.enabled && !bgMusicState.isFadingOut) {
@@ -46,11 +46,9 @@ function initBgMusic() {
         const remaining = dur - cur;
 
         if (cur < BG_MUSIC_FADE_SEC) {
-          // Fase Fade-In di awal putaran
           const ratio = Math.min(1, cur / BG_MUSIC_FADE_SEC);
           a.volume = +(ratio * bgMusicState.targetVol).toFixed(3);
         } else if (remaining <= BG_MUSIC_FADE_SEC) {
-          // Fase Fade-Out menjelang akhir lagu
           const ratio = Math.max(0, remaining / BG_MUSIC_FADE_SEC);
           a.volume = +(ratio * bgMusicState.targetVol).toFixed(3);
 
@@ -62,7 +60,6 @@ function initBgMusic() {
           a.volume = bgMusicState.targetVol;
         }
       } else if (a.volume < bgMusicState.targetVol) {
-        // Fallback fade-in bertahap jika durasi audio pendek
         a.volume = Math.min(bgMusicState.targetVol, +(a.volume + 0.015).toFixed(3));
       }
     }
@@ -81,6 +78,7 @@ function initBgMusic() {
   updateBgMusicButtonUi();
 
   if (bgMusicState.enabled) {
+    attachInteractionUnlockers();
     tryAutoPlayBgMusic();
   }
 }
@@ -98,13 +96,13 @@ function tryAutoPlayBgMusic() {
   if (playPromise !== undefined) {
     playPromise
       .then(() => {
-        updateBgMusicButtonUi();
         removeInteractionUnlockers();
+        updateBgMusicButtonUi();
       })
       .catch(() => {
-        // Menunggu klik/sentuhan pertama sesuai aturan autoplay browser
-        updateBgMusicButtonUi();
+        // Jika browser menahan autoplay, biarkan listener interaksi tetap siap
         attachInteractionUnlockers();
+        updateBgMusicButtonUi();
       });
   }
 }
@@ -148,7 +146,6 @@ function toggleBgMusic() {
     return;
   }
 
-  // Jika sedang ter-pause (termasuk tertahan kebijakan autoplay browser), langsung Play
   if (a.paused || !bgMusicState.enabled) {
     bgMusicState.enabled = true;
     localStorage.setItem('cikmed_bg_music_enabled', '1');
@@ -157,9 +154,9 @@ function toggleBgMusic() {
       showToast('Musik latar diputar (Play).', 'teal');
     }
   } else {
-    // Jika sedang berputar, lakukan Fade-Out lalu Pause
     bgMusicState.enabled = false;
     localStorage.setItem('cikmed_bg_music_enabled', '0');
+    removeInteractionUnlockers();
     updateBgMusicButtonUi();
     fadeOutAndPauseBgMusic(800);
     if (typeof showToast === 'function') {
@@ -199,21 +196,26 @@ function updateBgMusicButtonUi() {
   }
 }
 
-function onFirstUserGesture() {
+function onAnyUserGesture() {
   if (bgMusicState.enabled && bgMusicState.audio && bgMusicState.audio.paused) {
     tryAutoPlayBgMusic();
   }
 }
 
 function attachInteractionUnlockers() {
-  ['pointerdown', 'keydown', 'touchstart'].forEach((evt) => {
-    window.addEventListener(evt, onFirstUserGesture, { once: true, passive: true });
+  if (bgMusicState.unlockBound) return;
+  bgMusicState.unlockBound = true;
+  // Tanpa { once: true } agar tetap mencoba ulang jika event pertama belum dianggap valid oleh browser
+  ['click', 'pointerdown', 'keydown', 'touchstart'].forEach((evt) => {
+    document.addEventListener(evt, onAnyUserGesture, { capture: true, passive: true });
   });
 }
 
 function removeInteractionUnlockers() {
-  ['pointerdown', 'keydown', 'touchstart'].forEach((evt) => {
-    window.removeEventListener(evt, onFirstUserGesture);
+  if (!bgMusicState.unlockBound) return;
+  bgMusicState.unlockBound = false;
+  ['click', 'pointerdown', 'keydown', 'touchstart'].forEach((evt) => {
+    document.removeEventListener(evt, onAnyUserGesture, { capture: true });
   });
 }
 
