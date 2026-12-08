@@ -177,21 +177,227 @@ function removeOuterBackgroundToDataUrl(imgElement) {
   });
 }
 
-function loadTransparentMascot(src) {
-  if (omBoyState.cachedTransparentUrls[src]) {
-    return Promise.resolve(omBoyState.cachedTransparentUrls[src]);
-  }
+function tryLoadSingleImage(url) {
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.onload = async () => {
-      const cleanUrl = await removeOuterBackgroundToDataUrl(img);
-      omBoyState.cachedTransparentUrls[src] = cleanUrl;
-      resolve(cleanUrl);
-    };
+    img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
-    img.src = encodeURI(src);
+    img.src = encodeURI(url);
   });
+}
+
+async function loadTransparentMascot(src) {
+  if (omBoyState.cachedTransparentUrls[src]) {
+    return omBoyState.cachedTransparentUrls[src];
+  }
+
+  // Buat kandidat fallback ekstensi otomatis (.png <-> .jpg / huruf besar)
+  const base = src.replace(/\.(png|jpg|jpeg)$/i, '');
+  const extMatch = src.match(/\.(png|jpg|jpeg)$/i);
+  const origExt = extMatch ? extMatch[0] : '.png';
+  const candidates = Array.from(new Set([
+    src,
+    `${base}.png`,
+    `${base}.jpg`,
+    `${base}.PNG`,
+    `${base}.JPG`,
+    `${base}${origExt.toLowerCase()}`
+  ]));
+
+  let loadedImg = null;
+  for (const candidate of candidates) {
+    loadedImg = await tryLoadSingleImage(candidate);
+    if (loadedImg) break;
+  }
+
+  if (!loadedImg) {
+    console.warn('[Tema Om Boy] Gagal memuat aset (cek apakah sudah ter-push ke GitHub):', src);
+    return null;
+  }
+
+  const cleanUrl = await removeOuterBackgroundToDataUrl(loadedImg);
+  omBoyState.cachedTransparentUrls[src] = cleanUrl;
+  return cleanUrl;
+}
+
+async function startOmBoyMascots() {
+  if (omBoyState.layerEl) return;
+
+  const layer = document.createElement('div');
+  layer.id = 'om-boy-floating-layer';
+  layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9990;overflow:hidden;';
+  document.body.appendChild(layer);
+  omBoyState.layerEl = layer;
+
+  const totalAssets = OM_BOY_ASSETS.length;
+
+  // Render setiap karakter langsung begitu selesai dimuat & dihapus background-nya
+  OM_BOY_ASSETS.forEach(async (assetPath, i) => {
+    const cleanUrl = await loadTransparentMascot(assetPath);
+    if (!cleanUrl || !omBoyState.active || !omBoyState.layerEl) return;
+
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const isMobile = vw < 640;
+    const size = isMobile ? (52 + (i % 3) * 8) : (66 + (i % 3) * 12);
+
+    const el = document.createElement('img');
+    el.src = cleanUrl;
+    el.alt = `Mascot Om Boy ${i + 1}`;
+    el.style.cssText = `
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: ${size}px;
+      height: ${size}px;
+      object-fit: contain;
+      user-select: none;
+      pointer-events: none;
+      will-change: transform;
+      filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.22));
+    `;
+    layer.appendChild(el);
+
+    // Sebar posisi awal secara acak merata di seluruh area layar (aman untuk HP & Desktop)
+    const cols = isMobile ? 2 : 5;
+    const rows = Math.ceil(totalAssets / cols);
+    const colIdx = i % cols;
+    const rowIdx = Math.floor(i / cols);
+
+    const cellW = Math.max(size, (vw - size * 1.5) / cols);
+    const cellH = Math.max(size, (vh - 140) / rows);
+
+    const startX = Math.max(size * 0.6, Math.min(vw - size * 0.6, size * 0.75 + colIdx * cellW + (Math.random() * 24 - 12)));
+    const startY = Math.max(80, Math.min(vh - size * 0.6, 90 + rowIdx * cellH + (Math.random() * 24 - 12)));
+
+    const angle = (Math.PI * 2 * i) / totalAssets + Math.random() * 0.5;
+    const baseSpeed = 0.65 + (i % 4) * 0.18;
+
+    omBoyState.sprites.push({
+      el,
+      size,
+      radius: size * 0.44,
+      x: startX,
+      y: startY,
+      vx: Math.cos(angle) * baseSpeed,
+      vy: Math.sin(angle) * baseSpeed,
+      rot: (i % 2 === 0 ? 1 : -1) * 6,
+      vRot: (i % 2 === 0 ? 0.35 : -0.35),
+      squash: 0.6,
+      cooldown: 0
+    });
+  });
+
+  const tick = () => {
+    if (!omBoyState.active) return;
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const px = omBoyState.pointer.x;
+    const py = omBoyState.pointer.y;
+
+    for (let i = 0; i < omBoyState.sprites.length; i++) {
+      const s = omBoyState.sprites[i];
+      if (s.cooldown > 0) s.cooldown--;
+
+      const dx = s.x - px;
+      const dy = s.y - py;
+      const dist = Math.hypot(dx, dy);
+      const hitRadius = s.radius + 36;
+
+      if (dist < hitRadius && dist > 0.01) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const cursorBoost = Math.min(9, Math.hypot(omBoyState.pointer.vx, omBoyState.pointer.vy) * 0.35);
+        const bounceForce = 6.5 + cursorBoost;
+
+        s.vx = nx * bounceForce;
+        s.vy = ny * bounceForce;
+        s.vRot = (nx > 0 ? 1 : -1) * (4 + Math.random() * 4);
+        s.squash = 1;
+        s.x += nx * (hitRadius - dist + 2);
+        s.y += ny * (hitRadius - dist + 2);
+      }
+
+      for (let j = i + 1; j < omBoyState.sprites.length; j++) {
+        const other = omBoyState.sprites[j];
+        const odx = s.x - other.x;
+        const ody = s.y - other.y;
+        const odist = Math.hypot(odx, ody);
+        const minDist = s.radius + other.radius;
+
+        if (odist < minDist && odist > 0.01) {
+          const onx = odx / odist;
+          const ony = ody / odist;
+          const overlap = (minDist - odist) * 0.5;
+
+          s.x += onx * overlap;
+          s.y += ony * overlap;
+          other.x -= onx * overlap;
+          other.y -= ony * overlap;
+
+          const tempVx = s.vx;
+          const tempVy = s.vy;
+          s.vx = other.vx * 1.05 + onx * 1.2;
+          s.vy = other.vy * 1.05 + ony * 1.2;
+          other.vx = tempVx * 1.05 - onx * 1.2;
+          other.vy = tempVy * 1.05 - ony * 1.2;
+
+          s.squash = Math.max(s.squash, 0.55);
+          other.squash = Math.max(other.squash, 0.55);
+        }
+      }
+
+      s.x += s.vx;
+      s.y += s.vy;
+      s.rot += s.vRot;
+
+      const speed = Math.hypot(s.vx, s.vy);
+      if (speed > 1.15) {
+        s.vx *= 0.965;
+        s.vy *= 0.965;
+      } else if (speed < 0.45) {
+        s.vx *= 1.02;
+        s.vy *= 1.02;
+      }
+      s.vRot *= 0.96;
+      s.squash *= 0.88;
+
+      const half = s.size * 0.5;
+      if (s.x < half) {
+        s.x = half;
+        s.vx = Math.abs(s.vx) * 1.08;
+        s.squash = 0.7;
+      } else if (s.x > width - half) {
+        s.x = width - half;
+        s.vx = -Math.abs(s.vx) * 1.08;
+        s.squash = 0.7;
+      }
+
+      if (s.y < half) {
+        s.y = half;
+        s.vy = Math.abs(s.vy) * 1.08;
+        s.squash = 0.7;
+      } else if (s.y > height - half) {
+        s.y = height - half;
+        s.vy = -Math.abs(s.vy) * 1.08;
+        s.squash = 0.7;
+      }
+
+      const scaleX = 1 + Math.sin(s.squash * Math.PI) * 0.24;
+      const scaleY = 1 - Math.sin(s.squash * Math.PI) * 0.18;
+      const tx = s.x - half;
+      const ty = s.y - half;
+
+      s.el.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${s.rot.toFixed(1)}deg) scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`;
+    }
+
+    omBoyState.pointer.vx *= 0.7;
+    omBoyState.pointer.vy *= 0.7;
+    omBoyState.animFrameId = requestAnimationFrame(tick);
+  };
+
+  omBoyState.animFrameId = requestAnimationFrame(tick);
 }
 
 function updateOmBoyButtonUi() {
