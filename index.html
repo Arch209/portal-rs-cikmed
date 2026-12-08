@@ -329,11 +329,10 @@
   <script src="assets/js/core.js?v=6"></script>
   <script src="assets/js/mfk.js?v=6"></script>
   <script src="assets/js/ipcn.js?v=6"></script>
-  <script src="assets/js/omboy-float.js?v=5"></script>
+  <script src="assets/js/omboy-float.js?v=6"></script>
   <script src="assets/js/bg-music.js?v=2"></script>
   <script>
     window.addEventListener('DOMContentLoaded', () => {
-      // Migrasi default sekali ke Cikmed Colour jika user belum pernah memilih secara manual di versi baru
       if (!localStorage.getItem('cikmed_theme_v2_migrated')) {
         localStorage.setItem('cikmed_launcher_theme', 'cikmed');
         localStorage.setItem('cikmed_theme_v2_migrated', '1');
@@ -343,6 +342,14 @@
       updateClock();
       setInterval(updateClock, 15000);
       renderContent();
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+      if (typeof updateBgMusicButtonUi === 'function') {
+        updateBgMusicButtonUi();
+      }
+
       if (typeof fetchMfkTickets === 'function') {
         fetchMfkTickets(false);
         setInterval(() => {
