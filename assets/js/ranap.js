@@ -132,7 +132,7 @@ function renderRanapWorkspace() {
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-[11px] font-semibold px-3 py-1.5 rounded-2xl theme-switcher" style="color: var(--text-muted)">Update: ${ranapState.updatedAt} WIB</span>
-        <a href="https://docs.google.com/spreadsheets/d/1Y-L3_amRTEIB1O4bs1ykiIau9yk_RqG8SH5jGXq9Ygg/edit?gid=279254776#gid=279254776" target="_blank" class="ios-btn sec-btn px-3.5 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i><span>Buka Sheet Asli</span></a>
+        <a href="https://prnt.sc/LrJmLH16zlgM" target="_blank" class="ios-btn sec-btn px-3.5 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i><span>Buka Sheet Asli</span></a>
       </div>
     </div>
 
