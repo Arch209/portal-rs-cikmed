@@ -19,13 +19,13 @@ const OM_BOY_ASSETS = [
 ];
 
 let omBoyState = {
-  // Migrasi versi v3: paksa default menyala ('1') sekali jika belum di-set di versi v3
+  // Default OFF (hanya menyala jika user secara eksplisit mengklik tombol Tema Om Boy)
   active: (() => {
-    if (!localStorage.getItem('cikmed_tema_om_boy_v3')) {
-      localStorage.setItem('cikmed_tema_om_boy', '1');
-      localStorage.setItem('cikmed_tema_om_boy_v3', '1');
+    if (!localStorage.getItem('cikmed_tema_om_boy_v4_default_off')) {
+      localStorage.setItem('cikmed_tema_om_boy', '0');
+      localStorage.setItem('cikmed_tema_om_boy_v4_default_off', '1');
     }
-    return localStorage.getItem('cikmed_tema_om_boy') !== '0';
+    return localStorage.getItem('cikmed_tema_om_boy') === '1';
   })(),
   animFrameId: null,
   layerEl: null,

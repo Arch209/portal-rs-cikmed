@@ -635,3 +635,130 @@ function updateClock() {
   const options = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' };
   document.querySelector('#live-clock span').textContent = now.toLocaleDateString('id-ID', options) + ' WIB';
 }
+
+// ============================================================================
+// TOGGLE MODE RINGAN / LESS ANIMASI
+// ============================================================================
+const REDUCE_MOTION_KEY = 'cikmed_reduce_motion';
+
+function applyReduceMotionState(isReduced) {
+  const htmlEl = document.documentElement;
+  const btn = document.getElementById('btn-reduce-motion');
+  const label = document.getElementById('label-reduce-motion');
+
+  if (isReduced) {
+    htmlEl.classList.add('reduce-motion');
+    if (btn) {
+      btn.classList.add('bg-amber-500', 'text-white', 'border-amber-500');
+      btn.classList.remove('sec-btn');
+    }
+    if (label) label.textContent = 'Less Animasi: ON';
+  } else {
+    htmlEl.classList.remove('reduce-motion');
+    if (btn) {
+      btn.classList.remove('bg-amber-500', 'text-white', 'border-amber-500');
+      btn.classList.add('sec-btn');
+    }
+    if (label) label.textContent = 'Less Animasi: OFF';
+  }
+}
+
+function toggleReduceMotion() {
+  const currentlyReduced = document.documentElement.classList.contains('reduce-motion');
+  const nextState = !currentlyReduced;
+  localStorage.setItem(REDUCE_MOTION_KEY, nextState ? '1' : '0');
+  applyReduceMotionState(nextState);
+
+  if (typeof showToast === 'function') {
+    showToast(
+      nextState ? 'Mode Ringan (Less Animasi) aktif — efek blur & gerak dimatikan.' : 'Animasi normal diaktifkan kembali.',
+      nextState ? 'amber' : 'teal'
+    );
+  }
+}
+
+// Terapkan otomatis saat halaman dimuat
+(function initReduceMotion() {
+  const saved = localStorage.getItem(REDUCE_MOTION_KEY) === '1';
+  if (saved) document.documentElement.classList.add('reduce-motion');
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => applyReduceMotionState(saved));
+  } else {
+    applyReduceMotionState(saved);
+  }
+})();
+
+// ============================================================================
+// SMOOTH WHEEL SCROLLING (INERSIA LEMBUT TANPA PATAH-PATAH DI DESKTOP)
+// ============================================================================
+(function initSmoothDesktopScroll() {
+  // Hanya aktifkan pada perangkat desktop dengan mouse (pointer: fine)
+  if (!window.matchMedia || !window.matchMedia('(pointer: fine)').matches) return;
+
+  let currentScroll = window.scrollY || window.pageYOffset;
+  let targetScroll = currentScroll;
+  let isTicking = false;
+
+  // Cek apakah kursor berada di dalam elemen yang punya scroll internal (tabel, modal, dropdown, select)
+  function hasScrollableParent(el) {
+    while (el && el !== document.body && el !== document.documentElement) {
+      if (el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') return true;
+      const style = window.getComputedStyle(el);
+      const overflowY = style.overflowY;
+      if ((overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight) {
+        return true;
+      }
+      el = el.parentElement;
+    }
+    return false;
+  }
+
+  function updateSmoothScroll() {
+    const diff = targetScroll - currentScroll;
+    // Faktor kelenturan (0.14 = lembut & responsif tanpa terasa lambat)
+    currentScroll += diff * 0.14;
+
+    if (Math.abs(diff) < 0.5) {
+      currentScroll = targetScroll;
+      window.scrollTo(0, Math.round(currentScroll));
+      isTicking = false;
+      return;
+    }
+
+    window.scrollTo(0, currentScroll);
+    requestAnimationFrame(updateSmoothScroll);
+  }
+
+  window.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (hasScrollableParent(e.target)) return;
+
+    e.preventDefault();
+
+    if (!isTicking) {
+      currentScroll = window.scrollY || window.pageYOffset;
+      targetScroll = currentScroll;
+    }
+
+    // Normalisasi deltaY lintas mouse & touchpad
+    let delta = e.deltaY;
+    if (e.deltaMode === 1) delta *= 32;
+    else if (e.deltaMode === 2) delta *= window.innerHeight;
+
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    targetScroll = Math.max(0, Math.min(maxScroll, targetScroll + delta * 0.95));
+
+    if (!isTicking) {
+      isTicking = true;
+      requestAnimationFrame(updateSmoothScroll);
+    }
+  }, { passive: false });
+
+  // Sinkronkan posisi jika user menarik scrollbar manual atau menekan PageDown/Home/End
+  window.addEventListener('scroll', () => {
+    if (!isTicking) {
+      currentScroll = window.scrollY || window.pageYOffset;
+      targetScroll = currentScroll;
+    }
+  }, { passive: true });
+})();

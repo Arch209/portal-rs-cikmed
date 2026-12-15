@@ -163,11 +163,10 @@ body {
   background: var(--bg-page);
   background-size: cover;
   background-position: center;
-  background-attachment: fixed;
+  background-attachment: scroll;
   background-repeat: no-repeat;
   color: var(--text-primary);
   min-height: 100vh;
-  transition: color 0.3s ease;
   -webkit-tap-highlight-color: transparent;
   overflow-x: hidden;
 }
@@ -586,4 +585,126 @@ body {
     border-right: 1px solid #C2D9EE !important;
     box-shadow: 14px 0 36px rgba(30, 53, 77, 0.22) !important;
   }
+}
+
+/* ============================================================================
+   MODE HEMAT ANIMASI / PC KENTANG (html.reduce-motion)
+   ============================================================================ */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation: none !important;
+  animation-duration: 0.001ms !important;
+  transition: none !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Pastikan kartu langsung tampil tanpa menunggu animasi opacity */
+html.reduce-motion .card-animate {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* Matikan orb & blur berat di semua tema */
+html.reduce-motion .liquid-orbs {
+  display: none !important;
+}
+
+html.reduce-motion .glass-card,
+html.reduce-motion .sidebar-card,
+html.reduce-motion .theme-switcher,
+html.reduce-motion .search-box,
+html.reduce-motion .form-input,
+html.reduce-motion .sec-btn,
+html.reduce-motion .top-header,
+html.reduce-motion .glass-sidebar,
+html.reduce-motion .backdrop-blur-sm,
+html.reduce-motion .backdrop-blur-md,
+html.reduce-motion .backdrop-blur-lg,
+html.reduce-motion .backdrop-blur-xl {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Latar solid ringan untuk tema terang, liquid, & cikmed */
+html.reduce-motion[data-theme="light"] .glass-card,
+html.reduce-motion[data-theme="light"] .sidebar-card,
+html.reduce-motion[data-theme="light"] .theme-switcher,
+html.reduce-motion[data-theme="light"] .top-header,
+html.reduce-motion[data-theme="liquid"] .glass-card,
+html.reduce-motion[data-theme="liquid"] .sidebar-card,
+html.reduce-motion[data-theme="liquid"] .theme-switcher,
+html.reduce-motion[data-theme="liquid"] .top-header {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.07) !important;
+}
+
+html.reduce-motion[data-theme="cikmed"] .glass-card,
+html.reduce-motion[data-theme="cikmed"] .sidebar-card,
+html.reduce-motion[data-theme="cikmed"] .theme-switcher,
+html.reduce-motion[data-theme="cikmed"] .top-header {
+  background: #FBFDFF !important;
+  box-shadow: 0 2px 6px rgba(30, 53, 77, 0.08) !important;
+}
+
+/* Penyesuaian tema gelap saat mode ringan aktif */
+html.reduce-motion[data-theme="dark"] .glass-card,
+html.reduce-motion[data-theme="dark"] .sidebar-card,
+html.reduce-motion[data-theme="dark"] .theme-switcher,
+html.reduce-motion[data-theme="dark"] .top-header {
+  background: #0f172a !important;
+  border-color: #334155 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Matikan efek hover gerak & rotasi ikon yang mengalahkan #content-grid */
+html.reduce-motion .glass-card:hover,
+html.reduce-motion #content-grid .glass-card:hover,
+html.reduce-motion #content-grid .glass-card:active,
+html.reduce-motion .side-nav-item:hover,
+html.reduce-motion .side-nav-item.active,
+html.reduce-motion .side-nav-item:hover svg,
+html.reduce-motion .glass-card:hover .app-icon-box,
+html.reduce-motion .ios-btn:hover,
+html.reduce-motion .ios-btn:active {
+  transform: none !important;
+}
+
+/* Matikan efek kilau pseudo-element liquid glass */
+html.reduce-motion[data-theme="liquid"] .glass-card::before {
+  display: none !important;
+}
+
+/* Pastikan semua elemen maskot Om Boy benar-benar hilang saat Less Animasi: ON */
+html.reduce-motion [id*="omboy"],
+html.reduce-motion [class*="omboy"],
+html.reduce-motion .omboy-sprite,
+html.reduce-motion #omboy-layer {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* ============================================================================
+   OPTIMASI SCROLLING MULUS & GPU LAYER (SEMUA MODE + LESS ANIMASI)
+   ============================================================================ */
+.glass-card,
+.sidebar-card {
+  contain: layout style;
+}
+
+/* Saat Less Animasi: ON -> buang beban GPU layer & blur header cikmed */
+html.reduce-motion .glass-card,
+html.reduce-motion .side-nav-item,
+html.reduce-motion #content-grid .glass-card {
+  will-change: auto !important;
+  contain: layout style paint !important;
+}
+
+html.reduce-motion[data-theme="cikmed"] .top-header {
+  background: rgba(226, 238, 249, 0.98) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
