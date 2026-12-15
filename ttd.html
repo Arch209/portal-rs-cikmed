@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tanda Tangan Digital • RS Cikarang Medika</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    canvas {
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900 p-4 flex flex-col justify-center">
+  <div id="ttd-root" class="max-w-md w-full mx-auto bg-white rounded-3xl shadow-xl p-5 space-y-4">
+    <p class="text-xs text-slate-500 text-center py-8">Memuat formulir tanda tangan...</p>
+  </div>
+
+  <script src="assets/js/config.js"></script>
+  <script>
+    (function () {
+      const root = document.getElementById('ttd-root');
+      const params = new URLSearchParams(window.location.search);
+      const token = (params.get('hr_ttd_token') || '').trim();
+      const nama = params.get('nama') || 'Pemohon';
+      const unit = params.get('unit') || '-';
+      const formLabel = params.get('form') || 'Pengajuan HR';
+      const keterangan = params.get('ket') || '-';
+
+      let canvas = null;
+      let ctx = null;
+      let isDrawing = false;
+      let hasSignature = false;
+
+      function esc(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      if (!token) {
+        root.innerHTML = `
+          <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-center space-y-2">
+            <p class="text-sm font-bold text-rose-700">Sesi QR Tidak Ditemukan</p>
+            <p class="text-xs text-rose-600">Silakan scan ulang kode QR dari layar PC/Laptop Anda.</p>
+          </div>
+        `;
+        return;
+      }
+
+      function renderForm() {
+        root.innerHTML = `
+          <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
+            <div class="w-10 h-10 rounded-2xl bg-sky-600 text-white flex items-center justify-center font-bold text-sm shrink-0">TTD</div>
+            <div>
+              <h1 class="text-sm font-bold text-slate-900">Tanda Tangan Digital Pemohon</h1>
+              <p class="text-[11px] text-slate-500">RS Cikarang Medika • Sinkronisasi ke PC</p>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs space-y-1.5">
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-500">Formulir:</span>
+              <span class="font-bold text-sky-800 text-right">${esc(formLabel)}</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-500">Nama Pemohon:</span>
+              <span class="font-bold text-slate-900 text-right">${esc(nama)}</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-500">Unit / Poli:</span>
+              <span class="font-semibold text-slate-800 text-right">${esc(unit)}</span>
+            </div>
+            <div class="pt-1.5 border-t border-sky-200/70">
+              <span class="text-slate-500 block">Keterangan / Alasan:</span>
+              <p class="font-semibold text-slate-800 mt-0.5">${esc(keterangan)}</p>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-slate-700">Tanda Tangan di Kotak Putih Ini *</span>
+              <button type="button" id="btn-clear-ttd" class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-[11px] font-bold">
+                Hapus Ulang
+              </button>
+            </div>
+            <canvas id="mobile-ttd-canvas" class="w-full h-[220px] rounded-2xl border-2 border-dashed border-sky-400 bg-white block"></canvas>
+            <p class="text-[11px] text-slate-400 mt-1 text-center">Goreskan jari Anda di dalam kotak putih di atas</p>
+          </div>
+
+          <button type="button" id="btn-submit-ttd"
+            class="w-full py-3.5 px-4 rounded-2xl bg-sky-600 active:bg-sky-700 text-white text-xs font-bold shadow-lg shadow-sky-600/25">
+            Simpan &amp; Kirim TTD ke PC
+          </button>
+        `;
+
+        setupCanvas();
+        document.getElementById('btn-clear-ttd').onclick = clearCanvas;
+        document.getElementById('btn-submit-ttd').onclick = sendTtdToPc;
+      }
+
+      function setupCanvas() {
+        canvas = document.getElementById('mobile-ttd-canvas');
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = rect.width > 0 ? rect.width : 340;
+        canvas.height = 220;
+
+        ctx = canvas.getContext('2d');
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        const getCoords = (clientX, clientY) => {
+          const r = canvas.getBoundingClientRect();
+          return { x: clientX - r.left, y: clientY - r.top };
+        };
+
+        // Support Touch (HP) + Pointer/Mouse
+        canvas.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          const t = e.touches[0];
+          const p = getCoords(t.clientX, t.clientY);
+          isDrawing = true;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+          e.preventDefault();
+          if (!isDrawing) return;
+          const t = e.touches[0];
+          const p = getCoords(t.clientX, t.clientY);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+          hasSignature = true;
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', () => {
+          isDrawing = false;
+          ctx.closePath();
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+          isDrawing = true;
+          const p = getCoords(e.clientX, e.clientY);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+          if (!isDrawing) return;
+          const p = getCoords(e.clientX, e.clientY);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+          hasSignature = true;
+        });
+
+        window.addEventListener('mouseup', () => {
+          isDrawing = false;
+          if (ctx) ctx.closePath();
+        });
+      }
+
+      function clearCanvas() {
+        if (!canvas || !ctx) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        hasSignature = false;
+      }
+
+      async function sendTtdToPc() {
+        if (!hasSignature || !canvas) {
+          alert('Silakan bubuhkan tanda tangan terlebih dahulu di kotak putih.');
+          return;
+        }
+        if (typeof HR_API_URL === 'undefined' || !HR_API_URL) {
+          alert('Konfigurasi HR_API_URL tidak ditemukan.');
+          return;
+        }
+
+        const btn = document.getElementById('btn-submit-ttd');
+        btn.disabled = true;
+        btn.textContent = 'Mengirim TTD ke PC...';
+
+        try {
+          const temp = document.createElement('canvas');
+          temp.width = 480;
+          temp.height = 170;
+          temp.getContext('2d').drawImage(canvas, 0, 0, 480, 170);
+
+          const res = await fetch(HR_API_URL, {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'saveTtd',
+              token: token,
+              ttdDataUrl: temp.toDataURL('image/png')
+            })
+          });
+          const json = await res.json();
+          if (!json || json.success === false) {
+            throw new Error(json?.error || 'Gagal menyimpan tanda tangan.');
+          }
+
+          root.innerHTML = `
+            <div class="p-6 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2.5">
+              <div class="w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center mx-auto text-xl font-bold">✓</div>
+              <h2 class="text-base font-bold text-emerald-900">Tanda Tangan Berhasil Terkirim!</h2>
+              <p class="text-xs text-emerald-700 leading-relaxed">
+                Silakan lihat layar PC/Laptop Anda—tanda tangan sudah otomatis terisi di formulir pengajuan. Halaman ini boleh ditutup.
+              </p>
+            </div>
+          `;
+        } catch (err) {
+          alert('Terjadi kesalahan: ' + err.message);
+          btn.disabled = false;
+          btn.textContent = 'Simpan & Kirim TTD ke PC';
+        }
+      }
+
+      renderForm();
+    })();
+  </script>
+</body>
+</html>
