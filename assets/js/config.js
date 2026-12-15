@@ -1,4 +1,4 @@
-const MFK_API_URL = 'https://script.google.com/macros/s/AKfycby1vdzqFe9DEr9WQRdr6UTqvbINGGjRNC7250rpzbdXilXC9Er_1h6w2Vm_nV3VMRhYaQ/execgit ';
+const MFK_API_URL = 'https://script.google.com/macros/s/AKfycbz0Jywh-DW0tjPN3ppdXRAMczLHr3DPjkcfqqCxZUTHfmYSwpYh2csk3fPNrngnlJS0CA/exec';
 const KEBERSIHAN_API_URL = 'https://script.google.com/macros/s/AKfycbzNrmX8oDHvC3b1Nuk-T2ZIaxCi2L4UGygFzpNA8pEYrcAavi-XvGfeAdVutYTZ2MAl/exec';
 const RANAP_API_URL = 'https://script.google.com/macros/s/AKfycbygG1h0hx85iG71Jlx0FlDZP_D2gSkpDDhL7DG9sKe2iF_P6VIPU3wkGFdlSwTT48r2hg/exec';
 const REKRED_API_URL = 'https://script.google.com/macros/s/AKfycbyzE4U-rEsnih-7yDjHPrQ_mL7x5_lmWEUl83qKUOwPn_fl-_pXmhkpOL1obn4cxBtJOw/exec';
@@ -11,6 +11,9 @@ const PERIZINAN_API_URL = 'https://script.google.com/macros/s/AKfycbzLI_kdHsYM4M
 const CP_SPREADSHEET_URL = 'https://docs.google.com/spreadsheets/d/1behi8nbxwKaJ9Lz8SWetE5oVb1pnLM6ZaEapUOmq87A/edit?gid=1476709560#gid=1476709560';
 const CP_PENUNJANG_MASTER_URL = 'https://docs.google.com/spreadsheets/d/1_oghWInVlWKy57KovLFMycVwoQlqxnZn2vojlL_Lg4U/edit?gid=1958436024#gid=1958436024';
 const CP_API_URL = 'https://script.google.com/macros/s/AKfycbwL62Z7KtLYfTta2FhiYlGzUHOR2qps7m6KtKhYLZroWRU0exxeDV-kdBfH38IbMc8c/exec'
+const BUDAYA_KESELAMATAN_SPREADSHEET_URL = 'https://docs.google.com/spreadsheets/d/1BExYMr5fXLB7P-vqOzvuFyTpuVc3ZdFjMlfqvKOoUxw/edit?usp=sharing';
+const BUDAYA_KESELAMATAN_API_URL = 'https://script.google.com/macros/s/AKfycbyAPJyA6LinNfdvsEO2j0DYi9-ROUM6cDZ5LkHtFg_7pwo4EP94_sXpJHA7vKYMGy2oDA/exec';
+
 
 
 // ============================================================================
@@ -77,7 +80,7 @@ const APPS_DATA = [
     isMfkApp: true
   },
   {
-    id: 'kebersihan-jumat',
+    id: 'kebersihan-jumat', 
     title: 'Supervisi Kebersihan & Lingkungan (Jumat Keliling)',
     subtitle: 'Bagian Umum, PPI & Manajemen RS',
     category: 'fasilitas',
@@ -101,6 +104,19 @@ const APPS_DATA = [
     description: 'Pemantauan kepatuhan pemasangan gelang identitas & verifikasi sebelum pemberian obat/tindakan.',
     formUrl: 'https://forms.gle/7FGsbt5C9CYseciYA',
     sheetUrl: 'https://docs.google.com/spreadsheets/d/1MoUD67iViyXAs9pdTyRVnzmIjTzrSorgIKPA0ywgOqA/edit?usp=drive_link'
+  },
+  {
+    id: 'budaya-keselamatan',
+    category: 'mutu',
+    isBudayaApp: true,
+    title: 'Survey Budaya Keselamatan Pasien',
+    subtitle: 'Komite Mutu • Kuesioner 12 Dimensi',
+    description: 'Pengisian kuesioner budaya keselamatan pasien (skala 1–5) dan rekapitulasi skor 12 dimensi otomatis per bulan/tahun (Sep 2026 – 2027+).',
+    badge: 'Mutu & Budaya',
+    badgeColor: 'bg-teal-500/15 text-teal-600 border-teal-500/30',
+    icon: 'heart-handshake',
+    iconBg: 'bg-gradient-to-br from-teal-500 to-cyan-600',
+    sheetUrl: BUDAYA_KESELAMATAN_SPREADSHEET_URL
   },
   {
     id: 'jatuh',
@@ -409,6 +425,12 @@ const SECTION_META = {
     badge: 'Komite Mutu • Audit Kepatuhan Clinical Pathway',
     title: 'Audit Kepatuhan Clinical Pathway (CP)',
     desc: 'Unggah berkas pasien rawat inap dari Casemix untuk pencocokan otomatis terhadap referensi CP di Google Spreadsheet.'
+  },
+  'budaya-workspace': {
+    type: 'budaya-workspace',
+    badge: 'Komite Mutu • Survey Budaya Keselamatan 12 Dimensi',
+    title: 'Survey Budaya Keselamatan Pasien',
+    desc: 'Pengisian kuesioner 12 dimensi budaya keselamatan pasien & rekapitulasi otomatis ke Google Spreadsheet per bulan/tahun.'
   },
   'fasilitas': {
     badge: 'Manajemen Fasilitas & Keselamatan',

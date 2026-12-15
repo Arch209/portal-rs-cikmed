@@ -12,6 +12,12 @@ let ipcnState = {
   ipcnPinUnlocked: sessionStorage.getItem('cikmed_ipcn_pin') || ''
 };
 
+function getMergedIpcnUnits() {
+  const fromApi = Array.isArray(ipcnState.units) ? ipcnState.units : [];
+  const fromMaster = Array.isArray(UNIT_LIST) ? UNIT_LIST : [];
+  return Array.from(new Set([...fromApi, ...fromMaster]));
+}
+
 async function fetchIpcnData(showToastOnManual = false) {
   if (typeof IPCN_API_URL === 'undefined' || !IPCN_API_URL || IPCN_API_URL.includes('PASTE_URL')) return;
   try {
@@ -117,7 +123,8 @@ function renderIpcnWorkspace() {
   let bodyHtml = '';
 
   if (ipcnState.subTab === 'dashboard') {
-    const unitOptions = ['ALL', ...ipcnState.units]
+    const mergedUnits = getMergedIpcnUnits();
+    const unitOptions = ['ALL', ...mergedUnits]
       .map(u => `<option value="${u}" ${ipcnState.filterUnit === u ? 'selected' : ''}>${u === 'ALL' ? 'Semua Ruangan / Unit' : u}</option>`)
       .join('');
 
@@ -333,7 +340,6 @@ async function submitIpcnSupervision(e) {
     return;
   }
 
-  // Validasi semua indikator checklist pada unit aktif sudah dipilih YA atau TDK
   const itemRows = Array.from(form.querySelectorAll('[data-ipcn-item-row]'));
   if (itemRows.length === 0) {
     showToast('Indikator checklist belum termuat. Klik Sinkronkan terlebih dahulu.', 'rose');

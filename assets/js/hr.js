@@ -1,4 +1,8 @@
 let hrState = {
+  qrModalOpen: false,
+  qrSessionToken: '',
+  qrPollingTimer: null,
+  mobileTtdMode: null,
   viewMode: 'form', // 'form' | 'hrd'
   selectedForm: '',
   ttdCanvas: null,
@@ -22,7 +26,8 @@ let hrState = {
   updatingStatusId: '',
   deletingRecordId: '',
   deleteModalRecord: null,
-  deleteAuthInput: ''
+  deleteAuthInput: sessionStorage.getItem('cikmed_hrd_pin') || '',
+  hrdPinUnlocked: sessionStorage.getItem('cikmed_hrd_pin') || ''
 };
 
 const HR_UNITS = [
@@ -193,7 +198,7 @@ function mapSheetRowToHrRecord(row, sheetName) {
   return {
     uid: `${sheetName}_${row._rowIndex}`,
     sheetName,
-    rowIndex: row._rowIndex,
+    rowIndex: Number(row._rowIndex),
     raw: row,
     jenisForm: formMeta.value,
     formMeta,
@@ -315,18 +320,21 @@ function openHrDeleteModal(uid) {
   const rec = hrState.allRecords.find(r => r.uid === uid);
   if (!rec) return;
   hrState.deleteModalRecord = rec;
-  hrState.deleteAuthInput = '';
+  hrState.deleteAuthInput = hrState.hrdPinUnlocked || sessionStorage.getItem('cikmed_hrd_pin') || '';
   renderHrWorkspace();
   setTimeout(() => {
     const inp = document.getElementById('hr-delete-auth-input');
-    if (inp) inp.focus();
+    if (inp) {
+      inp.focus();
+      if (inp.value) inp.select();
+    }
   }, 30);
 }
 
 function closeHrDeleteModal() {
   if (hrState.deletingRecordId) return;
   hrState.deleteModalRecord = null;
-  hrState.deleteAuthInput = '';
+  hrState.deleteAuthInput = hrState.hrdPinUnlocked || '';
   renderHrWorkspace();
 }
 
@@ -339,13 +347,15 @@ async function confirmDeleteHrRecord(event) {
   const kode = (inp ? inp.value : hrState.deleteAuthInput).trim();
 
   if (!kode) {
-    showToast('Masukkan kode otorisasi HRD terlebih dahulu.', 'rose');
+    showToast('Masukkan sandi HRD terlebih dahulu.', 'rose');
     if (inp) inp.focus();
     return;
   }
 
   if (kode !== 'hrd2026') {
-    showToast('Kode otorisasi HRD salah!', 'rose');
+    showToast('Sandi HRD salah! Gunakan sandi otorisasi HRD.', 'rose');
+    sessionStorage.removeItem('cikmed_hrd_pin');
+    hrState.hrdPinUnlocked = '';
     hrState.deleteAuthInput = '';
     if (inp) {
       inp.value = '';
@@ -362,9 +372,10 @@ async function confirmDeleteHrRecord(event) {
       method: 'POST',
       body: JSON.stringify({
         action: 'deleteRow',
+        pin: kode,
         authCode: kode,
         sheetName: rec.sheetName,
-        rowIndex: rec.rowIndex
+        rowIndex: Number(rec.rowIndex)
       })
     });
     const json = await res.json();
@@ -372,13 +383,16 @@ async function confirmDeleteHrRecord(event) {
       throw new Error(json?.error || 'Gagal menghapus data.');
     }
 
+    sessionStorage.setItem('cikmed_hrd_pin', kode);
+    hrState.hrdPinUnlocked = kode;
+
     if (hrState.selectedDetailRecord && hrState.selectedDetailRecord.uid === rec.uid) {
       hrState.selectedDetailRecord = null;
     }
     hrState.deleteModalRecord = null;
-    hrState.deleteAuthInput = '';
+    hrState.deleteAuthInput = kode;
 
-    showToast(`Data "${rec.namaPemohon}" berhasil dihapus.`, 'teal');
+    showToast(json.message || `Data "${rec.namaPemohon}" berhasil dihapus.`, 'rose');
     await fetchHrDashboardData(false);
   } catch (err) {
     showToast('Gagal menghapus data: ' + err.message, 'rose');
@@ -590,7 +604,7 @@ function renderHrDashboardHtml() {
                     : ''}
                   <button type="button" onclick="openHrRecordDetailModal('${rec.uid}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-[11px] font-bold hover:bg-slate-700">Detail</button>
                   <button type="button" ${hrState.deletingRecordId === rec.uid ? 'disabled' : ''} onclick="openHrDeleteModal('${rec.uid}')"
-                    class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold hover:bg-rose-700 disabled:opacity-50" title="Hapus Baris Data">
+                    class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 border border-rose-500/30 hover:bg-rose-600 hover:text-white text-[11px] font-bold transition disabled:opacity-50" title="Hapus Data (Sandi HRD)">
                     ${hrState.deletingRecordId === rec.uid ? '...' : 'Hapus'}
                   </button>
                 </div>
@@ -635,6 +649,7 @@ function renderHrDashboardHtml() {
             </select>
           </div>
           <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="openHrDeleteModal('${detailRec.uid}')" class="px-3.5 py-2 rounded-xl bg-rose-500/15 text-rose-600 border border-rose-500/30 hover:bg-rose-600 hover:text-white text-xs font-bold transition">🗑️ Hapus</button>
             ${detailRec.lampiranUrl ? `<a href="${escapeHrHtml(detailRec.lampiranUrl)}" target="_blank" class="px-3.5 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold">📎 Lampiran</a>` : ''}
             ${detailRec.pdfUrl ? `<a href="${escapeHrHtml(detailRec.pdfUrl)}" target="_blank" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">📄 Buka PDF</a>` : ''}
             <button type="button" onclick="closeHrRecordDetailModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Tutup</button>
@@ -668,11 +683,11 @@ function renderHrDashboardHtml() {
         </div>
 
         <div>
-          <label for="hr-delete-auth-input" class="block text-xs font-bold text-slate-700 mb-1.5">Kode Otorisasi HRD *</label>
+          <label for="hr-delete-auth-input" class="block text-xs font-bold text-slate-700 mb-1.5">Sandi Otorisasi HRD *</label>
           <input type="password" id="hr-delete-auth-input" required autocomplete="off"
             value="${escapeHrHtml(hrState.deleteAuthInput)}"
             oninput="hrState.deleteAuthInput = this.value"
-            placeholder="Masukkan kode otorisasi HRD"
+            placeholder="Masukkan sandi HRD"
             class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500" />
         </div>
 
@@ -817,7 +832,7 @@ function renderHrDashboardHtml() {
                 <th class="text-left px-3.5 py-3 font-bold text-slate-700">Kategori Cuti &amp; Periode</th>
                 <th class="text-left px-3.5 py-3 font-bold text-slate-700">Alasan / Keterangan</th>
                 <th class="text-left px-3.5 py-3 font-bold text-slate-700">Status</th>
-                <th class="text-center px-3.5 py-3 font-bold text-slate-700">Dokumen</th>
+                <th class="text-center px-3.5 py-3 font-bold text-slate-700">Dokumen &amp; Aksi</th>
               </tr>
             </thead>
             <tbody class="divide-y" style="border-color: var(--card-divider)">
@@ -833,7 +848,250 @@ function renderHrDashboardHtml() {
 }
 
 // ============================================================================
-// FORM PENGAJUAN HR (MODE 'form')
+// SINKRONISASI TTD VIA SCAN QR HP
+// ============================================================================
+function checkHrMobileTtdParam() {
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get('hr_ttd_token');
+  if (!token) return false;
+
+  hrState.mobileTtdMode = {
+    token: token,
+    nama: params.get('nama') || 'Pemohon',
+    unit: params.get('unit') || '-',
+    formLabel: params.get('form') || 'Pengajuan HR',
+    keterangan: params.get('ket') || '-',
+    submitted: false
+  };
+  return true;
+}
+
+function getHrPortalBaseUrl() {
+  return window.location.origin + window.location.pathname;
+}
+
+function openHrQrTtdModal() {
+  if (!hrState.selectedForm) {
+    alert('Pilih jenis formulir terlebih dahulu.');
+    return;
+  }
+
+  const formEl = document.querySelector('#workspace-container form') || document.querySelector('form');
+  const fd = formEl ? new FormData(formEl) : new FormData();
+  const nama = (fd.get('nama') || fd.get('namaDokter') || 'Pemohon').toString().trim();
+  const unit = (fd.get('unit') || fd.get('spesialis') || '-').toString().trim();
+  const alasan = (fd.get('alasan') || '-').toString().trim();
+  const meta = HR_FORM_OPTIONS.find(o => o.value === hrState.selectedForm);
+
+  const token = 'HRTTD_' + Date.now().toString(36).toUpperCase() + '_' + Math.random().toString(36).substring(2, 6).toUpperCase();
+  hrState.qrSessionToken = token;
+  hrState.qrModalOpen = true;
+
+  const qs = new URLSearchParams({
+    hr_ttd_token: token,
+    nama: nama || 'Pemohon',
+    unit: unit || '-',
+    form: meta ? (meta.short || meta.label) : 'Pengajuan HR',
+    ket: alasan.slice(0, 120)
+  });
+
+  hrState.qrScanUrl = `${getHrPortalBaseUrl()}?${qs.toString()}`;
+  renderHrQrModalOverlay();
+  startHrTtdPolling(token);
+}
+
+function closeHrQrTtdModal() {
+  hrState.qrModalOpen = false;
+  if (hrState.qrPollingTimer) {
+    clearInterval(hrState.qrPollingTimer);
+    hrState.qrPollingTimer = null;
+  }
+  const existing = document.getElementById('hr-qr-modal-overlay');
+  if (existing) existing.remove();
+}
+
+function startHrTtdPolling(token) {
+  if (hrState.qrPollingTimer) clearInterval(hrState.qrPollingTimer);
+
+  hrState.qrPollingTimer = setInterval(async () => {
+    if (!hrState.qrModalOpen || hrState.qrSessionToken !== token) {
+      clearInterval(hrState.qrPollingTimer);
+      return;
+    }
+    try {
+      const res = await fetch(`${HR_API_URL}?action=getTtd&token=${encodeURIComponent(token)}&t=${Date.now()}`);
+      const json = await res.json();
+      if (json && json.success && json.found && json.ttdDataUrl) {
+        clearInterval(hrState.qrPollingTimer);
+        hrState.qrPollingTimer = null;
+        applyRemoteTtdToCanvas(json.ttdDataUrl);
+        closeHrQrTtdModal();
+        if (typeof playSoftChime === 'function') playSoftChime();
+        if (typeof showToast === 'function') showToast('Tanda tangan dari HP berhasil masuk otomatis!', 'teal');
+      }
+    } catch (e) {}
+  }, 2500);
+}
+
+function applyRemoteTtdToCanvas(dataUrl) {
+  const canvas = document.getElementById('hr-ttd-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const img = new Image();
+  img.onload = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const ratio = Math.min(canvas.width / img.width, canvas.height / img.height);
+    const w = img.width * ratio;
+    const h = img.height * ratio;
+    ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+    hrState.hasSignature = true;
+  };
+  img.src = dataUrl;
+}
+
+function renderHrQrModalOverlay() {
+  const old = document.getElementById('hr-qr-modal-overlay');
+  if (old) old.remove();
+
+  const isLocalhost = ['127.0.0.1', 'localhost'].includes(window.location.hostname);
+  const qrImgApi = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&data=${encodeURIComponent(hrState.qrScanUrl)}`;
+
+  const div = document.createElement('div');
+  div.id = 'hr-qr-modal-overlay';
+  div.className = 'fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4';
+  div.onclick = (e) => { if (e.target === div) closeHrQrTtdModal(); };
+  div.innerHTML = `
+    <div class="bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 text-center">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 text-left">
+        <div>
+          <h4 class="text-sm font-bold text-slate-900">Scan QR untuk Tanda Tangan di HP</h4>
+          <p class="text-[11px] text-slate-500">Arahkan kamera HP / Google Lens ke kode QR di bawah</p>
+        </div>
+        <button type="button" onclick="closeHrQrTtdModal()" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">✕</button>
+      </div>
+      ${isLocalhost ? `
+        <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-left text-[11px] text-amber-800">
+          ⚠️ <b>Info Pengujian Lokal:</b> Anda membuka portal via <code>127.0.0.1</code>. Agar HP bisa membuka halaman ini, akses portal di PC lewat <b>IP WiFi PC</b> (misal <code>http://192.168.1.x:5500</code>) atau domain hosting portal.
+        </div>
+      ` : ''}
+      <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 inline-block mx-auto">
+        <img src="${qrImgApi}" alt="QR TTD HP" class="w-56 h-56 mx-auto rounded-xl bg-white" />
+      </div>
+      <div class="flex items-center justify-center gap-2 text-xs font-semibold text-sky-700 bg-sky-50 py-2.5 px-4 rounded-2xl">
+        <div class="w-4 h-4 border-2 border-sky-600 border-t-transparent rounded-full animate-spin"></div>
+        <span>Menunggu tanda tangan dari HP secara otomatis...</span>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <a href="${escapeHrHtml(hrState.qrScanUrl)}" target="_blank" class="text-[11px] font-bold text-slate-500 hover:text-sky-600 underline">Buka Link Simulasi</a>
+        <button type="button" onclick="closeHrQrTtdModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Tutup</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(div);
+}
+
+function renderMobileTtdScreen() {
+  const info = hrState.mobileTtdMode;
+  document.body.innerHTML = `
+    <div class="min-h-screen bg-slate-100 text-slate-900 p-4 flex flex-col justify-between">
+      <div class="max-w-md w-full mx-auto bg-white rounded-3xl shadow-xl p-5 space-y-4">
+        <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
+          <div class="w-10 h-10 rounded-2xl bg-sky-600 text-white flex items-center justify-center font-bold text-sm shrink-0">TTD</div>
+          <div>
+            <h1 class="text-sm font-bold text-slate-900">Tanda Tangan Digital Pemohon</h1>
+            <p class="text-[11px] text-slate-500">RS Cikarang Medika • Sinkronisasi ke PC</p>
+          </div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-200/80 text-xs space-y-1.5">
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Formulir:</span><span class="font-bold text-sky-800 text-right">${escapeHrHtml(info.formLabel)}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Nama Pemohon:</span><span class="font-bold text-slate-900 text-right">${escapeHrHtml(info.nama)}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Unit / Poli:</span><span class="font-semibold text-slate-800 text-right">${escapeHrHtml(info.unit)}</span></div>
+          <div class="pt-1 border-t border-sky-200/60">
+            <span class="text-slate-500 block">Keterangan / Alasan:</span>
+            <p class="font-semibold text-slate-800 mt-0.5">${escapeHrHtml(info.keterangan)}</p>
+          </div>
+        </div>
+        ${info.submitted ? `
+          <div class="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2">
+            <p class="text-2xl">✅</p>
+            <p class="text-sm font-bold text-emerald-800">Tanda Tangan Berhasil Terkirim!</p>
+            <p class="text-xs text-emerald-700">Silakan cek layar PC/Laptop Anda—tanda tangan sudah otomatis terisi di formulir.</p>
+          </div>
+        ` : `
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-slate-700">Silakan Tanda Tangan di Kotak Ini *</span>
+              <button type="button" onclick="clearHrSignature()" class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-[11px] font-bold">Hapus Ulang</button>
+            </div>
+            <canvas id="hr-ttd-canvas" class="w-full h-[220px] rounded-2xl border-2 border-dashed border-sky-400 bg-white block touch-none cursor-crosshair"></canvas>
+            <p class="text-[11px] text-slate-400 mt-1 text-center">Gunakan jari Anda untuk tanda tangan di dalam kotak di atas</p>
+          </div>
+          <button type="button" id="btn-send-mobile-ttd" onclick="submitMobileTtdToPc()"
+            class="w-full py-3.5 px-4 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-lg shadow-sky-600/25">
+            Simpan &amp; Kirim TTD ke PC
+          </button>
+        `}
+      </div>
+    </div>
+  `;
+  if (!info.submitted) {
+    setTimeout(() => {
+      initHrCanvas();
+      const c = document.getElementById('hr-ttd-canvas');
+      if (c) c.height = 220;
+    }, 40);
+  }
+}
+
+async function submitMobileTtdToPc() {
+  if (!hrState.hasSignature || !hrState.ttdCanvas) {
+    alert('Silakan bubuhkan tanda tangan terlebih dahulu di kotak putih.');
+    return;
+  }
+  const btn = document.getElementById('btn-send-mobile-ttd');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Mengirim TTD ke PC...';
+  }
+  try {
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = 480;
+    tempCanvas.height = 170;
+    tempCanvas.getContext('2d').drawImage(hrState.ttdCanvas, 0, 0, 480, 170);
+
+    const res = await fetch(HR_API_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'saveTtd',
+        token: hrState.mobileTtdMode.token,
+        ttdDataUrl: tempCanvas.toDataURL('image/png')
+      })
+    });
+    const json = await res.json();
+    if (!json || json.success === false) throw new Error(json?.error || 'Gagal mengirim TTD.');
+
+    hrState.mobileTtdMode.submitted = true;
+    renderMobileTtdScreen();
+  } catch (err) {
+    alert('Gagal mengirim TTD: ' + err.message);
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Simpan & Kirim TTD ke PC';
+    }
+  }
+}
+
+if (checkHrMobileTtdParam()) {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderMobileTtdScreen);
+  } else {
+    renderMobileTtdScreen();
+  }
+}
+
+
+// ============================================================================
+// FORM PENGAJUAN HR (MODE 'form') & RENDER WORKSPACE UTAMA
 // ============================================================================
 function initHrCanvas() {
   const canvas = document.getElementById('hr-ttd-canvas');
@@ -1049,25 +1307,25 @@ function renderHrWorkspace() {
   if (activeSec && activeSec !== 'hr-workspace') {
     return;
   }
-  
+
   const isHrd = hrState.viewMode === 'hrd';
 
   const navHtml = `
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
-      <button onclick="selectSection('sdm')" class="ios-btn sec-btn px-3.5 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5">
+    <div class="relative z-20 flex flex-wrap items-center justify-between gap-3 mb-6">
+      <button type="button" onclick="selectSection('sdm')" class="ios-btn sec-btn px-3.5 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
         <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
         <span>Kembali ke SDM &amp; Sekretariat</span>
       </button>
 
-      <div class="inline-flex items-center p-1 rounded-2xl theme-switcher border" style="border-color: var(--card-divider)">
+      <div class="relative z-20 inline-flex items-center p-1 rounded-2xl theme-switcher border" style="border-color: var(--card-divider)">
         <button type="button" onclick="switchHrViewMode('form')"
-          class="px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${!isHrd ? 'bg-sky-600 text-white shadow' : ''}"
+          class="cursor-pointer px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${!isHrd ? 'bg-sky-600 text-white shadow' : ''}"
           style="${!isHrd ? '' : 'color: var(--text-secondary)'}">
           <i data-lucide="file-signature" class="w-3.5 h-3.5"></i>
           <span>Isi Form Pengajuan</span>
         </button>
         <button type="button" onclick="switchHrViewMode('hrd')"
-          class="px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${isHrd ? 'bg-slate-900 text-white shadow' : ''}"
+          class="cursor-pointer px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${isHrd ? 'bg-slate-900 text-white shadow' : ''}"
           style="${isHrd ? '' : 'color: var(--text-secondary)'}">
           <i data-lucide="shield-check" class="w-3.5 h-3.5 ${isHrd ? 'text-sky-400' : ''}"></i>
           <span>Dashboard Data HRD</span>
@@ -1116,17 +1374,19 @@ function renderHrWorkspace() {
         </div>
 
         <div>
-          <div class="flex items-center justify-between mb-1.5">
+          <div class="flex items-center justify-between mb-1.5 gap-2">
             <label class="block text-xs font-bold" style="color: var(--text-primary)">Tanda Tangan Pemohon *</label>
-            <button type="button" onclick="clearHrSignature()" class="ios-btn sec-btn px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1">
-              <i data-lucide="eraser" class="w-3 h-3 text-rose-500"></i>
-              <span>Hapus TTD</span>
-            </button>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="openHrQrTtdModal()" class="ios-btn px-2.5 py-1 rounded-xl bg-sky-600 text-white text-[11px] font-bold hover:bg-sky-700 flex items-center gap-1 shadow-sm cursor-pointer">
+                <i data-lucide="qr-code" class="w-3 h-3"></i>
+                <span>Scan QR TTD di HP</span>
+              </button>
+              <button type="button" onclick="clearHrSignature()" class="ios-btn sec-btn px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer">
+                <i data-lucide="eraser" class="w-3 h-3 text-rose-500"></i>
+                <span>Hapus TTD</span>
+              </button>
+            </div>
           </div>
-          <canvas id="hr-ttd-canvas" class="w-full h-[170px] rounded-2xl border border-slate-300 bg-white block touch-none cursor-crosshair"></canvas>
-          <p class="text-[11px] mt-1" style="color: var(--text-muted)">Gunakan jari di layar HP atau mouse untuk tanda tangan di dalam kotak putih di atas.</p>
-        </div>
-      </div>
 
       <div class="pt-2 flex justify-end">
         <button type="submit" id="btn-submit-hr" class="ios-btn w-full sm:w-auto px-6 py-3 rounded-2xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-700 shadow-lg shadow-sky-600/25 flex items-center justify-center gap-2">
@@ -1162,7 +1422,7 @@ function renderHrWorkspace() {
       ${formBodyHtml}
     </div>`;
 
-  lucide.createIcons();
+  if (typeof lucide !== 'undefined') lucide.createIcons();
   if (selectedMeta) {
     setTimeout(() => {
       initHrCanvas();

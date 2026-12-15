@@ -63,7 +63,8 @@ const MODULE_LAZY_MAP = [
   { fn: 'openRekredWorkspace',     src: 'assets/js/rekred.js' },
   { fn: 'openPerizinanWorkspace',  src: 'assets/js/perizinan.js' },
   { fn: 'openHrWorkspace',         src: 'assets/js/hr.js' },
-  { fn: 'openNotulensiWorkspace',  src: 'assets/js/notulensi.js' }
+  { fn: 'openNotulensiWorkspace',  src: 'assets/js/notulensi.js' },
+  { fn: 'openBudayaWorkspace',     src: 'assets/js/budaya-keselamatan.js' },
 ];
 
 MODULE_LAZY_MAP.forEach(({ fn, src }) => {
@@ -304,6 +305,7 @@ function selectSection(sectionKey) {
     : (sectionKey === 'ranap-workspace' ? 'pelayanan'
     : (sectionKey === 'casemix-workspace' ? 'casemix'
     : (sectionKey === 'rekred-workspace' ? 'kredensialing'
+    : (sectionKey === 'ipcn-workspace' || sectionKey === 'cp-workspace' || sectionKey === 'budaya-workspace') ? 'mutu'
     : ((sectionKey === 'hr-workspace' || sectionKey === 'notulensi-workspace') ? 'sdm' : sectionKey)))));
   document.querySelectorAll('[data-nav]').forEach(el => {
     el.classList.toggle('active', el.dataset.nav === activeNavKey);
@@ -441,6 +443,11 @@ function renderContent() {
     else openCasemixWorkspace();
     return;
   }
+  if (meta.type === 'budaya-workspace') {
+  if (typeof renderBudayaWorkspace === 'function') renderBudayaWorkspace();
+  else openBudayaWorkspace('form');
+  return;
+}
 
   if (meta.type === 'apps') {
     const filtered = APPS_DATA.filter(app => {
@@ -464,6 +471,10 @@ function renderContent() {
         actionButtons = `<button onclick="openIpcnWorkspace('form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i><span>Isi Supervisi</span></button><button onclick="openIpcnWorkspace('dashboard')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-teal-400"></i><span>Dashboard</span></button>`;
       } else if (app.isRanapApp) {
         actionButtons = `<button onclick="openRanapWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-cyan-600 text-white text-xs font-semibold hover:bg-cyan-700 flex items-center justify-center gap-1.5 shadow-md shadow-cyan-600/25"><i data-lucide="activity" class="w-3.5 h-3.5"></i><span>Dashboard Ranap</span></button><a href="${app.sheetUrl}" target="_blank" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center" title="Buka Spreadsheet Asli"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i></a>`;
+      } else if (app.isCpApp) {
+        actionButtons = `<button onclick="openCpWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/25"><i data-lucide="file-check-2" class="w-3.5 h-3.5"></i><span>Buka Audit CP</span></button><a href="${app.sheetUrl}" target="_blank" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center" title="Buka Google Spreadsheet CP"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i></a>`;
+      } else if (app.isBudayaApp) {
+        actionButtons = `<button onclick="openBudayaWorkspace('form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i><span>Isi Budaya</span></button><button onclick="openBudayaWorkspace('rekap')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-teal-400"></i><span>Dashboard</span></button>`;
       } else if (app.isCpApp) {
         actionButtons = `<button onclick="openCpWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/25"><i data-lucide="file-check-2" class="w-3.5 h-3.5"></i><span>Buka Audit CP</span></button><a href="${app.sheetUrl}" target="_blank" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center" title="Buka Google Spreadsheet CP"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i></a>`;
       } else if (app.isCasemixApp) {
