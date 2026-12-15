@@ -890,7 +890,7 @@ function openHrQrTtdModal() {
 
   // URL pendek agar kamera HP langsung mendeteksi sebagai link browser (tanpa copas)
   const basePath = window.location.pathname.replace(/\/[^\/]*$/, '/');
-  hrState.qrScanUrl = `${window.location.origin}${basePath}ttd.html?t=${token}`;
+  hrState.qrScanUrl = `${window.location.origin}${basePath}ttd.html#${token}`;
 
   // Kirim ringkasan data form ke cache Apps Script untuk ditampilkan di HP
   fetch(HR_API_URL, {
@@ -975,7 +975,7 @@ function renderHrQrModalOverlay() {
   if (old) old.remove();
 
   const isLocalhost = ['127.0.0.1', 'localhost'].includes(window.location.hostname);
-  const qrImgApi = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&data=${encodeURIComponent(hrState.qrScanUrl)}`;
+  const qrImgApi = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=M&margin=12&data=${encodeURIComponent(hrState.qrScanUrl)}`;
 
   const div = document.createElement('div');
   div.id = 'hr-qr-modal-overlay';

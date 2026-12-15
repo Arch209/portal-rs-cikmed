@@ -32,7 +32,8 @@
     (function () {
       const root = document.getElementById('ttd-root');
       const params = new URLSearchParams(window.location.search);
-      const token = (params.get('t') || params.get('hr_ttd_token') || '').trim();
+      const hashToken = window.location.hash ? window.location.hash.replace(/^#/, '').trim() : '';
+      const token = (hashToken || params.get('t') || params.get('hr_ttd_token') || '').trim();
 
       let info = {
         nama: params.get('nama') || 'Memuat data...',
