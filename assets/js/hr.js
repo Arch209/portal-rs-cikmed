@@ -867,7 +867,8 @@ function checkHrMobileTtdParam() {
 }
 
 function getHrPortalBaseUrl() {
-  return window.location.origin + window.location.pathname;
+  const basePath = window.location.pathname.replace(/\/[^\/]*$/, '/');
+  return window.location.origin + basePath + 'ttd.html';
 }
 
 function openHrQrTtdModal() {
