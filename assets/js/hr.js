@@ -884,21 +884,54 @@ function openHrQrTtdModal() {
   const alasan = (fd.get('alasan') || '-').toString().trim();
   const meta = HR_FORM_OPTIONS.find(o => o.value === hrState.selectedForm);
 
-  const token = 'HRTTD_' + Date.now().toString(36).toUpperCase() + '_' + Math.random().toString(36).substring(2, 6).toUpperCase();
+  const token = 'HR' + Date.now().toString(36).toUpperCase();
   hrState.qrSessionToken = token;
   hrState.qrModalOpen = true;
 
-  const qs = new URLSearchParams({
-    hr_ttd_token: token,
-    nama: nama || 'Pemohon',
-    unit: unit || '-',
-    form: meta ? (meta.short || meta.label) : 'Pengajuan HR',
-    ket: alasan.slice(0, 120)
-  });
+  // URL pendek agar kamera HP langsung mendeteksi sebagai link browser (tanpa copas)
+  const basePath = window.location.pathname.replace(/\/[^\/]*$/, '/');
+  hrState.qrScanUrl = `${window.location.origin}${basePath}ttd.html?t=${token}`;
 
-  hrState.qrScanUrl = `${getHrPortalBaseUrl()}?${qs.toString()}`;
+  // Kirim ringkasan data form ke cache Apps Script untuk ditampilkan di HP
+  fetch(HR_API_URL, {
+    method: 'POST',
+    body: JSON.stringify({
+      action: 'initTtdSession',
+      token: token,
+      meta: {
+        nama: nama || 'Pemohon',
+        unit: unit || '-',
+        formLabel: meta ? meta.label : 'Pengajuan HR',
+        keterangan: alasan || '-'
+      }
+    })
+  }).catch(() => {});
+
   renderHrQrModalOverlay();
   startHrTtdPolling(token);
+}
+
+function applyRemoteTtdToCanvas(dataUrl) {
+  const canvas = document.getElementById('hr-ttd-canvas');
+  if (!canvas) {
+    alert('Kotak canvas TTD di halaman tidak ditemukan. Pastikan elemen #hr-ttd-canvas ada di hr.js.');
+    return;
+  }
+  if (canvas.width === 0) {
+    canvas.width = canvas.offsetWidth || 640;
+    canvas.height = 170;
+  }
+  const ctx = canvas.getContext('2d');
+  const img = new Image();
+  img.onload = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const ratio = Math.min(canvas.width / img.width, canvas.height / img.height);
+    const w = img.width * ratio;
+    const h = img.height * ratio;
+    ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+    hrState.hasSignature = true;
+  };
+  img.src = dataUrl;
 }
 
 function closeHrQrTtdModal() {
@@ -934,21 +967,6 @@ function startHrTtdPolling(token) {
   }, 2500);
 }
 
-function applyRemoteTtdToCanvas(dataUrl) {
-  const canvas = document.getElementById('hr-ttd-canvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  const img = new Image();
-  img.onload = () => {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const ratio = Math.min(canvas.width / img.width, canvas.height / img.height);
-    const w = img.width * ratio;
-    const h = img.height * ratio;
-    ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
-    hrState.hasSignature = true;
-  };
-  img.src = dataUrl;
-}
 
 function renderHrQrModalOverlay() {
   const old = document.getElementById('hr-qr-modal-overlay');

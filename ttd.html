@@ -1,17 +1,21 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="light" style="color-scheme: light only;">
 <head>
   <meta charset="UTF-8" />
+  <meta name="color-scheme" content="light only" />
+  <meta name="supported-color-schemes" content="light" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Tanda Tangan Digital • RS Cikarang Medika</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body {
+    :root { color-scheme: light only; }
+    html, body {
       background-color: #f1f5f9 !important;
       color: #0f172a !important;
       font-family: system-ui, -apple-system, sans-serif;
     }
     canvas {
+      background-color: #ffffff !important;
       touch-action: none;
       -webkit-user-select: none;
       user-select: none;
@@ -28,11 +32,14 @@
     (function () {
       const root = document.getElementById('ttd-root');
       const params = new URLSearchParams(window.location.search);
-      const token = (params.get('hr_ttd_token') || '').trim();
-      const nama = params.get('nama') || 'Pemohon';
-      const unit = params.get('unit') || '-';
-      const formLabel = params.get('form') || 'Pengajuan HR';
-      const keterangan = params.get('ket') || '-';
+      const token = (params.get('t') || params.get('hr_ttd_token') || '').trim();
+
+      let info = {
+        nama: params.get('nama') || 'Memuat data...',
+        unit: params.get('unit') || '-',
+        formLabel: params.get('form') || 'Pengajuan HR & Pelayanan Medis',
+        keterangan: params.get('ket') || 'Memuat keterangan...'
+      };
 
       let canvas = null;
       let ctx = null;
@@ -41,10 +48,8 @@
 
       function esc(str) {
         return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
 
       if (!token) {
@@ -70,19 +75,19 @@
           <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs space-y-1.5">
             <div class="flex justify-between gap-2">
               <span class="text-slate-500">Formulir:</span>
-              <span class="font-bold text-sky-800 text-right">${esc(formLabel)}</span>
+              <span id="meta-form" class="font-bold text-sky-800 text-right">${esc(info.formLabel)}</span>
             </div>
             <div class="flex justify-between gap-2">
               <span class="text-slate-500">Nama Pemohon:</span>
-              <span class="font-bold text-slate-900 text-right">${esc(nama)}</span>
+              <span id="meta-nama" class="font-bold text-slate-900 text-right">${esc(info.nama)}</span>
             </div>
             <div class="flex justify-between gap-2">
               <span class="text-slate-500">Unit / Poli:</span>
-              <span class="font-semibold text-slate-800 text-right">${esc(unit)}</span>
+              <span id="meta-unit" class="font-semibold text-slate-800 text-right">${esc(info.unit)}</span>
             </div>
             <div class="pt-1.5 border-t border-sky-200/70">
               <span class="text-slate-500 block">Keterangan / Alasan:</span>
-              <p class="font-semibold text-slate-800 mt-0.5">${esc(keterangan)}</p>
+              <p id="meta-ket" class="font-semibold text-slate-800 mt-0.5">${esc(info.keterangan)}</p>
             </div>
           </div>
 
@@ -93,8 +98,8 @@
                 Hapus Ulang
               </button>
             </div>
-            <canvas id="mobile-ttd-canvas" class="w-full h-[220px] rounded-2xl border-2 border-dashed border-sky-400 bg-white block"></canvas>
-            <p class="text-[11px] text-slate-400 mt-1 text-center">Goreskan jari Anda di dalam kotak putih di atas</p>
+            <canvas id="mobile-ttd-canvas" class="w-full h-[220px] rounded-2xl border-2 border-dashed border-sky-500 bg-white block"></canvas>
+            <p class="text-[11px] text-slate-500 mt-1 text-center">Goreskan jari Anda di dalam kotak putih di atas</p>
           </div>
 
           <button type="button" id="btn-submit-ttd"
@@ -108,6 +113,16 @@
         document.getElementById('btn-submit-ttd').onclick = sendTtdToPc;
       }
 
+      function fillWhiteBackground() {
+        if (!canvas || !ctx) return;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+      }
+
       function setupCanvas() {
         canvas = document.getElementById('mobile-ttd-canvas');
         if (!canvas) return;
@@ -116,17 +131,13 @@
         canvas.height = 220;
 
         ctx = canvas.getContext('2d');
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 3;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
+        fillWhiteBackground();
 
         const getCoords = (clientX, clientY) => {
           const r = canvas.getBoundingClientRect();
           return { x: clientX - r.left, y: clientY - r.top };
         };
 
-        // Support Touch (HP) + Pointer/Mouse
         canvas.addEventListener('touchstart', (e) => {
           e.preventDefault();
           const t = e.touches[0];
@@ -173,9 +184,26 @@
       }
 
       function clearCanvas() {
-        if (!canvas || !ctx) return;
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        fillWhiteBackground();
         hasSignature = false;
+      }
+
+      async function loadSessionMeta() {
+        if (typeof HR_API_URL === 'undefined' || !HR_API_URL) return;
+        try {
+          const res = await fetch(`${HR_API_URL}?action=getTtd&includeMeta=1&token=${encodeURIComponent(token)}&t=${Date.now()}`);
+          const json = await res.json();
+          if (json && json.meta) {
+            const elForm = document.getElementById('meta-form');
+            const elNama = document.getElementById('meta-nama');
+            const elUnit = document.getElementById('meta-unit');
+            const elKet = document.getElementById('meta-ket');
+            if (elForm && json.meta.formLabel) elForm.textContent = json.meta.formLabel;
+            if (elNama && json.meta.nama) elNama.textContent = json.meta.nama;
+            if (elUnit && json.meta.unit) elUnit.textContent = json.meta.unit;
+            if (elKet && json.meta.keterangan) elKet.textContent = json.meta.keterangan;
+          }
+        } catch (e) {}
       }
 
       async function sendTtdToPc() {
@@ -183,20 +211,17 @@
           alert('Silakan bubuhkan tanda tangan terlebih dahulu di kotak putih.');
           return;
         }
-        if (typeof HR_API_URL === 'undefined' || !HR_API_URL) {
-          alert('Konfigurasi HR_API_URL tidak ditemukan.');
-          return;
-        }
-
         const btn = document.getElementById('btn-submit-ttd');
         btn.disabled = true;
         btn.textContent = 'Mengirim TTD ke PC...';
 
         try {
+          // Ekspor dengan latar transparan untuk PDF, namun layar HP tetap putih terang
           const temp = document.createElement('canvas');
           temp.width = 480;
           temp.height = 170;
-          temp.getContext('2d').drawImage(canvas, 0, 0, 480, 170);
+          const tCtx = temp.getContext('2d');
+          tCtx.drawImage(canvas, 0, 0, 480, 170);
 
           const res = await fetch(HR_API_URL, {
             method: 'POST',
@@ -228,6 +253,7 @@
       }
 
       renderForm();
+      loadSessionMeta();
     })();
   </script>
 </body>
