@@ -912,9 +912,9 @@ function openHrQrTtdModal() {
 }
 
 function applyRemoteTtdToCanvas(dataUrl) {
-  const canvas = document.getElementById('hr-ttd-canvas');
+  const canvas = document.getElementById('hr-ttd-canvas') || hrState.ttdCanvas;
   if (!canvas) {
-    alert('Kotak canvas TTD di halaman tidak ditemukan. Pastikan elemen #hr-ttd-canvas ada di hr.js.');
+    alert('Kotak canvas TTD tidak ditemukan. Silakan tekan Ctrl+Shift+R untuk memuat ulang halaman.');
     return;
   }
   if (canvas.width === 0) {
@@ -929,6 +929,8 @@ function applyRemoteTtdToCanvas(dataUrl) {
     const w = img.width * ratio;
     const h = img.height * ratio;
     ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+    hrState.ttdCanvas = canvas;
+    hrState.ttdCtx = ctx;
     hrState.hasSignature = true;
   };
   img.src = dataUrl;
@@ -1409,6 +1411,7 @@ function renderHrWorkspace() {
           <canvas id="hr-ttd-canvas" class="w-full h-[170px] rounded-2xl border border-slate-300 bg-white block touch-none cursor-crosshair"></canvas>
           <p class="text-[11px] mt-1" style="color: var(--text-muted)">Gunakan jari di layar HP atau mouse untuk tanda tangan di dalam kotak putih di atas.</p>
         </div>
+      </div>
 
       <div class="pt-2 flex justify-end">
         <button type="submit" id="btn-submit-hr" class="ios-btn w-full sm:w-auto px-6 py-3 rounded-2xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-700 shadow-lg shadow-sky-600/25 flex items-center justify-center gap-2">
