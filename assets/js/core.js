@@ -19,7 +19,7 @@ function setTheme(themeName) {
 }
 
 // ==========================================
-// 1. PERBAIKAN LOAD LIQUID WALLPAPER
+// 1. LOAD LIQUID WALLPAPER
 // ==========================================
 function loadLiquidWallpaper() {
   const bgDiv = document.getElementById('liquid-wallpaper-bg');
@@ -38,7 +38,7 @@ function loadLiquidWallpaper() {
 }
 
 // ==========================================
-// 2. PERBAIKAN MODULE LAZY-LOADER (ANTI KONFLIK)
+// 2. MODULE LAZY-LOADER (ANTI KONFLIK)
 // ==========================================
 const loadedModuleScripts = new Set();
 
@@ -60,29 +60,29 @@ function loadModuleScript(src) {
   });
 }
 
-// HANYA daftarkan modul yang TIDAK dimuat lewat tag <script> di index.html
+// HANYA daftarkan modul yang TIDAK dimuat lewat tag <script> statis di index.html
 const MODULE_LAZY_MAP = [
-  { fn: 'openKebersihanWorkspace', src: 'kebersihan.js' },
-  { fn: 'openCpWorkspace',         src: 'cp.js' },
-  { fn: 'openRanapWorkspace',      src: 'ranap.js' },
-  { fn: 'openCasemixWorkspace',    src: 'casemix.js' },
-  { fn: 'openRekredWorkspace',     src: 'rekred.js' },
-  { fn: 'openPerizinanWorkspace',  src: 'perizinan.js' },
-  { fn: 'openNotulensiWorkspace',  src: 'notulensi.js' }
+  { fn: 'openKebersihanWorkspace', src: 'assets/js/kebersihan.js' },
+  { fn: 'openCpWorkspace',         src: 'assets/js/cp.js' },
+  { fn: 'openRanapWorkspace',      src: 'assets/js/ranap.js' },
+  { fn: 'openCasemixWorkspace',    src: 'assets/js/casemfix.js' },
+  { fn: 'openRekredWorkspace',     src: 'assets/js/rekred.js' },
+  { fn: 'openPerizinanWorkspace',  src: 'assets/js/perizinan.js' },
+  { fn: 'openNotulensiWorkspace',  src: 'assets/js/notulensi.js' }
 ];
 
 MODULE_LAZY_MAP.forEach(({ fn, src }) => {
   window[fn] = async function (...args) {
-    showGlobalLoader(`Memuat modul...`);
+    if (typeof showGlobalLoader === 'function') showGlobalLoader('Memuat modul...');
     try {
       await loadModuleScript(src);
-      hideGlobalLoader();
+      if (typeof hideGlobalLoader === 'function') hideGlobalLoader();
       if (typeof window[fn] === 'function' && !window[fn]._isLazyStub) {
         return window[fn](...args);
       }
     } catch (err) {
-      hideGlobalLoader();
-      showToast('Gagal memuat modul. Periksa koneksi internet Anda.', 'error');
+      if (typeof hideGlobalLoader === 'function') hideGlobalLoader();
+      showToast('Gagal memuat modul. Periksa koneksi internet Anda.', 'rose');
       console.error(err);
     }
   };
@@ -197,7 +197,7 @@ function initPushNotificationPrompt() {
         playSoftChime();
         new Notification('Notifikasi Portal RS Cikarang Medika Aktif', {
           body: 'Komputer ini akan otomatis berbunyi saat ada laporan baru masuk.',
-          icon: '/bg/kop_surat.png',
+          icon: 'bg/kop_surat.png',
           silent: true
         });
         showToast('Izin notifikasi & suara bel aktif di PC ini!', 'teal');
@@ -255,7 +255,7 @@ function notifyIncomingPortalEvent({ moduleKey, incomingDelta, title, detailText
     try {
       const notif = new Notification(title, {
         body: detailText,
-        icon: '/bg/kop_surat.png',
+        icon: 'bg/kop_surat.png',
         tag: `cikmed-${moduleKey}`,
         renotify: true,
         silent: true
@@ -279,8 +279,9 @@ window.addEventListener('DOMContentLoaded', () => {
 
 function showToast(msg, color = 'teal') {
   const container = document.getElementById('toast-container');
+  if (!container) return;
   const toast = document.createElement('div');
-  const badgeBg = color === 'rose' ? 'bg-rose-500' : 'bg-teal-600';
+  const badgeBg = color === 'rose' ? 'bg-rose-500' : (color === 'amber' ? 'bg-amber-500' : 'bg-teal-600');
   toast.className = 'pointer-events-auto bg-white/95 backdrop-blur-xl border border-slate-200 shadow-2xl rounded-2xl p-3.5 flex items-center gap-3 text-slate-800 modal-animate';
   toast.innerHTML = `<span class="w-2.5 h-2.5 rounded-full ${badgeBg} shrink-0"></span><p class="text-xs font-semibold leading-snug">${msg}</p>`;
   container.appendChild(toast);
@@ -290,6 +291,7 @@ function showToast(msg, color = 'teal') {
 function toggleSidebar(open) {
   const sidebar = document.getElementById('main-sidebar');
   const backdrop = document.getElementById('sidebar-backdrop');
+  if (!sidebar || !backdrop) return;
   if (open) {
     sidebar.classList.remove('-translate-x-full');
     backdrop.classList.remove('hidden');
@@ -307,14 +309,14 @@ function selectSection(sectionKey) {
   localStorage.setItem(LAST_SECTION_STORAGE_KEY, sectionKey);
   const meta = SECTION_META[sectionKey];
 
-  const activeNavKey = (sectionKey === 'mfk-workspace' || sectionKey === 'kebersihan-workspace')
-    ? 'fasilitas'
-    : ((sectionKey === 'ipcn-workspace' || sectionKey === 'cp-workspace') ? 'mutu'
-    : (sectionKey === 'ranap-workspace' ? 'pelayanan'
-    : (sectionKey === 'casemix-workspace' ? 'casemix'
-    : (sectionKey === 'rekred-workspace' ? 'kredensialing'
-    : (sectionKey === 'ipcn-workspace' || sectionKey === 'cp-workspace' || sectionKey === 'budaya-workspace') ? 'mutu'
-    : ((sectionKey === 'hr-workspace' || sectionKey === 'notulensi-workspace') ? 'sdm' : sectionKey)))));
+  const activeNavKey = (sectionKey === 'mfk-workspace' || sectionKey === 'kebersihan-workspace' || sectionKey === 'med-equip-risk-workspace' || sectionKey === 'risk-register-workspace')
+  ? 'fasilitas'
+  : ((sectionKey === 'ipcn-workspace' || sectionKey === 'cp-workspace' || sectionKey === 'budaya-workspace') ? 'mutu'
+  : (sectionKey === 'ranap-workspace' ? 'pelayanan'
+  : (sectionKey === 'casemix-workspace' ? 'casemix'
+  : (sectionKey === 'rekred-workspace' ? 'kredensialing'
+  : ((sectionKey === 'hr-workspace' || sectionKey === 'notulensi-workspace') ? 'sdm' : sectionKey)))));
+
   document.querySelectorAll('[data-nav]').forEach(el => {
     el.classList.toggle('active', el.dataset.nav === activeNavKey);
   });
@@ -323,10 +325,27 @@ function selectSection(sectionKey) {
   document.getElementById('section-badge').textContent = meta.badge;
   document.getElementById('section-title').textContent = meta.title;
   document.getElementById('section-desc').textContent = meta.desc;
-  document.getElementById('global-search-wrapper').style.display =
-    (sectionKey === 'mfk-workspace' || sectionKey === 'kebersihan-workspace' || sectionKey === 'ipcn-workspace' || sectionKey === 'ranap-workspace' || sectionKey === 'casemix-workspace' || sectionKey === 'rekred-workspace' || sectionKey === 'hr-workspace' || sectionKey === 'notulensi-workspace' || sectionKey === 'server-lokal') ? 'none' : 'block';
-  toggleSidebar(false);
 
+  const hideSearchSections = [
+    'mfk-workspace',
+    'kebersihan-workspace',
+    'med-equip-risk-workspace',
+    'risk-register-workspace',
+    'ipcn-workspace',
+    'budaya-workspace',
+    'cp-workspace',
+    'ranap-workspace',
+    'casemix-workspace',
+    'rekred-workspace',
+    'perizinan-workspace',
+    'hr-workspace',
+    'notulensi-workspace',
+    'server-lokal'
+  ];
+  document.getElementById('global-search-wrapper').style.display =
+    hideSearchSections.includes(sectionKey) ? 'none' : 'block';
+
+  toggleSidebar(false);
   renderContent();
 }
 
@@ -402,6 +421,16 @@ function renderContent() {
     renderMfkWorkspace();
     return;
   }
+  if (meta.type === 'med-equip-risk-workspace') {
+  if (typeof renderMedEquipRiskWorkspace === 'function') renderMedEquipRiskWorkspace();
+  else if (typeof openMedEquipRiskWorkspace === 'function') openMedEquipRiskWorkspace('dashboard');
+  return;
+}
+  if (meta.type === 'risk-medis-workspace') {
+    if (typeof renderRiskMedisWorkspace === 'function') renderRiskMedisWorkspace();
+    else if (typeof openRiskMedisWorkspace === 'function') openRiskMedisWorkspace('dashboard');
+    return;
+  }
   if (meta.type === 'ipcn-workspace') {
     if (typeof renderIpcnWorkspace === 'function') renderIpcnWorkspace();
     else openIpcnWorkspace('form');
@@ -413,9 +442,9 @@ function renderContent() {
     return;
   }
   if (meta.type === 'risk-register-workspace') {
-  if (typeof renderRiskRegisterWorkspace === 'function') renderRiskRegisterWorkspace();
-  return;
-}
+    if (typeof renderRiskRegisterWorkspace === 'function') renderRiskRegisterWorkspace();
+    return;
+  }
   if (meta.type === 'notulensi-workspace') {
     if (typeof renderNotulensiWorkspace === 'function') renderNotulensiWorkspace();
     else openNotulensiWorkspace();
@@ -456,10 +485,10 @@ function renderContent() {
     return;
   }
   if (meta.type === 'budaya-workspace') {
-  if (typeof renderBudayaWorkspace === 'function') renderBudayaWorkspace();
-  else openBudayaWorkspace('form');
-  return;
-}
+    if (typeof renderBudayaWorkspace === 'function') renderBudayaWorkspace();
+    else openBudayaWorkspace('form');
+    return;
+  }
 
   if (meta.type === 'apps') {
     const filtered = APPS_DATA.filter(app => {
@@ -474,10 +503,12 @@ function renderContent() {
       let actionButtons = '';
 
       if (app.isMfkApp) {
-        const pendingCount = mfkState.stats.menunggu || 0;
+        const pendingCount = (typeof mfkState !== 'undefined' && mfkState.stats?.menunggu) || 0;
         const pendingBadge = pendingCount > 0 ? `<span class="ml-1 px-1.5 py-0.5 rounded-full bg-white/25 text-[10px] font-bold">${pendingCount} Baru</span>` : '';
         actionButtons = `<button onclick="openMfkWorkspace('form-unit')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 flex items-center justify-center gap-1.5 shadow-md shadow-rose-600/25"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i><span>Lapor Rusak</span></button><button onclick="openMfkWorkspace('dashboard')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1 shadow-md"><i data-lucide="activity" class="w-3.5 h-3.5 text-teal-400"></i><span>Dashboard</span>${pendingBadge}</button>`;
-      } else if (app.isKebersihanApp) {
+      } else if (app.isRiskMedisApp) {
+        actionButtons = `<button onclick="openMedEquipRiskWorkspace('form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 flex items-center justify-center gap-1.5 shadow-md shadow-rose-600/25"><i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i><span>Input Risiko Alat</span></button><button onclick="openMedEquipRiskWorkspace('dashboard')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="activity" class="w-3.5 h-3.5 text-rose-400"></i><span>Dashboard</span></button>`;
+        } else if (app.isKebersihanApp) {
         actionButtons = `<button onclick="openKebersihanWorkspace('form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i><span>Isi Ceklis Jumat</span></button><button onclick="openKebersihanWorkspace('riwayat')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="printer" class="w-3.5 h-3.5 text-emerald-400"></i><span>Riwayat & Print</span></button>`;
       } else if (app.isRiskRegisterApp) {
         actionButtons = `<button onclick="openRiskRegisterWorkspace('form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 flex items-center justify-center gap-1.5 shadow-md shadow-amber-600/25"><i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i><span>Input K3 / Risiko</span></button><button onclick="openRiskRegisterWorkspace('dashboard')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="shield-alert" class="w-3.5 h-3.5 text-amber-400"></i><span>Dashboard</span></button>`;
@@ -489,8 +520,6 @@ function renderContent() {
         actionButtons = `<button onclick="openCpWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/25"><i data-lucide="file-check-2" class="w-3.5 h-3.5"></i><span>Buka Audit CP</span></button><a href="${app.sheetUrl}" target="_blank" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center" title="Buka Google Spreadsheet CP"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i></a>`;
       } else if (app.isBudayaApp) {
         actionButtons = `<button onclick="openBudayaWorkspace('form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i><span>Isi Budaya</span></button><button onclick="openBudayaWorkspace('rekap')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-teal-400"></i><span>Dashboard</span></button>`;
-      } else if (app.isCpApp) {
-        actionButtons = `<button onclick="openCpWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/25"><i data-lucide="file-check-2" class="w-3.5 h-3.5"></i><span>Buka Audit CP</span></button><a href="${app.sheetUrl}" target="_blank" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center" title="Buka Google Spreadsheet CP"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i></a>`;
       } else if (app.isCasemixApp) {
         actionButtons = `<button onclick="openCasemixWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/25"><i data-lucide="file-badge-2" class="w-3.5 h-3.5"></i><span>Dashboard & Input</span></button><a href="${app.sheetUrl}" target="_blank" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center" title="Buka Spreadsheet Klaim BPJS"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i></a>`;
       } else if (app.isHrApp) {
@@ -524,7 +553,7 @@ function renderContent() {
 
       let actionBtnHtml = '';
       if (doc.isRekredApp) {
-           actionBtnHtml = `<button onclick="openRekredWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/20"><i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>Buka Direktori</span></button><a href="${doc.docUrl}" target="_blank" title="Buka Langsung di Google Drive" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center"><i data-lucide="external-link" class="w-3.5 h-3.5 text-amber-500"></i></a>`;
+        actionBtnHtml = `<button onclick="openRekredWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/20"><i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>Buka Direktori</span></button><a href="${doc.docUrl}" target="_blank" title="Buka Langsung di Google Drive" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center"><i data-lucide="external-link" class="w-3.5 h-3.5 text-amber-500"></i></a>`;
       } else if (doc.isPerizinanApp) {
         actionBtnHtml = `<button onclick="openPerizinanWorkspace('${doc.perizinanKey}')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/20"><i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>Buka Direktori</span></button><a href="${doc.docUrl}" target="_blank" title="Buka Langsung di Google Drive" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center"><i data-lucide="external-link" class="w-3.5 h-3.5 text-amber-500"></i></a>`;
       } else if (doc.requiresRadmin) {
@@ -555,6 +584,7 @@ function updateSidebarAppCounts() {
   };
 
   setCount('count-all', APPS_DATA.length);
+  setCount('count-fasilitas', APPS_DATA.filter(app => app.category === 'fasilitas').length);
   setCount('count-mutu', APPS_DATA.filter(app => app.category === 'mutu').length);
   setCount('count-pelayanan', APPS_DATA.filter(app => app.category === 'pelayanan').length);
   setCount('count-sdm', APPS_DATA.filter(app => app.category === 'sdm').length);
@@ -647,7 +677,8 @@ function closeModal() {
 function updateClock() {
   const now = new Date();
   const options = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' };
-  document.querySelector('#live-clock span').textContent = now.toLocaleDateString('id-ID', options) + ' WIB';
+  const clockSpan = document.querySelector('#live-clock span');
+  if (clockSpan) clockSpan.textContent = now.toLocaleDateString('id-ID', options) + ' WIB';
 }
 
 // ============================================================================
@@ -691,7 +722,6 @@ function toggleReduceMotion() {
   }
 }
 
-// Terapkan otomatis saat halaman dimuat
 (function initReduceMotion() {
   const saved = localStorage.getItem(REDUCE_MOTION_KEY) === '1';
   if (saved) document.documentElement.classList.add('reduce-motion');
@@ -706,14 +736,12 @@ function toggleReduceMotion() {
 // SMOOTH WHEEL SCROLLING (INERSIA LEMBUT TANPA PATAH-PATAH DI DESKTOP)
 // ============================================================================
 (function initSmoothDesktopScroll() {
-  // Hanya aktifkan pada perangkat desktop dengan mouse (pointer: fine)
   if (!window.matchMedia || !window.matchMedia('(pointer: fine)').matches) return;
 
   let currentScroll = window.scrollY || window.pageYOffset;
   let targetScroll = currentScroll;
   let isTicking = false;
 
-  // Cek apakah kursor berada di dalam elemen yang punya scroll internal (tabel, modal, dropdown, select)
   function hasScrollableParent(el) {
     while (el && el !== document.body && el !== document.documentElement) {
       if (el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') return true;
@@ -729,7 +757,6 @@ function toggleReduceMotion() {
 
   function updateSmoothScroll() {
     const diff = targetScroll - currentScroll;
-    // Faktor kelenturan (0.14 = lembut & responsif tanpa terasa lambat)
     currentScroll += diff * 0.14;
 
     if (Math.abs(diff) < 0.5) {
@@ -754,7 +781,6 @@ function toggleReduceMotion() {
       targetScroll = currentScroll;
     }
 
-    // Normalisasi deltaY lintas mouse & touchpad
     let delta = e.deltaY;
     if (e.deltaMode === 1) delta *= 32;
     else if (e.deltaMode === 2) delta *= window.innerHeight;
@@ -768,7 +794,6 @@ function toggleReduceMotion() {
     }
   }, { passive: false });
 
-  // Sinkronkan posisi jika user menarik scrollbar manual atau menekan PageDown/Home/End
   window.addEventListener('scroll', () => {
     if (!isTicking) {
       currentScroll = window.scrollY || window.pageYOffset;

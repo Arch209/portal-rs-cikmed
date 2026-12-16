@@ -93,14 +93,16 @@ const APPS_DATA = [
     badgeColor: 'bg-amber-500/15 text-amber-700 border-amber-500/30',
     isRiskRegisterApp: true
   },
-  {
+    {
     id: 'risk-register-alat-medis',
     title: 'Risk Register Alat Medis (MFK)',
-    subtitle: 'Identifikasi risiko, grading bahaya, & mitigasi peralatan medis',
-    category: 'mfk',
+    subtitle: 'Manajemen Risiko Peralatan Medis & IPSRS',
+    description: 'Identifikasi potensi bahaya alat medis, penilaian grading risiko, jadwal kalibrasi/mitigasi, dan dashboard pemantauan unit.',
+    category: 'fasilitas',
     icon: 'activity',
-    color: 'rose',
-    badge: 'MFK • IPSRS',
+    iconBg: 'bg-rose-600',
+    badge: 'Form & Dashboard MFK',
+    badgeColor: 'bg-rose-500/10 text-rose-600 border-rose-500/25',
     isRiskMedisApp: true,
     sheetUrl: 'https://docs.google.com/spreadsheets/d/GANTI_ID_SHEET_RISK_MEDIS_ANDA/edit'
   },
@@ -464,23 +466,23 @@ const SECTION_META = {
     type: 'apps',
     cat: 'fasilitas'
   },
-  'risk-medis-workspace': {
-    title: 'Risk Register Alat Medis (MFK)',
-    badge: 'MFK & Fasilitas',
-    desc: 'Identifikasi risiko peralatan medis, penilaian grading bahaya, & rencana mitigasi IPSRS.',
-    type: 'risk-medis-workspace'
+    'risk-register-workspace': {
+    title: 'Risk Register K3 & Kecelakaan Kerja',
+    badge: 'Manajemen Fasilitas & Keselamatan',
+    desc: 'Pelaporan insiden kecelakaan kerja & identifikasi potensi bahaya RS (25 kategori), matriks skor D × P, dan mitigasi.',
+    type: 'risk-register-workspace'
+  },
+  'med-equip-risk-workspace': {
+    title: 'Risk Register Alat Medis (MFK 7.3)',
+    badge: 'Manajemen Fasilitas & Keselamatan',
+    desc: 'Identifikasi risiko peralatan medis, penilaian grading bahaya, & rencana mitigasi Elektromedis/UPSRS.',
+    type: 'med-equip-risk-workspace'
   },
   'mfk-workspace': {
     badge: 'FRM/UMUM/MFK/001 • Sistem Tiket & Monitoring',
     title: 'Laporan Kerusakan Fasilitas RS',
     desc: 'Formulir pelaporan unit, dashboard pemantauan status real-time, dan panel tindak lanjut Bagian Umum.',
     type: 'mfk-workspace'
-  },
-  'risk-register-workspace': {
-    type: 'risk-register-workspace',
-    badge: 'Fasilitas & K3RS (Standar MFK)',
-    title: 'Risk Register K3 & Kecelakaan Kerja',
-    desc: 'Pencatatan kejadian K3, penilaian skor risiko (D × P), dan tindak lanjut mitigasi RS Cikarang Medika.'
   },
   'kebersihan-workspace': {
     badge: 'Supervisi Mingguan (Jumat Bersih) • MFK & PPI',
