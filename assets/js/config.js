@@ -13,6 +13,7 @@ const CP_PENUNJANG_MASTER_URL = 'https://docs.google.com/spreadsheets/d/1_oghWIn
 const CP_API_URL = 'https://script.google.com/macros/s/AKfycbwL62Z7KtLYfTta2FhiYlGzUHOR2qps7m6KtKhYLZroWRU0exxeDV-kdBfH38IbMc8c/exec'
 const BUDAYA_KESELAMATAN_SPREADSHEET_URL = 'https://docs.google.com/spreadsheets/d/1BExYMr5fXLB7P-vqOzvuFyTpuVc3ZdFjMlfqvKOoUxw/edit?usp=sharing';
 const BUDAYA_KESELAMATAN_API_URL = 'https://script.google.com/macros/s/AKfycbyAPJyA6LinNfdvsEO2j0DYi9-ROUM6cDZ5LkHtFg_7pwo4EP94_sXpJHA7vKYMGy2oDA/exec';
+const RISK_REGISTER_API_URL = 'https://script.google.com/macros/s/AKfycbxwN8M7y4iq7w91hVGUtcvT-0WvUsxYimigf5t9jZf71hx-0BKgr5imXz4ZzeaUxRIf/exec';
 
 
 
@@ -78,6 +79,18 @@ const APPS_DATA = [
     description: 'Form pelaporan kerusakan unit tervalidasi, dashboard tracking status real-time, & panel tindak lanjut Bagian Umum.',
     sheetUrl: 'https://docs.google.com/spreadsheets/d/1X_B7sb21MCYw4zTs8vX9pcxoe_hDyiFKNzlJHxIJv3E/edit?gid=159580129#gid=159580129',
     isMfkApp: true
+  },
+  {
+    id: 'mfk-risk-register',
+    category: 'fasilitas',
+    title: 'Risk Register K3 & Kecelakaan Kerja',
+    subtitle: 'Manajemen Risiko Fasilitas & Keselamatan Kerja (K3RS)',
+    description: 'Pelaporan insiden kecelakaan kerja & identifikasi potensi bahaya RS (25 kategori), matriks skor D × P, mitigasi, dan dashboard pemantauan.',
+    icon: 'alert-triangle',
+    iconBg: 'bg-gradient-to-tr from-amber-500 to-rose-600',
+    badge: 'Form & Dashboard MFK',
+    badgeColor: 'bg-amber-500/15 text-amber-700 border-amber-500/30',
+    isRiskRegisterApp: true
   },
   {
     id: 'kebersihan-jumat', 
@@ -444,6 +457,12 @@ const SECTION_META = {
     title: 'Laporan Kerusakan Fasilitas RS',
     desc: 'Formulir pelaporan unit, dashboard pemantauan status real-time, dan panel tindak lanjut Bagian Umum.',
     type: 'mfk-workspace'
+  },
+  'risk-register-workspace': {
+    type: 'risk-register-workspace',
+    badge: 'Fasilitas & K3RS (Standar MFK)',
+    title: 'Risk Register K3 & Kecelakaan Kerja',
+    desc: 'Pencatatan kejadian K3, penilaian skor risiko (D × P), dan tindak lanjut mitigasi RS Cikarang Medika.'
   },
   'kebersihan-workspace': {
     badge: 'Supervisi Mingguan (Jumat Bersih) • MFK & PPI',

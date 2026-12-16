@@ -404,6 +404,10 @@ function renderContent() {
     else openHrWorkspace('form');
     return;
   }
+  if (meta.type === 'risk-register-workspace') {
+  if (typeof renderRiskRegisterWorkspace === 'function') renderRiskRegisterWorkspace();
+  return;
+}
   if (meta.type === 'notulensi-workspace') {
     if (typeof renderNotulensiWorkspace === 'function') renderNotulensiWorkspace();
     else openNotulensiWorkspace();
@@ -467,6 +471,8 @@ function renderContent() {
         actionButtons = `<button onclick="openMfkWorkspace('form-unit')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 flex items-center justify-center gap-1.5 shadow-md shadow-rose-600/25"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i><span>Lapor Rusak</span></button><button onclick="openMfkWorkspace('dashboard')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1 shadow-md"><i data-lucide="activity" class="w-3.5 h-3.5 text-teal-400"></i><span>Dashboard</span>${pendingBadge}</button>`;
       } else if (app.isKebersihanApp) {
         actionButtons = `<button onclick="openKebersihanWorkspace('form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i><span>Isi Ceklis Jumat</span></button><button onclick="openKebersihanWorkspace('riwayat')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="printer" class="w-3.5 h-3.5 text-emerald-400"></i><span>Riwayat & Print</span></button>`;
+      } else if (app.isRiskRegisterApp) {
+        actionButtons = `<button onclick="openRiskRegisterWorkspace('form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 flex items-center justify-center gap-1.5 shadow-md shadow-amber-600/25"><i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i><span>Input K3 / Risiko</span></button><button onclick="openRiskRegisterWorkspace('dashboard')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="shield-alert" class="w-3.5 h-3.5 text-amber-400"></i><span>Dashboard</span></button>`;
       } else if (app.isIpcnApp) {
         actionButtons = `<button onclick="openIpcnWorkspace('form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i><span>Isi Supervisi</span></button><button onclick="openIpcnWorkspace('dashboard')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-teal-400"></i><span>Dashboard</span></button>`;
       } else if (app.isRanapApp) {

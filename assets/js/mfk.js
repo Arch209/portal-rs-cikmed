@@ -9,6 +9,8 @@ let mfkState = {
   filterUnit: 'ALL',
   filterStatus: 'ALL',
   filterUrgensi: 'ALL',
+  searchQuery: '',
+  selectedDashboardRow: null,
   umumFilterUrgensi: 'ALL',
   umumFilterStatus: 'BELUM',
   selectedTicketForUpdate: null,
@@ -34,7 +36,7 @@ function getMfkUnitAndRoomOptionsHtml(selectedVal = '', includeAllOption = false
   const { unitList, ruanganMfkList } = getMfkSafeConstants();
 
   let html = includeAllOption
-    ? `<option value="ALL" ${selectedVal === 'ALL' ? 'selected' : ''}>Semua Unit / Lokasi Spesifik</option>`
+    ? `<option value="ALL" ${selectedVal === 'ALL' ? 'selected' : ''}>Semua Unit / Lokasi</option>`
     : `<option value="">-- Pilih Unit / Lokasi Spesifik --</option>`;
 
   if (ruanganMfkList.length > 0) {
@@ -190,9 +192,68 @@ function jumpToTicketResponse(rowNumber) {
   openMfkWorkspace('panel-umum');
 }
 
+function selectMfkDashboardRow(rowNumber) {
+  const prevScrollY = window.scrollY;
+  mfkState.selectedDashboardRow = rowNumber;
+  renderMfkWorkspace();
+  window.scrollTo({ top: prevScrollY, behavior: 'instant' });
+}
+
+function handleMfkSearchInput(val) {
+  const prevScrollY = window.scrollY;
+  mfkState.searchQuery = val;
+  mfkState.selectedDashboardRow = null;
+  renderMfkWorkspace();
+  window.scrollTo({ top: prevScrollY, behavior: 'instant' });
+
+  const inp = document.getElementById('mfk-search-input');
+  if (inp) {
+    inp.focus();
+    const len = inp.value.length;
+    inp.setSelectionRange(len, len);
+  }
+}
+
 function formatWaktuPemisah(str) {
   if (!str) return '';
   return String(str).trim().replace(/^(\d{1,2}\/\d{1,2}\/\d{4})\s+(\d{1,2}:\d{2})$/, '$1 || $2');
+}
+
+function parseMfkTimelineSteps(ticket) {
+  const steps = [];
+  const raw = String(ticket.tindakLanjut || '').trim();
+
+  if (raw && raw !== '-') {
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    lines.forEach(line => {
+      const match = line.match(/^\[([^\]]+?)\s*•\s*([^\]]+?)\]\s*(.*)$/);
+      if (match) {
+        steps.push({
+          waktu: match[1].trim(),
+          status: match[2].trim(),
+          catatan: match[3].trim() || '-'
+        });
+      } else {
+        if (steps.length > 0 && !line.startsWith('[')) {
+          steps[steps.length - 1].catatan += `\n${line}`;
+        } else {
+          steps.push({
+            waktu: formatWaktuPemisah(ticket.waktuRespon || ticket.tanggalRusak) || '-',
+            status: ticket.status || 'Update',
+            catatan: line
+          });
+        }
+      }
+    });
+  }
+
+  steps.push({
+    waktu: formatWaktuPemisah(ticket.tanggalRusak) || '-',
+    status: 'Laporan Masuk (Unit)',
+    catatan: `${ticket.uraian || '-'} (Unit: ${ticket.unit || '-'})`
+  });
+
+  return steps;
 }
 
 function handleMfkPhotoSelect(input) {
@@ -264,6 +325,7 @@ function openMfkPhotoModal(photoUrl, titleText) {
 }
 
 function toggleMfkQuickFilter(type, value) {
+  const prevScrollY = window.scrollY;
   if (type === 'ALL') {
     mfkState.filterStatus = 'ALL';
     mfkState.filterUrgensi = 'ALL';
@@ -274,7 +336,9 @@ function toggleMfkQuickFilter(type, value) {
     mfkState.filterStatus = 'ALL';
     mfkState.filterUrgensi = (String(mfkState.filterUrgensi) === String(value)) ? 'ALL' : String(value);
   }
+  mfkState.selectedDashboardRow = null;
   renderMfkWorkspace();
+  window.scrollTo({ top: prevScrollY, behavior: 'instant' });
 }
 
 function renderMfkWorkspace() {
@@ -298,29 +362,45 @@ function renderMfkWorkspace() {
     .map(m => `<option value="${m}" ${m === mfkState.activeMonth ? 'selected' : ''}>Periode: ${m}</option>`)
     .join('');
 
-  const subNavHtml = `<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+  const subNavHtml = `
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
     <div class="flex flex-wrap items-center gap-2">
-      <button onclick="selectSection('fasilitas')" class="ios-btn sec-btn px-3.5 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i><span>Kembali</span></button>
-      <button onclick="mfkState.subTab='dashboard'; renderMfkWorkspace()" class="ios-btn px-4 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5 ${mfkState.subTab === 'dashboard' ? 'bg-slate-900 text-white shadow-md' : 'sec-btn'}"><i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i><span>Dashboard Monitoring</span></button>
-      <button onclick="mfkState.subTab='form-unit'; renderMfkWorkspace()" class="ios-btn px-4 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5 ${mfkState.subTab === 'form-unit' ? 'bg-rose-600 text-white shadow-md' : 'sec-btn'}"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i><span>Buat Laporan Baru (Unit)</span></button>
-      <button onclick="mfkState.subTab='panel-umum'; renderMfkWorkspace()" class="ios-btn px-4 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5 ${mfkState.subTab === 'panel-umum' ? 'bg-teal-600 text-white shadow-md' : 'sec-btn'}"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i><span>Panel Tindak Lanjut Umum</span>${s.menunggu > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px]">${s.menunggu}</span>` : ''}</button>
+      <button onclick="mfkState.subTab='dashboard'; renderMfkWorkspace()" class="ios-btn px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-1.5 transition ${mfkState.subTab === 'dashboard' ? 'bg-teal-600 text-white shadow-md shadow-teal-600/25' : 'sec-btn'}"><i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i><span>Dashboard Monitoring (${s.total || 0})</span></button>
+      <button onclick="mfkState.subTab='form-unit'; renderMfkWorkspace()" class="ios-btn px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-1.5 transition ${mfkState.subTab === 'form-unit' ? 'bg-rose-600 text-white shadow-md shadow-rose-600/25' : 'sec-btn'}"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i><span>Buat Laporan Baru (Unit)</span></button>
+      <button onclick="mfkState.subTab='panel-umum'; renderMfkWorkspace()" class="ios-btn px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-1.5 transition ${mfkState.subTab === 'panel-umum' ? 'bg-slate-900 text-white shadow-md' : 'sec-btn'}"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i><span>Panel Tindak Lanjut Umum</span>${s.menunggu > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px]">${s.menunggu}</span>` : ''}</button>
     </div>
     <div class="flex flex-wrap items-center gap-2">
       <select onchange="fetchMfkTickets(true, this.value)" class="form-input px-3 py-2 rounded-2xl text-xs font-semibold shadow-sm focus:outline-none">${monthOptions}</select>
-      <button onclick="printMonthlyMfkReport()" class="ios-btn px-3.5 py-2 rounded-2xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 shadow-md shadow-teal-600/20 flex items-center gap-1.5" title="Cetak Laporan Bulanan MFK (A4)"><i data-lucide="printer" class="w-3.5 h-3.5"></i><span>Cetak Laporan Bulanan</span></button>
-      <a href="https://docs.google.com/spreadsheets/d/1X_B7sb21MCYw4zTs8vX9pcxoe_hDyiFKNzlJHxIJv3E/edit?gid=159580129#gid=159580129" target="_blank" class="ios-btn sec-btn px-3 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5" title="Lihat Spreadsheet Asli"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i><span class="hidden sm:inline">Sheet Asli</span></a>
+      <button onclick="fetchMfkTickets(true)" class="ios-btn sec-btn px-3 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5" title="Sinkronkan Data"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Sync</span></button>
+      <button onclick="printMonthlyMfkReport()" class="ios-btn sec-btn px-3 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5" title="Cetak Laporan Bulanan MFK (A4)"><i data-lucide="printer" class="w-3.5 h-3.5 text-teal-600"></i><span>Cetak A4</span></button>
+      <a href="https://docs.google.com/spreadsheets/d/1X_B7sb21MCYw4zTs8vX9pcxoe_hDyiFKNzlJHxIJv3E/edit?gid=159580129#gid=159580129" target="_blank" class="ios-btn sec-btn px-3 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5" title="Lihat Spreadsheet Asli"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-600"></i><span class="hidden sm:inline">Sheet</span></a>
+      <button onclick="selectSection('fasilitas')" class="ios-btn sec-btn px-3.5 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i><span>Kembali</span></button>
     </div>
   </div>`;
 
   let tabBodyHtml = '';
 
   if (mfkState.subTab === 'dashboard') {
-    const filteredTickets = (mfkState.tickets || []).filter(t => {
-      const matchUnit = mfkState.filterUnit === 'ALL' || String(t.unit || '').toLowerCase() === mfkState.filterUnit.toLowerCase();
-      const matchStatus = mfkState.filterStatus === 'ALL' || String(t.status || '').toLowerCase() === mfkState.filterStatus.toLowerCase();
-      const matchUrgensi = !mfkState.filterUrgensi || mfkState.filterUrgensi === 'ALL' || String(t.urgensi) === String(mfkState.filterUrgensi);
-      return matchUnit && matchStatus && matchUrgensi;
-    });
+    const q = (mfkState.searchQuery || '').toLowerCase().trim();
+    const filteredTickets = (mfkState.tickets || [])
+      .filter(t => {
+        const matchUnit = mfkState.filterUnit === 'ALL' || String(t.unit || '').toLowerCase() === mfkState.filterUnit.toLowerCase();
+        const matchStatus = mfkState.filterStatus === 'ALL' || String(t.status || '').toLowerCase() === mfkState.filterStatus.toLowerCase();
+        const matchUrgensi = !mfkState.filterUrgensi || mfkState.filterUrgensi === 'ALL' || String(t.urgensi) === String(mfkState.filterUrgensi);
+        const matchQuery = !q ||
+          String(t.no || '').toLowerCase().includes(q) ||
+          String(t.unit || '').toLowerCase().includes(q) ||
+          String(t.aset || '').toLowerCase().includes(q) ||
+          String(t.uraian || '').toLowerCase().includes(q) ||
+          String(t.kategori || '').toLowerCase().includes(q);
+        return matchUnit && matchStatus && matchUrgensi && matchQuery;
+      })
+      .sort((a, b) => Number(a.no) - Number(b.no));
+
+    let activeTicket = filteredTickets.find(t => t.rowNumber === mfkState.selectedDashboardRow) || filteredTickets[0] || null;
+    if (activeTicket) {
+      mfkState.selectedDashboardRow = activeTicket.rowNumber;
+    }
 
     const unitFilterOptions = getMfkUnitAndRoomOptionsHtml(mfkState.filterUnit, true);
 
@@ -331,76 +411,270 @@ function renderMfkWorkspace() {
     const isSelesaiAct  = (mfkState.filterStatus === 'Selesai');
     const isKritisAct   = (String(mfkState.filterUrgensi) === '3');
 
-    const kpiCardsHtml = `<div class="grid grid-cols-2 sm:grid-cols-6 gap-3 mb-6">
-      <button type="button" onclick="toggleMfkQuickFilter('ALL', 'ALL')" class="ios-btn glass-card text-left rounded-2xl p-4 transition-all cursor-pointer ${isAllActive ? 'ring-2 ring-slate-800 bg-slate-900/5 shadow-md' : 'opacity-85 hover:opacity-100'}">
-        <div class="flex items-center justify-between">
+    const kpiCardsHtml = `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5">
+      <button type="button" onclick="toggleMfkQuickFilter('ALL', 'ALL')" class="ios-btn glass-card text-left rounded-2xl p-4 transition-all cursor-pointer ${isAllActive ? 'ring-2 ring-teal-600 shadow-md' : 'opacity-80 hover:opacity-100'}">
+        <div class="flex items-center justify-between gap-1">
           <p class="text-[11px] font-semibold" style="color: var(--text-muted)">Total Laporan</p>
-          ${isAllActive ? '<span class="w-2 h-2 rounded-full bg-slate-800"></span>' : ''}
+          ${isAllActive ? '<span class="w-2.5 h-2.5 rounded-full bg-teal-600 ring-4 ring-teal-500/20 shrink-0"></span>' : ''}
         </div>
-        <p class="text-2xl font-bold mt-1" style="color: var(--text-primary)">${s.total || 0}</p>
+        <p class="text-2xl font-extrabold mt-1" style="color: var(--text-primary)">${s.total || 0}</p>
+        <p class="text-[10px] font-semibold text-teal-600 mt-1">${mfkState.activeMonth || 'Periode Aktif'}</p>
       </button>
 
-      <button type="button" onclick="toggleMfkQuickFilter('STATUS', 'Menunggu')" class="ios-btn glass-card text-left rounded-2xl p-4 border-l-4 border-l-amber-400 transition-all cursor-pointer ${isMenungguAct ? 'ring-2 ring-amber-500 bg-amber-500/10 shadow-md' : 'opacity-85 hover:opacity-100'}">
-        <div class="flex items-center justify-between">
+      <button type="button" onclick="toggleMfkQuickFilter('STATUS', 'Menunggu')" class="ios-btn glass-card text-left rounded-2xl p-4 transition-all cursor-pointer ${isMenungguAct ? 'ring-2 ring-amber-500 shadow-md' : 'opacity-80 hover:opacity-100'}">
+        <div class="flex items-center justify-between gap-1">
           <p class="text-[11px] font-semibold text-amber-600">Menunggu Respon</p>
-          ${isMenungguAct ? '<span class="w-2 h-2 rounded-full bg-amber-500"></span>' : ''}
+          ${isMenungguAct ? '<span class="w-2.5 h-2.5 rounded-full bg-amber-500 ring-4 ring-amber-500/20 shrink-0"></span>' : ''}
         </div>
-        <p class="text-2xl font-bold mt-1 text-amber-600">${s.menunggu || 0}</p>
+        <p class="text-2xl font-extrabold mt-1 text-amber-600">${s.menunggu || 0}</p>
+        <p class="text-[10px] font-medium mt-1" style="color: var(--text-muted)">Antrean Awal Umum</p>
       </button>
 
-      <button type="button" onclick="toggleMfkQuickFilter('STATUS', 'Proses')" class="ios-btn glass-card text-left rounded-2xl p-4 border-l-4 border-l-sky-500 transition-all cursor-pointer ${isProsesAct ? 'ring-2 ring-sky-500 bg-sky-500/10 shadow-md' : 'opacity-85 hover:opacity-100'}">
-        <div class="flex items-center justify-between">
+      <button type="button" onclick="toggleMfkQuickFilter('STATUS', 'Proses')" class="ios-btn glass-card text-left rounded-2xl p-4 transition-all cursor-pointer ${isProsesAct ? 'ring-2 ring-sky-500 shadow-md' : 'opacity-80 hover:opacity-100'}">
+        <div class="flex items-center justify-between gap-1">
           <p class="text-[11px] font-semibold text-sky-600">Sedang Diproses</p>
-          ${isProsesAct ? '<span class="w-2 h-2 rounded-full bg-sky-500"></span>' : ''}
+          ${isProsesAct ? '<span class="w-2.5 h-2.5 rounded-full bg-sky-500 ring-4 ring-sky-500/20 shrink-0"></span>' : ''}
         </div>
-        <p class="text-2xl font-bold mt-1 text-sky-600">${s.proses || 0}</p>
+        <p class="text-2xl font-extrabold mt-1 text-sky-600">${s.proses || 0}</p>
+        <p class="text-[10px] font-medium mt-1" style="color: var(--text-muted)">Dalam Perbaikan</p>
       </button>
 
-      <button type="button" onclick="toggleMfkQuickFilter('STATUS', 'Rekomendasi Ganti')" class="ios-btn glass-card text-left rounded-2xl p-4 border-l-4 border-l-purple-500 transition-all cursor-pointer ${isGantiAct ? 'ring-2 ring-purple-500 bg-purple-500/10 shadow-md' : 'opacity-85 hover:opacity-100'}">
-        <div class="flex items-center justify-between">
+      <button type="button" onclick="toggleMfkQuickFilter('STATUS', 'Rekomendasi Ganti')" class="ios-btn glass-card text-left rounded-2xl p-4 transition-all cursor-pointer ${isGantiAct ? 'ring-2 ring-purple-500 shadow-md' : 'opacity-80 hover:opacity-100'}">
+        <div class="flex items-center justify-between gap-1">
           <p class="text-[11px] font-semibold text-purple-600">Rekomendasi Ganti</p>
-          ${isGantiAct ? '<span class="w-2 h-2 rounded-full bg-purple-500"></span>' : ''}
+          ${isGantiAct ? '<span class="w-2.5 h-2.5 rounded-full bg-purple-500 ring-4 ring-purple-500/20 shrink-0"></span>' : ''}
         </div>
-        <p class="text-2xl font-bold mt-1 text-purple-600">${s.rekomendasiGanti || 0}</p>
+        <p class="text-2xl font-extrabold mt-1 text-purple-600">${s.rekomendasiGanti || 0}</p>
+        <p class="text-[10px] font-medium mt-1" style="color: var(--text-muted)">Pengajuan Pengadaan</p>
       </button>
 
-      <button type="button" onclick="toggleMfkQuickFilter('STATUS', 'Selesai')" class="ios-btn glass-card text-left rounded-2xl p-4 border-l-4 border-l-emerald-500 transition-all cursor-pointer ${isSelesaiAct ? 'ring-2 ring-emerald-500 bg-emerald-500/10 shadow-md' : 'opacity-85 hover:opacity-100'}">
-        <div class="flex items-center justify-between">
+      <button type="button" onclick="toggleMfkQuickFilter('STATUS', 'Selesai')" class="ios-btn glass-card text-left rounded-2xl p-4 transition-all cursor-pointer ${isSelesaiAct ? 'ring-2 ring-emerald-500 shadow-md' : 'opacity-80 hover:opacity-100'}">
+        <div class="flex items-center justify-between gap-1">
           <p class="text-[11px] font-semibold text-emerald-600">Selesai Perbaikan</p>
-          ${isSelesaiAct ? '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>' : ''}
+          ${isSelesaiAct ? '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-500/20 shrink-0"></span>' : ''}
         </div>
-        <p class="text-2xl font-bold mt-1 text-emerald-600">${s.selesai || 0}</p>
+        <p class="text-2xl font-extrabold mt-1 text-emerald-600">${s.selesai || 0}</p>
+        <p class="text-[10px] font-medium mt-1" style="color: var(--text-muted)">Tuntas &amp; Berfungsi</p>
       </button>
 
-      <button type="button" onclick="toggleMfkQuickFilter('URGENSI', '3')" class="ios-btn glass-card text-left rounded-2xl p-4 border-l-4 border-l-rose-500 transition-all cursor-pointer ${isKritisAct ? 'ring-2 ring-rose-500 bg-rose-500/10 shadow-md' : 'opacity-85 hover:opacity-100'}">
-        <div class="flex items-center justify-between">
+      <button type="button" onclick="toggleMfkQuickFilter('URGENSI', '3')" class="ios-btn glass-card text-left rounded-2xl p-4 transition-all cursor-pointer ${isKritisAct ? 'ring-2 ring-rose-500 shadow-md' : 'opacity-80 hover:opacity-100'}">
+        <div class="flex items-center justify-between gap-1">
           <p class="text-[11px] font-semibold text-rose-600">Urgensi Kritis (3)</p>
-          ${isKritisAct ? '<span class="w-2 h-2 rounded-full bg-rose-500"></span>' : ''}
+          ${isKritisAct ? '<span class="w-2.5 h-2.5 rounded-full bg-rose-500 ring-4 ring-rose-500/20 shrink-0"></span>' : ''}
         </div>
-        <p class="text-2xl font-bold mt-1 text-rose-600">${s.kritis || 0}</p>
+        <p class="text-2xl font-extrabold mt-1 text-rose-600">${s.kritis || 0}</p>
+        <p class="text-[10px] font-medium mt-1" style="color: var(--text-muted)">Prioritas Utama</p>
       </button>
     </div>`;
 
+    const tableRowsHtml = filteredTickets.length === 0
+      ? `<tr><td colspan="6" class="py-10 px-4 text-center"><p class="text-sm font-bold" style="color: var(--text-primary)">${mfkState.loading ? 'Memuat data laporan dari Google Sheets...' : 'Tidak ada laporan kerusakan yang cocok dengan filter'}</p><p class="text-xs mt-1" style="color: var(--text-muted)">Ubah filter atau klik "Buat Laporan Baru (Unit)" untuk menambah laporan.</p></td></tr>`
+      : filteredTickets.map(t => {
+          const isSelected = activeTicket && t.rowNumber === activeTicket.rowNumber;
+          const stLower = String(t.status || '').toLowerCase();
+          const statusPill = stLower === 'selesai'
+            ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30'
+            : stLower === 'proses'
+              ? 'bg-sky-500/15 text-sky-600 border-sky-500/30'
+              : stLower === 'rekomendasi ganti'
+                ? 'bg-purple-500/15 text-purple-600 border-purple-500/30'
+                : 'bg-amber-500/15 text-amber-600 border-amber-500/30';
+
+          const urgPill = Number(t.urgensi) === 3
+            ? 'bg-rose-600 text-white'
+            : Number(t.urgensi) === 2
+              ? 'bg-amber-400 text-slate-950'
+              : 'bg-emerald-600 text-white';
+
+          const urgLabel = Number(t.urgensi) === 3 ? 'KRITIS (3)' : Number(t.urgensi) === 2 ? 'SEDANG (2)' : 'RENDAH (1)';
+          const timelineCount = parseMfkTimelineSteps(t).length;
+
+          const dtParts = String(t.tanggalRusak || '').split(/\s*\|\|\s*|\s+/);
+          const tglOnly = dtParts[0] || '-';
+          const jamOnly = dtParts[1] || '-';
+
+          let subStatusWaktu = `Input: ${formatWaktuPemisah(t.tanggalRusak)}`;
+          if (stLower === 'selesai' && t.tanggalSelesai) {
+            subStatusWaktu = `Selesai: ${formatWaktuPemisah(t.tanggalSelesai)} • ${timelineCount} log`;
+          } else if (t.waktuRespon) {
+            subStatusWaktu = `Respon: ${formatWaktuPemisah(t.waktuRespon)} • ${timelineCount} log`;
+          }
+
+          return `<tr onclick="selectMfkDashboardRow(${t.rowNumber})" class="cursor-pointer border-b border-slate-200/50 transition ${isSelected ? 'bg-teal-500/12' : 'hover:bg-slate-500/5'}">
+            <td class="py-3.5 px-3 text-center font-bold text-xs whitespace-nowrap" style="color: var(--text-primary)">${t.no}</td>
+            <td class="py-3.5 px-3 align-top whitespace-nowrap">
+              <p class="text-xs font-extrabold" style="color: var(--text-primary)">${tglOnly}</p>
+              <p class="text-[11px] font-bold text-teal-600 mt-0.5">${t.unit}</p>
+              <p class="text-[10px] mt-0.5" style="color: var(--text-muted)">Jam: ${jamOnly}</p>
+            </td>
+            <td class="py-3.5 px-3 align-top">
+              <div class="flex flex-wrap items-center gap-1 mb-1">
+                ${t.jenisFasilitas ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-600">${t.jenisFasilitas}</span>` : ''}
+                ${t.kategori && t.kategori !== '-' ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-500/10" style="color: var(--text-secondary)">${t.kategori}</span>` : ''}
+              </div>
+              <p class="text-xs font-extrabold leading-snug" style="color: var(--text-primary)">${t.aset}</p>
+              <p class="text-[11px] line-clamp-1 mt-0.5" style="color: var(--text-secondary)">${t.uraian}</p>
+            </td>
+            <td class="py-3.5 px-3 text-center align-middle whitespace-nowrap">
+              <span class="inline-block text-[10px] font-extrabold px-2.5 py-1 rounded-full ${urgPill}">${urgLabel}</span>
+              ${t.tingkatKerusakan ? `<p class="text-[10px] font-semibold mt-1" style="color: var(--text-muted)">Rusak Tk. ${t.tingkatKerusakan}</p>` : ''}
+            </td>
+            <td class="py-3.5 px-3 align-middle">
+              <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${statusPill}">${t.status}</span>
+              <p class="text-[10px] font-semibold text-teal-600 mt-1">${subStatusWaktu}</p>
+            </td>
+            <td class="py-3.5 px-3 text-center align-middle whitespace-nowrap" onclick="event.stopPropagation()">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" onclick="selectMfkDashboardRow(${t.rowNumber})" title="Lihat Detail & Riwayat di Panel Kanan" class="p-1.5 rounded-xl ${isSelected ? 'bg-teal-600 text-white' : 'bg-sky-500/15 text-sky-600 hover:bg-sky-500/25'} transition"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>
+                <button type="button" onclick="jumpToTicketResponse(${t.rowNumber})" title="Tindak Lanjuti / Update Status (Umum)" class="p-1.5 rounded-xl bg-slate-500/10 hover:bg-teal-600 hover:text-white transition" style="color: var(--text-primary)"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </td>
+          </tr>`;
+        }).join('');
+
+    let rightDetailPanelHtml = '';
+    if (!activeTicket) {
+      rightDetailPanelHtml = `<div class="glass-card no-lift rounded-3xl p-6 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-slate-500/10 mx-auto flex items-center justify-center mb-3" style="color: var(--text-muted)"><i data-lucide="clipboard-list" class="w-6 h-6"></i></div>
+        <p class="text-xs font-bold" style="color: var(--text-primary)">Belum Ada Laporan Dipilih</p>
+        <p class="text-[11px] mt-1" style="color: var(--text-muted)">Klik salah satu baris laporan kerusakan di tabel sebelah kiri untuk melihat detail analisis dan riwayat tindak lanjutnya.</p>
+      </div>`;
+    } else {
+      const urgPillRight = Number(activeTicket.urgensi) === 3
+        ? 'bg-rose-600 text-white'
+        : Number(activeTicket.urgensi) === 2
+          ? 'bg-amber-400 text-slate-950'
+          : 'bg-emerald-600 text-white';
+      const urgTextRight = Number(activeTicket.urgensi) === 3 ? 'KRITIS (Urgensi 3)' : Number(activeTicket.urgensi) === 2 ? 'SEDANG (Urgensi 2)' : 'RENDAH (Urgensi 1)';
+
+      const timelineSteps = parseMfkTimelineSteps(activeTicket);
+      const safeRightUnit = String(activeTicket.unit || '').replace(/'/g, "\\'");
+      const safeRightAset = String(activeTicket.aset || '').replace(/'/g, "\\'");
+
+      const timelineHtml = timelineSteps.map((step, idx) => {
+        const isLatest = idx === 0;
+        const isSelesaiStep = String(step.status || '').toLowerCase().includes('selesai');
+        const dotClass = isLatest || isSelesaiStep ? 'bg-teal-500 ring-4 ring-teal-500/20' : 'bg-slate-400';
+        const lineClass = idx === timelineSteps.length - 1 ? 'hidden' : (isLatest ? 'bg-teal-500' : 'bg-slate-300/70');
+
+        return `<div class="relative pl-5 pb-4 last:pb-0">
+          <span class="absolute left-[4.5px] top-2 bottom-0 w-[2px] ${lineClass}"></span>
+          <span class="absolute left-0 top-1.5 w-2.5 h-2.5 rounded-full ${dotClass}"></span>
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <span class="text-xs font-extrabold" style="color: var(--text-primary)">${step.status}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-500/12" style="color: var(--text-secondary)">${step.waktu}</span>
+          </div>
+          <p class="text-[11px] mt-1 leading-relaxed whitespace-pre-line" style="color: var(--text-secondary)">${step.catatan}</p>
+        </div>`;
+      }).join('');
+
+      rightDetailPanelHtml = `<div class="space-y-4">
+        <div class="glass-card no-lift rounded-3xl p-5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-teal-600">KETERANGAN DETAIL &amp; AUDIT TRAIL MFK</p>
+              <h3 class="text-base font-extrabold mt-1 leading-snug" style="color: var(--text-primary)">${activeTicket.aset}</h3>
+              <p class="text-[11px] font-semibold mt-0.5" style="color: var(--text-muted)">Tiket #${activeTicket.no} &bull; Unit: <span class="font-bold text-teal-600">${activeTicket.unit}</span></p>
+            </div>
+            <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0 ${urgPillRight}">${urgTextRight}</span>
+          </div>
+
+          <div class="mt-3 p-3 rounded-2xl bg-slate-500/8 text-xs space-y-1.5">
+            <p><span class="font-bold" style="color: var(--text-primary)">Keluhan Unit:</span> <span style="color: var(--text-secondary)">${activeTicket.uraian || '-'}</span></p>
+            <p><span class="font-bold" style="color: var(--text-primary)">Analisis Awal Umum:</span> <span style="color: var(--text-secondary)">${activeTicket.analisisAwal || '-'}</span></p>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              ${activeTicket.jenisFasilitas ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-600">${activeTicket.jenisFasilitas}</span>` : ''}
+              ${activeTicket.kategori && activeTicket.kategori !== '-' ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700">${activeTicket.kategori}</span>` : ''}
+              ${activeTicket.tingkatKerusakan ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-600">Tingkat Rusak: ${activeTicket.tingkatKerusakan}</span>` : ''}
+            </div>
+          </div>
+
+          ${activeTicket.fotoUrl ? `<div class="mt-3">
+            <button type="button" onclick="openMfkPhotoModal('${activeTicket.fotoUrl}', '#${activeTicket.no} • ${safeRightUnit} - ${safeRightAset}')" class="w-full py-2 px-3 rounded-2xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="image" class="w-4 h-4"></i>
+              <span>Lihat Foto Bukti Kerusakan</span>
+            </button>
+          </div>` : ''}
+
+          <div class="grid grid-cols-3 gap-2 mt-3.5">
+            <div class="p-2.5 rounded-2xl bg-slate-500/8">
+              <p class="text-[10px] font-semibold" style="color: var(--text-muted)">Waktu Lapor</p>
+              <p class="text-[11px] font-extrabold mt-0.5 leading-tight" style="color: var(--text-primary)">${formatWaktuPemisah(activeTicket.tanggalRusak) || '-'}</p>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-slate-500/8">
+              <p class="text-[10px] font-semibold" style="color: var(--text-muted)">Respon Awal</p>
+              <p class="text-[11px] font-extrabold mt-0.5 leading-tight" style="color: var(--text-primary)">${activeTicket.waktuRespon ? formatWaktuPemisah(activeTicket.waktuRespon) : 'Belum direspon'}</p>
+            </div>
+            <div class="p-2.5 rounded-2xl ${String(activeTicket.status).toLowerCase() === 'selesai' ? 'bg-emerald-500/15' : 'bg-slate-500/8'}">
+              <p class="text-[10px] font-semibold ${String(activeTicket.status).toLowerCase() === 'selesai' ? 'text-emerald-700' : ''}" style="${String(activeTicket.status).toLowerCase() === 'selesai' ? '' : 'color: var(--text-muted)'}">Waktu Selesai</p>
+              <p class="text-[11px] font-extrabold mt-0.5 leading-tight ${String(activeTicket.status).toLowerCase() === 'selesai' ? 'text-emerald-700' : ''}" style="${String(activeTicket.status).toLowerCase() === 'selesai' ? '' : 'color: var(--text-primary)'}">${String(activeTicket.status).toLowerCase() === 'selesai' && activeTicket.tanggalSelesai ? `${formatWaktuPemisah(activeTicket.tanggalSelesai)} (${activeTicket.durasi || '-'})` : 'Proses'}</p>
+            </div>
+          </div>
+
+          <div class="mt-3.5 pt-3 card-divider">
+            <button type="button" onclick="jumpToTicketResponse(${activeTicket.rowNumber})" class="ios-btn w-full py-2.5 px-4 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-md shadow-teal-600/20 flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+              <span>Update Progres / Tindak Lanjuti (#${activeTicket.no})</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="glass-card no-lift rounded-3xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-teal-600">RIWAYAT WAKTU TINDAK LANJUT (${timelineSteps.length} TAHAP)</p>
+          </div>
+          <div class="max-h-64 overflow-y-auto pr-1.5">
+            ${timelineHtml}
+          </div>
+        </div>
+      </div>`;
+    }
+
     tabBodyHtml = `${kpiCardsHtml}
-    <div class="glass-card no-lift rounded-2xl p-3.5 mb-5 flex flex-wrap items-center justify-between gap-3"><div class="flex flex-wrap items-center gap-2"><select onchange="mfkState.filterUnit=this.value; renderMfkWorkspace()" class="form-input px-3 py-1.5 rounded-xl text-xs font-semibold">${unitFilterOptions}</select></div><button onclick="fetchMfkTickets(true)" class="ios-btn sec-btn px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Sinkronkan Sekarang</span></button></div>
-    <div class="space-y-3.5">${filteredTickets.length === 0 ? `<div class="glass-card no-lift rounded-3xl p-10 text-center"><p class="text-sm font-bold" style="color: var(--text-primary)">${mfkState.loading ? 'Memuat data laporan dari Google Sheets...' : 'Belum ada data laporan pada filter ini'}</p><p class="text-xs mt-1" style="color: var(--text-muted)">Klik tombol "Buat Laporan Baru (Unit)" untuk mengirim keluhan kerusakan fasilitas.</p></div>` : filteredTickets.map(t => {
-      const stLower = String(t.status || '').toLowerCase();
-      const statusBadge = stLower === 'selesai' ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30' : stLower === 'proses' ? 'bg-sky-500/15 text-sky-600 border-sky-500/30' : stLower === 'rekomendasi ganti' ? 'bg-purple-500/15 text-purple-600 border-purple-500/30' : 'bg-amber-500/15 text-amber-600 border-amber-500/30';
-      const urgBadge = Number(t.urgensi) === 3 ? 'bg-rose-600 text-white' : Number(t.urgensi) === 2 ? 'bg-amber-400 text-slate-900' : 'bg-emerald-600 text-white';
-      const urgStyle = Number(t.urgensi) === 3 ? 'background-color:#e11d48;color:#ffffff;' : Number(t.urgensi) === 2 ? 'background-color:#fbbf24;color:#0f172a;' : 'background-color:#059669;color:#ffffff;';
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div class="lg:col-span-8 glass-card no-lift rounded-3xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center gap-2 mb-4">
+          <div class="relative flex-1 min-w-[200px]">
+            <input id="mfk-search-input" type="text" value="${mfkState.searchQuery || ''}" oninput="handleMfkSearchInput(this.value)" placeholder="Cari aset, keluhan, unit, atau #tiket..." class="form-input w-full pl-3.5 pr-3 py-2 rounded-2xl text-xs font-medium" />
+          </div>
+          <select onchange="mfkState.filterUnit=this.value; mfkState.selectedDashboardRow=null; renderMfkWorkspace()" class="form-input px-3 py-2 rounded-2xl text-xs font-semibold">
+            ${unitFilterOptions}
+          </select>
+          <select onchange="mfkState.filterStatus=this.value; mfkState.selectedDashboardRow=null; renderMfkWorkspace()" class="form-input px-3 py-2 rounded-2xl text-xs font-semibold">
+            <option value="ALL" ${mfkState.filterStatus === 'ALL' ? 'selected' : ''}>Semua Status</option>
+            ${statusList.map(st => `<option value="${st}" ${mfkState.filterStatus === st ? 'selected' : ''}>${st}</option>`).join('')}
+          </select>
+          <select onchange="mfkState.filterUrgensi=this.value; mfkState.selectedDashboardRow=null; renderMfkWorkspace()" class="form-input px-3 py-2 rounded-2xl text-xs font-semibold">
+            <option value="ALL" ${mfkState.filterUrgensi === 'ALL' ? 'selected' : ''}>Semua Urgensi</option>
+            <option value="3" ${String(mfkState.filterUrgensi) === '3' ? 'selected' : ''}>Urgensi 3 (Kritis)</option>
+            <option value="2" ${String(mfkState.filterUrgensi) === '2' ? 'selected' : ''}>Urgensi 2 (Sedang)</option>
+            <option value="1" ${String(mfkState.filterUrgensi) === '1' ? 'selected' : ''}>Urgensi 1 (Rendah)</option>
+          </select>
+        </div>
 
-      let waktuSelesaiText = 'Dalam antrean / pengerjaan';
-      if (stLower === 'selesai' && t.tanggalSelesai) {
-        waktuSelesaiText = `Selesai: ${formatWaktuPemisah(t.tanggalSelesai)} WIB (${t.durasi || '-'})`;
-      } else if (t.tanggalSelesai) {
-        waktuSelesaiText = `${formatWaktuPemisah(t.tanggalSelesai)} WIB`;
-      }
+        <div class="overflow-x-auto rounded-2xl border border-slate-200/60">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-500/10 text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--text-secondary)">
+                <th class="py-3 px-3 text-center w-12">NO</th>
+                <th class="py-3 px-3">TANGGAL / UNIT</th>
+                <th class="py-3 px-3">ASET &amp; URAIAN KERUSAKAN</th>
+                <th class="py-3 px-3 text-center">URGENSI</th>
+                <th class="py-3 px-3">STATUS &amp; WAKTU</th>
+                <th class="py-3 px-3 text-center">AKSI</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tableRowsHtml}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
-      const safeUnit = String(t.unit || '').replace(/'/g, "\\'");
-      const safeAset = String(t.aset || '').replace(/'/g, "\\'");
-
-      return `<div class="glass-card no-lift rounded-3xl p-5"><div class="flex flex-wrap items-start justify-between gap-3"><div><div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-slate-900 text-white">#${t.no}</span><span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-teal-500/15 text-teal-600">${t.unit}</span><span style="${urgStyle}" class="text-[11px] font-bold px-2 py-0.5 rounded-lg ${urgBadge}">Urgensi ${t.urgensi}</span>${t.jenisFasilitas ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-600">${t.jenisFasilitas}</span>` : ''}${t.tingkatKerusakan ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-purple-500/15 text-purple-600">Tingkat Rusak: ${t.tingkatKerusakan}</span>` : ''}<span class="text-[11px] font-semibold" style="color: var(--text-muted)">${t.kategori && t.kategori !== '-' ? `• ${t.kategori} ` : ''}• Lapor: ${formatWaktuPemisah(t.tanggalRusak)} WIB</span></div><h4 class="text-base font-bold mt-2" style="color: var(--text-primary)">${t.aset}</h4><p class="text-xs mt-1" style="color: var(--text-secondary)">${t.uraian}</p>${t.fotoUrl ? `<button type="button" onclick="openMfkPhotoModal('${t.fotoUrl}', '#${t.no} • ${safeUnit} - ${safeAset}')" class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-500/15 text-sky-600 hover:bg-sky-500/25 text-[11px] font-bold transition"><i data-lucide="image" class="w-3.5 h-3.5"></i><span>Lihat Foto Kerusakan</span></button>` : ''}</div><div class="flex items-center gap-2"><span class="text-xs font-bold px-3 py-1 rounded-full border ${statusBadge}">${t.status}</span><button onclick="jumpToTicketResponse(${t.rowNumber})" title="Respon / Update Tiket (Bagian Umum)" class="ios-btn sec-btn p-2 rounded-xl text-xs font-semibold"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button></div></div><div class="mt-4 pt-3.5 card-divider grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"><div><span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-muted)">Analisis Awal (Umum/Teknisi)</span><p class="font-medium mt-0.5" style="color: var(--text-primary)">${t.analisisAwal || '-'}</p></div><div><span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-muted)">Riwayat Tindak Lanjut</span><p class="font-medium mt-0.5 whitespace-pre-line leading-relaxed" style="color: var(--text-primary)">${t.tindakLanjut || '-'}</p></div><div><span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-muted)">Respon Awal & Penyelesaian</span><p class="font-medium mt-0.5" style="color: var(--text-primary)">${t.waktuRespon ? `Direspon Umum: ${formatWaktuPemisah(t.waktuRespon)} WIB<br>` : ''}${waktuSelesaiText}</p></div></div></div>`;
-    }).join('')}</div>`;
+      <div class="lg:col-span-4">
+        ${rightDetailPanelHtml}
+      </div>
+    </div>`;
   }
 
   if (mfkState.subTab === 'form-unit') {
