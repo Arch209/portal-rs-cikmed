@@ -5,7 +5,7 @@ const modalTitle = document.getElementById('modal-title');
 const modalBody = document.getElementById('modal-body');
 const modalExtLink = document.getElementById('modal-ext-link');
 const LAST_SECTION_STORAGE_KEY = 'cikmed_last_section';
-let currentSection = localStorage.getItem(LAST_SECTION_STORAGE_KEY) || 'all-apps';
+let currentSection = localStorage.getItem(LAST_SECTION_STORAGE_KEY) || 'dashboard-utama';
 
 function setTheme(themeName) {
   const validTheme = ['light', 'dark', 'liquid', 'cikmed'].includes(themeName)
@@ -65,7 +65,7 @@ const MODULE_LAZY_MAP = [
   { fn: 'openKebersihanWorkspace', src: 'assets/js/kebersihan.js' },
   { fn: 'openCpWorkspace',         src: 'assets/js/cp.js' },
   { fn: 'openRanapWorkspace',      src: 'assets/js/ranap.js' },
-  { fn: 'openCasemixWorkspace',    src: 'assets/js/casemfix.js' },
+  { fn: 'openCasemixWorkspace',    src: 'assets/js/casemix.js' },
   { fn: 'openRekredWorkspace',     src: 'assets/js/rekred.js' },
   { fn: 'openPerizinanWorkspace',  src: 'assets/js/perizinan.js' },
   { fn: 'openNotulensiWorkspace',  src: 'assets/js/notulensi.js' }
@@ -274,6 +274,8 @@ window.addEventListener('DOMContentLoaded', () => {
   const savedSection = localStorage.getItem(LAST_SECTION_STORAGE_KEY);
   if (savedSection && typeof SECTION_META !== 'undefined' && SECTION_META[savedSection]) {
     selectSection(savedSection);
+  } else {
+    selectSection('dashboard-utama');
   }
 });
 
@@ -327,6 +329,7 @@ function selectSection(sectionKey) {
   document.getElementById('section-desc').textContent = meta.desc;
 
   const hideSearchSections = [
+    'dashboard-utama',
     'mfk-workspace',
     'kebersihan-workspace',
     'med-equip-risk-workspace',
@@ -421,6 +424,10 @@ function renderContent() {
     renderMfkWorkspace();
     return;
   }
+  if (meta.type === 'dashboard-utama') {
+  if (typeof renderDashboardUtama === 'function') renderDashboardUtama();
+  return;
+}
   if (meta.type === 'med-equip-risk-workspace') {
   if (typeof renderMedEquipRiskWorkspace === 'function') renderMedEquipRiskWorkspace();
   else if (typeof openMedEquipRiskWorkspace === 'function') openMedEquipRiskWorkspace('dashboard');

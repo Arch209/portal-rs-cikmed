@@ -427,6 +427,12 @@ const DOCUMENTS_DATA = [
 ];
 
 const SECTION_META = {
+  'dashboard-utama': {
+    title: 'Dashboard Eksekutif RS',
+    badge: 'Command Center • Real-Time',
+    desc: 'Ringkasan operasional fasilitas, manajemen risiko K3 & alat medis, kepatuhan mutu, serta legalitas RS Cikarang Medika.',
+    type: 'dashboard-utama'
+  },
   'all-apps': {
     badge: 'Operasional & Pelaporan Unit',
     title: 'Semua Aplikasi & Formulir',
