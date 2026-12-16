@@ -179,7 +179,7 @@
   </aside>
 
   <div class="flex-1 flex flex-col min-w-0">
-    <header class="sticky top-0 z-30 top-header">
+    <header class="sticky top-0 z-40 top-header">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
           <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl sec-btn" aria-label="Buka Menu">
@@ -201,8 +201,8 @@
               </span>
             </button>
 
-            <div id="notif-dropdown" class="hidden absolute right-0 mt-2.5 w-80 sm:w-96 rounded-3xl bg-white/95 backdrop-blur-xl border border-slate-200 shadow-2xl overflow-hidden z-50 text-slate-800">
-              <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+            <!-- Ubah class #notif-dropdown menjadi: -->
+              <div id="notif-dropdown" class="hidden fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto mt-2.5 sm:w-96 rounded-3xl bg-white/95 backdrop-blur-xl border border-slate-200 shadow-2xl overflow-hidden z-[70] text-slate-800"><div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
                 <div>
                   <h4 class="text-xs font-bold text-slate-800">Notifikasi Kerusakan Fasilitas</h4>
                   <p class="text-[10px] text-slate-500">Laporan unit berstatus Menunggu Respon Umum</p>
@@ -222,47 +222,47 @@
             </div>
           </div>
 
-          <div class="theme-switcher p-1 rounded-full flex items-center gap-0.5 shadow-sm">
-            <button onclick="setTheme('light')" data-theme-btn="light" title="Tema Terang" class="theme-btn active px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1">
+          <div class="theme-switcher p-1 rounded-full flex items-center gap-0.5 shadow-sm shrink-0">
+            <button onclick="setTheme('light')" data-theme-btn="light" title="Tema Terang" class="theme-btn active px-2 py-1 rounded-full text-xs font-semibold flex items-center gap-1">
               <i data-lucide="sun" class="w-3.5 h-3.5"></i>
-              <span class="hidden md:inline">Terang</span>
+              <span class="hidden xl:inline">Terang</span>
             </button>
-            <button onclick="setTheme('dark')" data-theme-btn="dark" title="Tema Gelap" class="theme-btn px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1">
+            <button onclick="setTheme('dark')" data-theme-btn="dark" title="Tema Gelap" class="theme-btn px-2 py-1 rounded-full text-xs font-semibold flex items-center gap-1">
               <i data-lucide="moon" class="w-3.5 h-3.5"></i>
-              <span class="hidden md:inline">Gelap</span>
+              <span class="hidden xl:inline">Gelap</span>
             </button>
-            <button onclick="setTheme('liquid')" data-theme-btn="liquid" title="Tema Liquid Glass" class="theme-btn px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1">
+            <button onclick="setTheme('liquid')" data-theme-btn="liquid" title="Tema Liquid Glass" class="theme-btn px-2 py-1 rounded-full text-xs font-semibold flex items-center gap-1">
               <i data-lucide="droplets" class="w-3.5 h-3.5"></i>
-              <span class="hidden md:inline">Liquid Glass</span>
+              <span class="hidden xl:inline">Liquid Glass</span>
             </button>
-            <button onclick="setTheme('cikmed')" data-theme-btn="cikmed" title="Tema Cikmed Colour" class="theme-btn px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1">
+            <button onclick="setTheme('cikmed')" data-theme-btn="cikmed" title="Tema Cikmed Colour" class="theme-btn px-2 py-1 rounded-full text-xs font-semibold flex items-center gap-1">
               <i data-lucide="palette" class="w-3.5 h-3.5"></i>
-              <span class="hidden md:inline">Cikmed Colour</span>
+              <span class="hidden xl:inline">Cikmed</span>
             </button>
           </div>
 
           <button type="button" id="btn-tema-om-boy" onclick="toggleTemaOmBoy()"
-            class="ios-btn px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm transition"
+            class="ios-btn px-2.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 shadow-sm transition"
             title="Aktifkan / Matikan Karakter Melayang Tema Om Boy">
             <span>🐹</span>
-            <span class="hidden sm:inline">Tema Om Boy</span>
+            <span class="hidden xl:inline">Om Boy</span>
           </button>
 
           <button type="button" id="btn-reduce-motion" onclick="toggleReduceMotion()"
             title="Matikan animasi & efek blur agar ringan di PC spek rendah"
-            class="ios-btn sec-btn px-2.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer">
+            class="ios-btn sec-btn px-2.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer">
             <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i>
-            <span id="label-reduce-motion">Less Animasi: OFF</span>
+            <span id="label-reduce-motion" class="hidden md:inline">Less Animasi: OFF</span>
           </button>
 
           <button type="button" id="btn-bg-music" onclick="toggleBgMusic()"
-            class="ios-btn px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm transition"
+            class="ios-btn px-2.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 shadow-sm transition"
             title="Putar / Jeda Musik Latar">
             <i id="icon-bg-music" data-lucide="play" class="w-3.5 h-3.5"></i>
-            <span id="label-bg-music" class="hidden sm:inline">Play</span>
+            <span id="label-bg-music" class="hidden lg:inline">Play</span>
           </button>
 
-          <span id="live-clock" class="hidden xl:inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full theme-switcher shadow-sm whitespace-nowrap" style="color: var(--text-secondary)">
+          <span id="live-clock" class="hidden 2xl:inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full theme-switcher shadow-sm whitespace-nowrap shrink-0" style="color: var(--text-secondary)">
             <i data-lucide="clock" class="w-3.5 h-3.5 text-teal-500"></i>
             <span>Memuat waktu...</span>
           </span>
