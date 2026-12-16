@@ -14,6 +14,7 @@ const CP_API_URL = 'https://script.google.com/macros/s/AKfycbwL62Z7KtLYfTta2FhiY
 const BUDAYA_KESELAMATAN_SPREADSHEET_URL = 'https://docs.google.com/spreadsheets/d/1BExYMr5fXLB7P-vqOzvuFyTpuVc3ZdFjMlfqvKOoUxw/edit?usp=sharing';
 const BUDAYA_KESELAMATAN_API_URL = 'https://script.google.com/macros/s/AKfycbyAPJyA6LinNfdvsEO2j0DYi9-ROUM6cDZ5LkHtFg_7pwo4EP94_sXpJHA7vKYMGy2oDA/exec';
 const RISK_REGISTER_API_URL = 'https://script.google.com/macros/s/AKfycbxwN8M7y4iq7w91hVGUtcvT-0WvUsxYimigf5t9jZf71hx-0BKgr5imXz4ZzeaUxRIf/exec';
+const MED_EQUIP_RISK_API_URL = 'https://script.google.com/macros/s/AKfycbx3K0HbKBQXo3NUebbqynM6y5mbjTf5TekDG6UGgNxbCokEkr30ldfeBbhvz9joWCfZVQ/exec';
 
 
 
@@ -91,6 +92,17 @@ const APPS_DATA = [
     badge: 'Form & Dashboard MFK',
     badgeColor: 'bg-amber-500/15 text-amber-700 border-amber-500/30',
     isRiskRegisterApp: true
+  },
+  {
+    id: 'risk-register-alat-medis',
+    title: 'Risk Register Alat Medis (MFK)',
+    subtitle: 'Identifikasi risiko, grading bahaya, & mitigasi peralatan medis',
+    category: 'mfk',
+    icon: 'activity',
+    color: 'rose',
+    badge: 'MFK • IPSRS',
+    isRiskMedisApp: true,
+    sheetUrl: 'https://docs.google.com/spreadsheets/d/GANTI_ID_SHEET_RISK_MEDIS_ANDA/edit'
   },
   {
     id: 'kebersihan-jumat', 
@@ -451,6 +463,12 @@ const SECTION_META = {
     desc: 'Pelaporan kerusakan sarana prasarana dan pemantauan respon perbaikan unit.',
     type: 'apps',
     cat: 'fasilitas'
+  },
+  'risk-medis-workspace': {
+    title: 'Risk Register Alat Medis (MFK)',
+    badge: 'MFK & Fasilitas',
+    desc: 'Identifikasi risiko peralatan medis, penilaian grading bahaya, & rencana mitigasi IPSRS.',
+    type: 'risk-medis-workspace'
   },
   'mfk-workspace': {
     badge: 'FRM/UMUM/MFK/001 • Sistem Tiket & Monitoring',

@@ -18,67 +18,75 @@ function setTheme(themeName) {
   });
 }
 
+// ==========================================
+// 1. PERBAIKAN LOAD LIQUID WALLPAPER
+// ==========================================
 function loadLiquidWallpaper() {
-  const candidates = ['/bg/bg.jpg', '/bg/bg.png', '/bg/bg.webp', '/bg/bg.jpeg'];
-  function tryNext(index) {
-    if (index >= candidates.length) return;
-    const img = new Image();
-    img.onload = () => {
-      const bgValue = `linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.22)), url('${candidates[index]}')`;
-      document.documentElement.style.setProperty('--liquid-wallpaper', bgValue);
-      const orbs = document.querySelector('.liquid-orbs');
-      if (orbs) orbs.style.display = 'none';
-    };
-    img.onerror = () => tryNext(index + 1);
-    img.src = candidates[index];
-  }
-  tryNext(0);
+  const bgDiv = document.getElementById('liquid-wallpaper-bg');
+  if (!bgDiv) return;
+
+  const img = new Image();
+  img.onload = () => {
+    bgDiv.style.backgroundImage = "url('bg/bg.jpg')";
+    bgDiv.classList.remove('opacity-0');
+    bgDiv.classList.add('opacity-100');
+  };
+  img.onerror = () => {
+    console.warn("Wallpaper bg/bg.jpg tidak ditemukan, menggunakan fallback gradient.");
+  };
+  img.src = 'bg/bg.jpg';
 }
 
-// ============================================================================
-// LAZY-LOADER MODUL (MENCEGAH BEBAN AWAL BERAT & AMAN DIKLIK)
-// ============================================================================
+// ==========================================
+// 2. PERBAIKAN MODULE LAZY-LOADER (ANTI KONFLIK)
+// ==========================================
 const loadedModuleScripts = new Set();
 
 function loadModuleScript(src) {
-  if (loadedModuleScripts.has(src)) return Promise.resolve();
   return new Promise((resolve, reject) => {
+    if (loadedModuleScripts.has(src) || document.querySelector(`script[src*="${src}"]`)) {
+      loadedModuleScripts.add(src);
+      resolve();
+      return;
+    }
     const script = document.createElement('script');
-    script.src = src;
+    script.src = `${src}?v=1.6`;
     script.onload = () => {
       loadedModuleScripts.add(src);
       resolve();
     };
-    script.onerror = () => reject(new Error('Gagal memuat modul: ' + src));
+    script.onerror = () => reject(new Error(`Gagal memuat modul: ${src}`));
     document.body.appendChild(script);
   });
 }
 
+// HANYA daftarkan modul yang TIDAK dimuat lewat tag <script> di index.html
 const MODULE_LAZY_MAP = [
-  { fn: 'openKebersihanWorkspace', src: 'assets/js/kebersihan.js' },
-  { fn: 'openIpcnWorkspace',       src: 'assets/js/ipcn.js' },
-  { fn: 'openCpWorkspace',         src: 'assets/js/cp.js' },
-  { fn: 'openRanapWorkspace',      src: 'assets/js/ranap.js' },
-  { fn: 'openCasemixWorkspace',    src: 'assets/js/casemix.js?v=3' },
-  { fn: 'openRekredWorkspace',     src: 'assets/js/rekred.js' },
-  { fn: 'openPerizinanWorkspace',  src: 'assets/js/perizinan.js' },
-  { fn: 'openHrWorkspace',         src: 'assets/js/hr.js' },
-  { fn: 'openNotulensiWorkspace',  src: 'assets/js/notulensi.js' },
-  { fn: 'openBudayaWorkspace',     src: 'assets/js/budaya-keselamatan.js' },
+  { fn: 'openKebersihanWorkspace', src: 'kebersihan.js' },
+  { fn: 'openCpWorkspace',         src: 'cp.js' },
+  { fn: 'openRanapWorkspace',      src: 'ranap.js' },
+  { fn: 'openCasemixWorkspace',    src: 'casemix.js' },
+  { fn: 'openRekredWorkspace',     src: 'rekred.js' },
+  { fn: 'openPerizinanWorkspace',  src: 'perizinan.js' },
+  { fn: 'openNotulensiWorkspace',  src: 'notulensi.js' }
 ];
 
 MODULE_LAZY_MAP.forEach(({ fn, src }) => {
-  window[fn] = async function(...args) {
-    if (!loadedModuleScripts.has(src)) {
-      if (workspaceEl) {
-        workspaceEl.innerHTML = `<div class="glass-card no-lift rounded-3xl p-10 text-center max-w-md mx-auto"><div class="w-8 h-8 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div><p class="text-xs font-bold" style="color: var(--text-primary)">Memuat Modul...</p></div>`;
-      }
+  window[fn] = async function (...args) {
+    showGlobalLoader(`Memuat modul...`);
+    try {
       await loadModuleScript(src);
-    }
-    if (typeof window[fn] === 'function' && loadedModuleScripts.has(src)) {
-      return window[fn](...args);
+      hideGlobalLoader();
+      if (typeof window[fn] === 'function' && !window[fn]._isLazyStub) {
+        return window[fn](...args);
+      }
+    } catch (err) {
+      hideGlobalLoader();
+      showToast('Gagal memuat modul. Periksa koneksi internet Anda.', 'error');
+      console.error(err);
     }
   };
+  window[fn]._isLazyStub = true;
 });
 
 // ============================================================================

@@ -583,7 +583,7 @@ function renderRiskRegisterWorkspace() {
 }
 
 // ============================================================================
-// FORM PENGISIAN KEJADIAN KECELAKAAN KERJA (K3) - RINGKAS & AUTO-MITIGASI
+// FORM PENGISIAN KEJADIAN KECELAKAAN KERJA (K3) - TERSTRUKTUR PER BAGIAN
 // ============================================================================
 function renderRiskRegisterFormHtml() {
   const today = new Date().toISOString().split('T')[0];
@@ -591,7 +591,7 @@ function renderRiskRegisterFormHtml() {
 
   const exampleChipsHtml = stafRef.examples.map(ex => `
     <button type="button" onclick="applyRiskExampleChip('${ex.replace(/'/g, "\\'")}')"
-      class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-slate-500/10 hover:bg-amber-500/20 border border-slate-400/25 transition"
+      class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-slate-500/10 hover:bg-amber-500/20 border border-slate-400/30 transition"
       style="color: var(--text-secondary)">
       + ${ex}
     </button>
@@ -611,46 +611,69 @@ function renderRiskRegisterFormHtml() {
           <span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-500/15 text-amber-700 border border-amber-500/30">FRM/MFK/K3-01</span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label class="block text-xs font-bold mb-1.5" style="color: var(--text-secondary)">Nama Pelapor / Korban *</label>
-            <input type="text" id="rr-pelapor" required placeholder="Contoh: Ns. Rina / Ahmad..." class="form-input w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold" />
+        <!-- BAGIAN 1: IDENTITAS PELAPOR & WAKTU KEJADIAN -->
+        <div class="p-4 rounded-2xl bg-slate-500/5 border-2 border-slate-400/30 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-400/20 pb-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-sky-700">1. Identitas Pelapor, Lokasi & Waktu</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-700">Wajib Diisi</span>
           </div>
-          <div>
-            <label class="block text-xs font-bold mb-1.5" style="color: var(--text-secondary)">Lokasi Kejadian *</label>
-            <input type="text" id="rr-lokasi" required placeholder="Contoh: Ruang IGD, Tangga Lt. 2..." class="form-input w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold mb-1.5" style="color: var(--text-secondary)">Tanggal Kejadian / Identifikasi *</label>
-            <input type="date" id="rr-tanggal" value="${today}" required class="form-input w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-2.5 rounded-xl bg-slate-500/5 border border-slate-400/25">
+              <label class="block text-[11px] font-bold mb-1" style="color: var(--text-secondary)">Nama Pelapor / Korban *</label>
+              <input type="text" id="rr-pelapor" required placeholder="Contoh: Ns. Rina / Ahmad..." class="form-input w-full px-3 py-2 rounded-lg text-xs font-semibold" />
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-500/5 border border-slate-400/25">
+              <label class="block text-[11px] font-bold mb-1" style="color: var(--text-secondary)">Lokasi Kejadian *</label>
+              <input type="text" id="rr-lokasi" required placeholder="Contoh: Ruang IGD, Tangga Lt. 2..." class="form-input w-full px-3 py-2 rounded-lg text-xs font-semibold" />
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-500/5 border border-slate-400/25">
+              <label class="block text-[11px] font-bold mb-1" style="color: var(--text-secondary)">Tanggal Kejadian *</label>
+              <input type="date" id="rr-tanggal" value="${today}" required class="form-input w-full px-3 py-2 rounded-lg text-xs font-semibold" />
+            </div>
           </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-bold mb-1.5" style="color: var(--text-secondary)">1. Akibat / Uraian Kejadian Kecelakaan Kerja *</label>
-          <input type="text" id="rr-judul" required placeholder="Pilih contoh di bawah atau ketik kejadian kecelakaan kerja..." class="form-input w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold" />
-          <div id="rr-example-chips" class="flex flex-wrap gap-1.5 mt-2">
-            ${exampleChipsHtml}
+        <!-- BAGIAN 2: AKIBAT / URAIAN KEJADIAN KECELAKAAN KERJA -->
+        <div class="p-4 rounded-2xl bg-slate-500/5 border-2 border-slate-400/30 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-400/20 pb-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-rose-700">2. Akibat / Uraian Kejadian Kecelakaan Kerja *</span>
+            <span class="text-[10px] font-semibold" style="color: var(--text-muted)">Apa insiden/cedera yang terjadi?</span>
+          </div>
+
+          <input type="text" id="rr-judul" required placeholder="Pilih contoh cepat di bawah atau ketik uraian kejadian kecelakaan kerja..." class="form-input w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold" />
+
+          <div class="pt-2 border-t border-dashed border-slate-400/25">
+            <span class="text-[10px] font-bold block mb-1.5" style="color: var(--text-muted)">Contoh Kejadian Umum Staf RS (Klik untuk mengisi cepat):</span>
+            <div id="rr-example-chips" class="flex flex-wrap gap-1.5">
+              ${exampleChipsHtml}
+            </div>
           </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-bold mb-1.5" style="color: var(--text-secondary)">2. Penyebab / Kronologi Singkat Bahaya *</label>
-          <textarea id="rr-kronologi" rows="2" required placeholder="Jelaskan penyebab kecelakaan, alat/bahan yang terlibat, atau kondisi lokasi..." class="form-input w-full px-3.5 py-2.5 rounded-xl text-xs"></textarea>
+        <!-- BAGIAN 3: PENYEBAB / KRONOLOGI SINGKAT BAHAYA -->
+        <div class="p-4 rounded-2xl bg-slate-500/5 border-2 border-slate-400/30 space-y-2.5">
+          <div class="flex items-center justify-between border-b border-slate-400/20 pb-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-700">3. Penyebab / Kronologi Singkat Bahaya *</span>
+            <span class="text-[10px] font-semibold" style="color: var(--text-muted)">Bagaimana & mengapa bisa terjadi?</span>
+          </div>
+
+          <textarea id="rr-kronologi" rows="2" required placeholder="Jelaskan penyebab kecelakaan, alat/bahan yang terlibat, atau kondisi lokasi saat kejadian..." class="form-input w-full px-3.5 py-2.5 rounded-xl text-xs"></textarea>
         </div>
 
-        <div class="p-4 rounded-2xl bg-slate-500/10 border border-slate-400/25 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-extrabold" style="color: var(--text-primary)">Penilaian Matriks Risiko (Skor = D × P)</span>
+        <!-- BAGIAN 4: PENILAIAN MATRIKS RISIKO -->
+        <div class="p-4 rounded-2xl bg-slate-500/10 border-2 border-slate-400/30 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-400/20 pb-2.5">
+            <span class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--text-primary)">4. Penilaian Matriks Risiko (Skor = D × P)</span>
             <div id="rr-live-score-badge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-400 text-slate-950">
               Skor: 8 — SEDANG
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-2.5 rounded-xl bg-slate-500/5 border border-slate-400/25">
               <label class="block text-[11px] font-bold mb-1" style="color: var(--text-secondary)">Dampak / Severity (D) [1–5] *</label>
-              <select id="rr-dampak" class="form-input w-full px-3 py-2 rounded-xl text-xs font-semibold">
+              <select id="rr-dampak" class="form-input w-full px-3 py-2 rounded-lg text-xs font-semibold">
                 <option value="1">1 — Tidak Signifikan (Tidak ada cedera)</option>
                 <option value="2" selected>2 — Minor (Cedera ringan / P3K di tempat)</option>
                 <option value="3">3 — Moderat (Perlu perawatan medis / rawat jalan)</option>
@@ -658,9 +681,9 @@ function renderRiskRegisterFormHtml() {
                 <option value="5">5 — Katastropik (Kematian / ledakan / kebakaran besar)</option>
               </select>
             </div>
-            <div>
+            <div class="p-2.5 rounded-xl bg-slate-500/5 border border-slate-400/25">
               <label class="block text-[11px] font-bold mb-1" style="color: var(--text-secondary)">Probability / Kemungkinan (P) [1–5] *</label>
-              <select id="rr-prob" class="form-input w-full px-3 py-2 rounded-xl text-xs font-semibold">
+              <select id="rr-prob" class="form-input w-full px-3 py-2 rounded-lg text-xs font-semibold">
                 <option value="1">1 — Sangat Jarang (> 5 tahun sekali)</option>
                 <option value="2">2 — Jarang (2–5 tahun sekali)</option>
                 <option value="3">3 — Mungkin (1–2 tahun sekali)</option>
@@ -670,21 +693,23 @@ function renderRiskRegisterFormHtml() {
             </div>
           </div>
 
-          <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer pt-1" style="color: var(--text-secondary)">
-            <input type="checkbox" id="rr-severe-hazard" class="rounded text-rose-600 focus:ring-rose-500" />
-            <span>Tandai jika termasuk bahaya fatal/katastropik (Ledakan, Kebakaran, Sengatan Listrik Tegangan Menengah)</span>
-          </label>
+          <div class="pt-2 border-t border-slate-400/20">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer" style="color: var(--text-secondary)">
+              <input type="checkbox" id="rr-severe-hazard" class="rounded text-rose-600 focus:ring-rose-500" />
+              <span>Tandai jika termasuk bahaya fatal/katastropik (Ledakan, Kebakaran, Sengatan Listrik Tegangan Menengah)</span>
+            </label>
+          </div>
         </div>
 
-        <!-- HIGHLIGHT MITIGASI & TINDAK LANJUT (RTL) OTOMATIS DARI AKIBAT + PENYEBAB -->
+        <!-- BAGIAN 5: PANDUAN MITIGASI & TINDAK LANJUT (RTL) -->
         <div class="p-4 sm:p-5 rounded-2xl bg-amber-500/10 border-2 border-amber-500/40 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/20 pb-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 pb-3">
             <div class="flex items-center gap-2.5">
               <span class="w-8 h-8 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0 shadow-xs">
                 <i data-lucide="shield-check" class="w-4 h-4"></i>
               </span>
               <div>
-                <span class="text-xs font-extrabold uppercase tracking-wide text-amber-700 block">Panduan Mitigasi & Tindak Lanjut (RTL) *</span>
+                <span class="text-xs font-extrabold uppercase tracking-wide text-amber-700 block">5. Panduan Mitigasi & Tindak Lanjut (RTL) *</span>
                 <span id="rr-auto-mitigasi-source" class="text-[11px] font-semibold" style="color: var(--text-secondary)">Terdeteksi Otomatis: Standar Kecelakaan Kerja Staf RS</span>
               </div>
             </div>
@@ -700,20 +725,27 @@ function renderRiskRegisterFormHtml() {
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-bold mb-1.5" style="color: var(--text-secondary)">Status Awal Tindak Lanjut</label>
-            <select id="rr-status" class="form-input w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold">
-              <option value="Menunggu Investigasi K3RS">Menunggu Investigasi K3RS</option>
-              <option value="Dalam Proses Investigasi">Dalam Proses Investigasi</option>
-              <option value="Dalam Proses Mitigasi">Dalam Proses Mitigasi</option>
-              <option value="Dalam Pemantauan Berkala">Dalam Pemantauan Berkala</option>
-              <option value="Selesai / Terkendali">Selesai / Terkendali</option>
-            </select>
+        <!-- BAGIAN 6: STATUS & PENANGGUNG JAWAB (PIC) -->
+        <div class="p-4 rounded-2xl bg-slate-500/5 border-2 border-slate-400/30 space-y-3">
+          <div class="border-b border-slate-400/20 pb-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-teal-700">6. Status & Penanggung Jawab Tindak Lanjut</span>
           </div>
-          <div>
-            <label class="block text-xs font-bold mb-1.5" style="color: var(--text-secondary)">PIC Unit Tindak Lanjut</label>
-            <input type="text" id="rr-pic" value="Tim K3RS & Bagian Umum (MFK)" class="form-input w-full px-3.5 py-2.5 rounded-xl text-xs" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-2.5 rounded-xl bg-slate-500/5 border border-slate-400/25">
+              <label class="block text-[11px] font-bold mb-1" style="color: var(--text-secondary)">Status Awal Tindak Lanjut</label>
+              <select id="rr-status" class="form-input w-full px-3 py-2 rounded-lg text-xs font-semibold">
+                <option value="Menunggu Investigasi K3RS">Menunggu Investigasi K3RS</option>
+                <option value="Dalam Proses Investigasi">Dalam Proses Investigasi</option>
+                <option value="Dalam Proses Mitigasi">Dalam Proses Mitigasi</option>
+                <option value="Dalam Pemantauan Berkala">Dalam Pemantauan Berkala</option>
+                <option value="Selesai / Terkendali">Selesai / Terkendali</option>
+              </select>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-500/5 border border-slate-400/25">
+              <label class="block text-[11px] font-bold mb-1" style="color: var(--text-secondary)">PIC Unit Tindak Lanjut</label>
+              <input type="text" id="rr-pic" value="Tim K3RS & Bagian Umum (MFK)" class="form-input w-full px-3 py-2 rounded-lg text-xs font-semibold" />
+            </div>
           </div>
         </div>
 
