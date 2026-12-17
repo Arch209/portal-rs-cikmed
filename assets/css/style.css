@@ -2,50 +2,149 @@
   --ios-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ios-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --bg-page: radial-gradient(circle at 12% 10%, #e4f3ef 0%, #eef4fa 48%, #fbeaf1 100%);
-  --header-bg: rgba(255, 255, 255, 0.78);
-  --header-border: rgba(255, 255, 255, 0.9);
-  --sidebar-bg: rgba(255, 255, 255, 0.86);
-  --sidebar-border: rgba(203, 213, 225, 0.75);
-  --text-primary: #0f172a;
-  --text-secondary: #1e293b;
-  --text-muted: #334155;
-  --text-accent: #0f766e;
-  --table-border: rgba(148, 163, 184, 0.35);
+  /* === TEMA TERANG: MINIMALIS MONOCHROME STUDIO + SHADOW HALUS === */
+  --bg-page: #c9c3b4;
+  --header-bg: rgba(255, 255, 255, 0.9);
+  --header-border: #dedcd7;
+  --sidebar-bg: #ffffff;
+  --sidebar-border: #dedcd7;
 
-  --card-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.88) 100%);
-  --card-hover-bg: rgba(255, 255, 255, 1);
-  --card-border: rgba(203, 213, 225, 0.75);
-  --card-hover-border: rgba(14, 165, 233, 0.45);
-  --card-shadow: 
-    0 6px 14px -2px rgba(15, 23, 42, 0.10), 
-    0 20px 38px -8px rgba(15, 23, 42, 0.16), 
-    inset 0 1.5px 1px rgba(255, 255, 255, 1);
-  --card-hover-shadow: 
-    0 14px 28px -4px rgba(14, 116, 144, 0.18), 
-    0 32px 54px -10px rgba(15, 23, 42, 0.24), 
-    inset 0 2px 2px rgba(255, 255, 255, 1);
-  --card-blur: 20px;
-  --card-divider: rgba(226, 232, 240, 0.85);
+  --text-primary: #141413;
+  --text-secondary: #3f3d39;
+  --text-muted: #76726b;
+  --text-accent: #c2591a;
+  --table-border: #e2e0db;
 
-  --pill-bg: rgba(255, 255, 255, 0.92);
-  --pill-text: #475569;
-  --pill-border: rgba(203, 213, 225, 0.7);
-  --pill-active-bg: #0f172a;
+  --card-bg: #ffffff;
+  --card-hover-bg: #ffffff;
+  --card-border: rgba(20, 20, 19, 0.1);
+  --card-hover-border: #141413;
+  --card-shadow:
+    0 4px 12px -2px rgba(20, 20, 19, 0.06),
+    0 12px 24px -8px rgba(20, 20, 19, 0.08);
+  --card-hover-shadow:
+    0 12px 24px -6px rgba(20, 20, 19, 0.12),
+    0 20px 36px -10px rgba(20, 20, 19, 0.14);
+  --card-blur: 14px;
+  --card-divider: #e6e5e2;
+
+  --pill-bg: #ffffff;
+  --pill-text: #524f49;
+  --pill-border: #dcdad4;
+  --pill-active-bg: #141413;
   --pill-active-text: #ffffff;
 
-  --nav-hover: rgba(15, 23, 42, 0.05);
-  --nav-active-bg: #0f172a;
+  --nav-hover: #f3f2ef;
+  --nav-active-bg: #141413;
   --nav-active-text: #ffffff;
 
-  --input-bg: rgba(255, 255, 255, 0.94);
-  --input-border: rgba(203, 213, 225, 0.8);
+  --input-bg: #ffffff;
+  --input-border: #d8d6d0;
 
   --sec-btn-bg: #ffffff;
-  --sec-btn-text: #334155;
-  --sec-btn-border: rgba(203, 213, 225, 0.9);
+  --sec-btn-text: #141413;
+  --sec-btn-border: #d8d6d0;
 }
 
+/* ==========================================================================
+   OVERRIDE KHUSUS TEMA TERANG SAJA (TIDAK BOCOR KE GELAP / LIQUID / CIKMED)
+   ========================================================================== */
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .top-header {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-bottom: 1px solid #dedcd7 !important;
+  box-shadow: 0 2px 10px -4px rgba(20, 20, 19, 0.06) !important;
+}
+
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .sidebar-card,
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .glass-card {
+  background: #ffffff !important;
+  border: 1px solid rgba(20, 20, 19, 0.1) !important;
+  box-shadow:
+    0 4px 12px -2px rgba(20, 20, 19, 0.06),
+    0 12px 24px -8px rgba(20, 20, 19, 0.08) !important;
+}
+
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) #content-grid .glass-card:hover {
+  border-color: #141413 !important;
+  box-shadow:
+    0 12px 24px -6px rgba(20, 20, 19, 0.12),
+    0 20px 36px -10px rgba(20, 20, 19, 0.14) !important;
+}
+
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .side-nav-item {
+  color: #3f3d39;
+}
+
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .side-nav-item:hover {
+  background: #f3f2ef !important;
+  color: #141413 !important;
+}
+
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .side-nav-item.active {
+  background: #141413 !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 14px -4px rgba(20, 20, 19, 0.22) !important;
+}
+
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .side-nav-item.active svg {
+  color: #ffffff !important;
+}
+
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .side-nav-item.active span[id^="count-"] {
+  background: rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+}
+
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) #section-badge {
+  background: #f1f0ed !important;
+  color: #141413 !important;
+  border: 1px solid #d8d6d0 !important;
+}
+
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .app-icon-box {
+  background: #141413 !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 14px -4px rgba(20, 20, 19, 0.25) !important;
+}
+
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .glass-card .bg-slate-900,
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .glass-card .bg-emerald-600,
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .glass-card .bg-teal-600,
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .glass-card .bg-rose-600,
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .glass-card .bg-sky-600,
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .glass-card .bg-amber-600,
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .glass-card .bg-indigo-600,
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .glass-card button[class*="bg-rose-"],
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .glass-card button[class*="bg-amber-"],
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .glass-card button[class*="bg-emerald-"],
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .glass-card button[class*="bg-teal-"],
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .glass-card button[class*="bg-sky-"] {
+  background-color: #141413 !important;
+  color: #ffffff !important;
+}
+
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .glass-card button[class*="bg-rose-"]:hover,
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .glass-card button[class*="bg-amber-"]:hover,
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .glass-card button[class*="bg-emerald-"]:hover,
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .glass-card button[class*="bg-teal-"]:hover,
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .glass-card button[class*="bg-sky-"]:hover {
+  background-color: #c2591a !important;
+}
+
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .text-teal-700,
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .text-teal-600,
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .text-emerald-700,
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .text-emerald-600,
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .text-sky-700,
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .text-sky-600,
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .text-indigo-700,
+html:not([data-theme="dark"]):not([data-theme="liquid"]):not([data-theme="cikmed"]) .text-indigo-600 {
+  color: #524f49 !important;
+}
+
+/* ==========================================================================
+   TEMA GELAP (DARK)
+   ========================================================================== */
 [data-theme="dark"] {
   --bg-page: radial-gradient(circle at 15% 10%, #0f172a 0%, #090d16 55%, #111827 100%);
   --header-bg: rgba(15, 23, 42, 0.78);
@@ -111,6 +210,86 @@
   color: #042f2e !important;
 }
 
+/* ==========================================================================
+   FIX KONTRAS BADGE, TOMBOL & KOTAK IKON DI DASHBOARD MODE GELAP
+   ========================================================================== */
+
+/* Latar putih / abu terang -> jadi slate gelap transparan */
+[data-theme="dark"] .glass-card .bg-white,
+[data-theme="dark"] .glass-card .bg-slate-50,
+[data-theme="dark"] .glass-card .bg-slate-100,
+[data-theme="dark"] .glass-card [class*="bg-white/"] {
+  background-color: rgba(30, 41, 59, 0.72) !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  color: #e2e8f0 !important;
+}
+
+/* Badge & ikon warna BIRU / SKY */
+[data-theme="dark"] .glass-card .bg-sky-50,
+[data-theme="dark"] .glass-card .bg-sky-100,
+[data-theme="dark"] .glass-card .bg-blue-50,
+[data-theme="dark"] .glass-card .bg-blue-100 {
+  background-color: rgba(14, 165, 233, 0.16) !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+  color: #7dd3fc !important;
+}
+
+/* Badge & ikon warna HIJAU / EMERALD / TEAL */
+[data-theme="dark"] .glass-card .bg-emerald-50,
+[data-theme="dark"] .glass-card .bg-emerald-100,
+[data-theme="dark"] .glass-card .bg-teal-50,
+[data-theme="dark"] .glass-card .bg-teal-100 {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+  color: #6ee7b7 !important;
+}
+
+/* Badge, tombol "Respon →" & ikon warna MERAH / ROSE */
+[data-theme="dark"] .glass-card .bg-rose-50,
+[data-theme="dark"] .glass-card .bg-rose-100,
+[data-theme="dark"] .glass-card .bg-red-50,
+[data-theme="dark"] .glass-card .bg-red-100 {
+  background-color: rgba(244, 63, 94, 0.18) !important;
+  border-color: rgba(251, 113, 133, 0.38) !important;
+  color: #fda4af !important;
+}
+
+/* Badge & ikon warna KUNING / AMBER */
+[data-theme="dark"] .glass-card .bg-amber-50,
+[data-theme="dark"] .glass-card .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+  border-color: rgba(251, 191, 36, 0.35) !important;
+  color: #fcd34d !important;
+}
+
+/* Badge & ikon warna INDIGO / PURPLE */
+[data-theme="dark"] .glass-card .bg-indigo-50,
+[data-theme="dark"] .glass-card .bg-indigo-100,
+[data-theme="dark"] .glass-card .bg-purple-50,
+[data-theme="dark"] .glass-card .bg-purple-100 {
+  background-color: rgba(99, 102, 241, 0.18) !important;
+  border-color: rgba(129, 140, 248, 0.35) !important;
+  color: #c7d2fe !important;
+}
+
+/* Garis border kotak dalam (baris Kelas Ranap & Ringkasan JKN) biar lebih halus */
+[data-theme="dark"] .glass-card .border-slate-100,
+[data-theme="dark"] .glass-card .border-slate-200,
+[data-theme="dark"] .glass-card .border-slate-300 {
+  border-color: rgba(148, 163, 184, 0.2) !important;
+}
+
+/* Teks kecil warna gelap yang suka kurang kontras di kartu gelap */
+[data-theme="dark"] .glass-card .text-blue-600,
+[data-theme="dark"] .glass-card .text-blue-700,
+[data-theme="dark"] .glass-card .text-indigo-600,
+[data-theme="dark"] .glass-card .text-indigo-700 {
+  color: #a5b4fc !important;
+}
+
+/* ==========================================================================
+   TEMA LIQUID GLASS
+   ========================================================================== */
 [data-theme="liquid"] {
   --bg-page: var(--liquid-wallpaper, linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.22)), url('../../bg/bg.jpg')); 
   --header-bg: rgba(255, 255, 255, 0.14);
@@ -349,7 +528,7 @@ body {
 /* === CUSTOM CUTE CURSOR KHUSUS PC (DESKTOP) === */
 @media (pointer: fine) {
   body {
-    cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='M6 4 L21 15 L14 17 L17 24 L13.5 25.5 L10.5 18.5 L6 23 Z' fill='%230d9488' stroke='%23ffffff' stroke-width='2' stroke-linejoin='round'/></svg>") 4 3, auto;
+    cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='M6 4 L21 15 L14 17 L17 24 L13.5 25.5 L10.5 18.5 L6 23 Z' fill='%23c2591a' stroke='%23ffffff' stroke-width='2' stroke-linejoin='round'/></svg>") 4 3, auto;
   }
 
   input[type="text"],
@@ -358,7 +537,7 @@ body {
   input[type="date"],
   input[type="search"],
   textarea {
-    cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='M10 5 H18 M14 5 V23 M10 23 H18' stroke='%230d9488' stroke-width='2.6' stroke-linecap='round'/><path d='M10 5 H18 M14 5 V23 M10 23 H18' stroke='%23ffffff' stroke-width='1' stroke-linecap='round'/></svg>") 14 14, text !important;
+    cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='M10 5 H18 M14 5 V23 M10 23 H18' stroke='%23c2591a' stroke-width='2.6' stroke-linecap='round'/><path d='M10 5 H18 M14 5 V23 M10 23 H18' stroke='%23ffffff' stroke-width='1' stroke-linecap='round'/></svg>") 14 14, text !important;
   }
 
   select,
@@ -367,7 +546,7 @@ body {
   label[for],
   [onclick],
   .ios-btn {
-    cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'><circle cx='15' cy='15' r='10' fill='%23f43f5e' fill-opacity='0.22'/><path d='M12 6 C12 4.8 14 4.8 14 6 L14 13 L15.5 12 C16.5 11.4 17.8 12 17.8 13.2 L17.8 13.8 C18.8 13.3 20 14 20 15.2 L20 16 C21 15.7 22 16.4 22 17.6 L22 21 C22 24.5 19.2 27 15.8 27 L13.5 27 C10.5 27 8.5 24.8 7.8 22 L6.5 17.5 C6.1 16.3 7.3 15.3 8.4 15.9 L12 18 Z' fill='%23ffffff' stroke='%230f172a' stroke-width='1.8' stroke-linejoin='round'/></svg>") 13 5, pointer !important;
+    cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'><circle cx='15' cy='15' r='10' fill='%23c2591a' fill-opacity='0.22'/><path d='M12 6 C12 4.8 14 4.8 14 6 L14 13 L15.5 12 C16.5 11.4 17.8 12 17.8 13.2 L17.8 13.8 C18.8 13.3 20 14 20 15.2 L20 16 C21 15.7 22 16.4 22 17.6 L22 21 C22 24.5 19.2 27 15.8 27 L13.5 27 C10.5 27 8.5 24.8 7.8 22 L6.5 17.5 C6.1 16.3 7.3 15.3 8.4 15.9 L12 18 Z' fill='%23ffffff' stroke='%23141413' stroke-width='1.8' stroke-linejoin='round'/></svg>") 13 5, pointer !important;
   }
 }
 
@@ -381,14 +560,13 @@ body {
   box-shadow: none !important;
 }
 
-/* Latar drawer solid & lembut saat layar diperkecil (mobile/tablet) agar celah antar-card tidak menerawang */
 @media (max-width: 1023px) {
   #main-sidebar.glass-sidebar {
-    background: rgba(241, 245, 249, 0.94) !important;
+    background: rgba(241, 240, 237, 0.96) !important;
     backdrop-filter: blur(22px) !important;
     -webkit-backdrop-filter: blur(22px) !important;
-    border-right: 1px solid rgba(148, 163, 184, 0.25) !important;
-    box-shadow: 12px 0 32px rgba(15, 23, 42, 0.16) !important;
+    border-right: 1px solid #dedcd7 !important;
+    box-shadow: 12px 0 32px rgba(20, 20, 19, 0.12) !important;
   }
 
   [data-theme="dark"] #main-sidebar.glass-sidebar {
@@ -404,11 +582,11 @@ body {
 }
 
 .sidebar-card {
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: #ffffff;
+  border: 1px solid rgba(20, 20, 19, 0.1);
   border-radius: 24px;
   padding: 14px 12px;
-  box-shadow: 0 10px 26px -6px rgba(15, 23, 42, 0.07);
+  box-shadow: 0 6px 18px -6px rgba(20, 20, 19, 0.08);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
@@ -428,7 +606,6 @@ body {
   -webkit-backdrop-filter: blur(22px) saturate(160%);
 }
 
-/* Efek geser + mantul tuing-tuing pada tiap menu sidebar */
 .side-nav-item {
   border-radius: 16px !important;
   will-change: transform;
@@ -440,7 +617,7 @@ body {
 
 .side-nav-item:hover {
   transform: translateX(8px) scale(1.03);
-  box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 6px 16px -4px rgba(20, 20, 19, 0.08);
 }
 
 .side-nav-item svg {
@@ -456,7 +633,6 @@ body {
   transition-duration: 0.12s;
 }
 
-/* Efek memantul tuing-tuing juga untuk kartu modul di area utama */
 #content-grid .glass-card {
   border-radius: 26px !important;
   will-change: transform;
@@ -490,7 +666,6 @@ body {
   --sidebar-border: #AFC7DD;
 }
 
-/* Latar belakang biru keabuan kalem agar tidak menyilaukan */
 [data-theme="cikmed"] body {
   background-color: #C3D5E5 !important;
   background-image: radial-gradient(rgba(22, 42, 62, 0.12) 1.15px, transparent 1.15px) !important;
@@ -498,7 +673,6 @@ body {
   color: #162A3E;
 }
 
-/* Header atas diredupkan & menyatu dengan latar */
 [data-theme="cikmed"] .top-header {
   background: rgba(183, 203, 221, 0.88) !important;
   border-bottom: 1px solid #AFC7DD !important;
@@ -506,7 +680,6 @@ body {
   backdrop-filter: blur(12px);
 }
 
-/* Card Sidebar & Kartu Modul Utama tidak putih silau, tapi soft ice-slate */
 [data-theme="cikmed"] .sidebar-card,
 [data-theme="cikmed"] .glass-card {
   background: #DCE8F2 !important;
@@ -524,7 +697,6 @@ body {
     0 4px 12px -2px rgba(72, 151, 212, 0.18) !important;
 }
 
-/* Menu Sidebar & Tombol Aktif */
 [data-theme="cikmed"] .side-nav-item {
   color: #162A3E;
 }
@@ -550,7 +722,6 @@ body {
   color: #FFFFFF !important;
 }
 
-/* Theme Switcher, Notifikasi & Search Box lebih kalem */
 [data-theme="cikmed"] .theme-switcher,
 [data-theme="cikmed"] .search-box,
 [data-theme="cikmed"] .sec-btn,
@@ -571,7 +742,6 @@ body {
   box-shadow: 0 3px 10px rgba(51, 135, 202, 0.35);
 }
 
-/* Badge Seksi pink coral sedikit diredam saturasi/terangnya */
 [data-theme="cikmed"] #section-badge {
   background: #C95278 !important;
   border: none !important;
@@ -579,7 +749,6 @@ body {
   box-shadow: 0 4px 12px -3px rgba(201, 82, 120, 0.35) !important;
 }
 
-/* Drawer Sidebar saat layar mobile (< 1024px) */
 @media (max-width: 1023px) {
   [data-theme="cikmed"] #main-sidebar.glass-sidebar {
     background: #C3D5E5 !important;
@@ -601,13 +770,11 @@ html.reduce-motion *::after {
   scroll-behavior: auto !important;
 }
 
-/* Pastikan kartu langsung tampil tanpa menunggu animasi opacity */
 html.reduce-motion .card-animate {
   opacity: 1 !important;
   transform: none !important;
 }
 
-/* Matikan orb & blur berat di semua tema */
 html.reduce-motion .liquid-orbs {
   display: none !important;
 }
@@ -628,11 +795,15 @@ html.reduce-motion .backdrop-blur-xl {
   -webkit-backdrop-filter: none !important;
 }
 
-/* Latar solid ringan untuk tema terang & liquid */
-html.reduce-motion[data-theme="light"] .glass-card,
-html.reduce-motion[data-theme="light"] .sidebar-card,
-html.reduce-motion[data-theme="light"] .theme-switcher,
-html.reduce-motion[data-theme="light"] .top-header,
+html.reduce-motion:not([data-theme="dark"]):not([data-theme="cikmed"]):not([data-theme="liquid"]) .glass-card,
+html.reduce-motion:not([data-theme="dark"]):not([data-theme="cikmed"]):not([data-theme="liquid"]) .sidebar-card,
+html.reduce-motion:not([data-theme="dark"]):not([data-theme="cikmed"]):not([data-theme="liquid"]) .theme-switcher,
+html.reduce-motion:not([data-theme="dark"]):not([data-theme="cikmed"]):not([data-theme="liquid"]) .top-header {
+  background: #ffffff !important;
+  border-color: #dcdad4 !important;
+  box-shadow: 0 2px 6px rgba(20, 20, 19, 0.06) !important;
+}
+
 html.reduce-motion[data-theme="liquid"] .glass-card,
 html.reduce-motion[data-theme="liquid"] .sidebar-card,
 html.reduce-motion[data-theme="liquid"] .theme-switcher,
@@ -642,7 +813,6 @@ html.reduce-motion[data-theme="liquid"] .top-header {
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.07) !important;
 }
 
-/* Latar solid redup untuk tema Cikmed saat Less Animasi aktif */
 html.reduce-motion[data-theme="cikmed"] .glass-card,
 html.reduce-motion[data-theme="cikmed"] .sidebar-card,
 html.reduce-motion[data-theme="cikmed"] .theme-switcher,
@@ -652,7 +822,6 @@ html.reduce-motion[data-theme="cikmed"] .sec-btn {
   box-shadow: 0 2px 6px rgba(22, 42, 62, 0.07) !important;
 }
 
-/* Penyesuaian tema gelap saat mode ringan aktif */
 html.reduce-motion[data-theme="dark"] .glass-card,
 html.reduce-motion[data-theme="dark"] .sidebar-card,
 html.reduce-motion[data-theme="dark"] .theme-switcher,
@@ -662,7 +831,6 @@ html.reduce-motion[data-theme="dark"] .top-header {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
 }
 
-/* Matikan efek hover gerak & rotasi ikon yang mengalahkan #content-grid */
 html.reduce-motion .glass-card:hover,
 html.reduce-motion #content-grid .glass-card:hover,
 html.reduce-motion #content-grid .glass-card:active,
@@ -675,12 +843,10 @@ html.reduce-motion .ios-btn:active {
   transform: none !important;
 }
 
-/* Matikan efek kilau pseudo-element liquid glass */
 html.reduce-motion[data-theme="liquid"] .glass-card::before {
   display: none !important;
 }
 
-/* Pastikan semua elemen maskot Om Boy benar-benar hilang saat Less Animasi: ON */
 html.reduce-motion [id*="omboy"],
 html.reduce-motion [class*="omboy"],
 html.reduce-motion .omboy-sprite,
@@ -690,15 +856,11 @@ html.reduce-motion #omboy-layer {
   pointer-events: none !important;
 }
 
-/* ============================================================================
-   OPTIMASI SCROLLING MULUS & GPU LAYER (SEMUA MODE + LESS ANIMASI)
-   ============================================================================ */
 .glass-card,
 .sidebar-card {
   contain: layout style;
 }
 
-/* Saat Less Animasi: ON -> buang beban GPU layer & blur header cikmed */
 html.reduce-motion .glass-card,
 html.reduce-motion .side-nav-item,
 html.reduce-motion #content-grid .glass-card {

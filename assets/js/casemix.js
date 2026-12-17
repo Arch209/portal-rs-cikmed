@@ -193,6 +193,11 @@ function renderCasemixWorkspace(container = workspaceEl) {
           <i data-lucide="alert-circle" class="w-4 h-4"></i>
           <span>Log Kasus Pending</span>
         </button>
+        <button onclick="switchCasemixTab('upload')" data-cmx-tab="upload"
+          class="cmx-tab-btn px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition">
+          <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+          <span>Upload Excel &amp; BAHV</span>
+        </button>
       </div>
 
       <!-- Konten Dinamis -->
@@ -271,6 +276,15 @@ function renderCasemixBody() {
     renderCasemixInputTab(body);
   } else if (casemixState.activeTab === 'pending-log') {
     renderCasemixPendingLogTab(body);
+  } else if (casemixState.activeTab === 'pending-log') {
+    renderCasemixPendingLogTab(body);
+  } else if (casemixState.activeTab === 'upload') {
+    body.innerHTML = `<div id="casemix-upload-root"></div>`;
+    if (typeof renderCasemixUploadPanel === 'function') {
+      renderCasemixUploadPanel('casemix-upload-root');
+    } else {
+      body.innerHTML = `<div class="glass-card no-lift rounded-3xl p-6 text-xs text-rose-600 font-bold">File assets/js/casemix-upload.js belum dimuat di index.html.</div>`;
+    }
   }
 
   if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -501,7 +515,7 @@ function renderCasemixDashboardTab(body) {
   );
 
   body.innerHTML = `
-    <!-- 4 Kartu KPI Utama Pendapatan Klaim -->
+    <!-- 1. 4 Kartu KPI Utama Pendapatan Klaim -->
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
       <div class="glass-card no-lift rounded-3xl p-5 border-l-4 border-sky-500">
         <div class="flex items-center justify-between">
@@ -548,7 +562,44 @@ function renderCasemixDashboardTab(body) {
       </div>
     </div>
 
-    <!-- PANEL ANALISIS: PERBANDINGAN TARIF RS (BILLING) VS PENGAJUAN INA-CBGS & CAIR -->
+    <!-- 2. GRAFIK PENDAPATAN TERKLAIM VS PENDING (DIPINDAH KE ATAS) -->
+    <div class="glass-card no-lift rounded-3xl p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-extrabold" style="color: var(--text-primary)">Grafik Pendapatan Terklaim vs Pending per Bulan (${casemixState.year})</h3>
+          <p class="text-xs" style="color: var(--text-muted)">Klik batang bulan di bawah untuk melihat rincian spesifik bulan tersebut.</p>
+        </div>
+        <div class="flex items-center gap-3 text-[11px] font-bold" style="color: var(--text-secondary)">
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Disetujui</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Pending</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Tidak Layak</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-12 gap-2 items-end h-52 pt-4 px-2 border-b" style="border-color: var(--card-divider)">
+        ${monthlySummaries.map(item => {
+          const hDisetujui = Math.round((item.disetujuiTotal / maxMonthlyVal) * 100);
+          const hPending = Math.round((item.pendingAktif / maxMonthlyVal) * 100);
+          const hTdkLayak = Math.round((item.tidakLayakTotal / maxMonthlyVal) * 100);
+          const monthPctCair = item.pengajuanAwal > 0 ? ((item.disetujuiTotal / item.pengajuanAwal) * 100).toFixed(1) : '0.0';
+          const isSelected = casemixState.bulan === item.bulan;
+          return `
+            <div onclick="changeCasemixFilter('bulan', '${isSelected ? 'ALL' : item.bulan}')"
+              title="${item.bulan}: Tarif RS ${formatRpCasemix(item.tarifRsAwal)} | Pengajuan ${formatRpCasemix(item.pengajuanAwal)} | Terklaim ${formatRpCasemix(item.disetujuiTotal)} (${monthPctCair}%) | Pending ${formatRpCasemix(item.pendingAktif)}"
+              class="cursor-pointer group flex flex-col items-center h-full justify-end">
+              <div class="w-full max-w-[34px] flex flex-col-reverse rounded-t-xl overflow-hidden transition-transform group-hover:scale-105 ${isSelected ? 'ring-2 ring-emerald-500' : ''}" style="height: 85%;">
+                <div style="height: ${hDisetujui}%" class="bg-emerald-500 w-full transition-all"></div>
+                <div style="height: ${hPending}%" class="bg-amber-400 w-full transition-all"></div>
+                <div style="height: ${hTdkLayak}%" class="bg-rose-500 w-full transition-all"></div>
+              </div>
+              <span class="mt-2 text-[10px] font-extrabold ${isSelected ? 'text-emerald-600' : ''}" style="${isSelected ? '' : 'color: var(--text-muted)'}">${item.bulan.slice(0, 3)}</span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
+    <!-- 3. PANEL ANALISIS: PERBANDINGAN TARIF RS (BILLING) VS PENGAJUAN INA-CBGS & CAIR -->
     <div class="glass-card no-lift rounded-3xl p-5 space-y-4 border-l-4 border-indigo-500 !overflow-visible">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -651,7 +702,7 @@ function renderCasemixDashboardTab(body) {
       </div>
     </div>
 
-    <!-- Panel Rincian Cepat Untuk Laporan ke Direktur (Rawat Jalan vs Rawat Inap + Perbandingan Bulan Lalu) -->
+    <!-- 4. Panel Rincian Cepat Untuk Laporan ke Direktur (Rawat Jalan vs Rawat Inap + Perbandingan Bulan Lalu) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
       <div class="lg:col-span-7 glass-card no-lift rounded-3xl p-5 space-y-4">
         <div class="flex items-center justify-between">
@@ -728,7 +779,7 @@ function renderCasemixDashboardTab(body) {
       </div>
     </div>
 
-    <!-- Progres Pencairan Tahap 1 sampai Tahap 5 -->
+    <!-- 5. Progres Pencairan Tahap 1 sampai Tahap 5 -->
     <div class="glass-card no-lift rounded-3xl p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -771,43 +822,6 @@ function renderCasemixDashboardTab(body) {
                   <span class="font-bold">${formatShortRp(st.tidakLayak)}</span>
                 </div>
               </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-    </div>
-
-    <!-- Grafik Perbandingan Bulanan -->
-    <div class="glass-card no-lift rounded-3xl p-5 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 class="text-sm font-extrabold" style="color: var(--text-primary)">Grafik Pendapatan Terklaim vs Pending per Bulan (${casemixState.year})</h3>
-          <p class="text-xs" style="color: var(--text-muted)">Klik batang bulan di bawah untuk melihat rincian spesifik bulan tersebut.</p>
-        </div>
-        <div class="flex items-center gap-3 text-[11px] font-bold">
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Disetujui</span>
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Pending</span>
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Tidak Layak</span>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-12 gap-2 items-end h-52 pt-6 px-2 border-b" style="border-color: var(--card-divider)">
-        ${monthlySummaries.map(item => {
-          const hDisetujui = Math.round((item.disetujuiTotal / maxMonthlyVal) * 100);
-          const hPending = Math.round((item.pendingAktif / maxMonthlyVal) * 100);
-          const hTdkLayak = Math.round((item.tidakLayakTotal / maxMonthlyVal) * 100);
-          const monthPctCair = item.pengajuanAwal > 0 ? ((item.disetujuiTotal / item.pengajuanAwal) * 100).toFixed(1) : '0.0';
-          const isSelected = casemixState.bulan === item.bulan;
-          return `
-            <div onclick="changeCasemixFilter('bulan', '${isSelected ? 'ALL' : item.bulan}')"
-              title="${item.bulan}: Tarif RS ${formatRpCasemix(item.tarifRsAwal)} | Pengajuan ${formatRpCasemix(item.pengajuanAwal)} | Terklaim ${formatRpCasemix(item.disetujuiTotal)} (${monthPctCair}%) | Pending ${formatRpCasemix(item.pendingAktif)}"
-              class="cursor-pointer group flex flex-col items-center h-full justify-end">
-              <div class="w-full max-w-[34px] flex flex-col-reverse rounded-t-xl overflow-hidden transition-transform group-hover:scale-105 ${isSelected ? 'ring-2 ring-emerald-500' : ''}" style="height: 85%;">
-                <div style="height: ${hDisetujui}%" class="bg-emerald-500 w-full transition-all"></div>
-                <div style="height: ${hPending}%" class="bg-amber-400 w-full transition-all"></div>
-                <div style="height: ${hTdkLayak}%" class="bg-rose-500 w-full transition-all"></div>
-              </div>
-              <span class="mt-2 text-[10px] font-extrabold ${isSelected ? 'text-emerald-600' : ''}" style="${isSelected ? '' : 'color: var(--text-muted)'}">${item.bulan.slice(0, 3)}</span>
             </div>
           `;
         }).join('')}

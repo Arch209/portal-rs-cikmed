@@ -420,8 +420,8 @@ const DOCUMENTS_DATA = [
     icon: 'hard-drive',
     iconBg: 'bg-gradient-to-br from-teal-500 to-cyan-600',
     description: 'Repositori terpusat dokumen scan berkapasitas besar RS Cikarang Medika. Wajib mengaktifkan Radmin VPN sebelum membuka.',
-    pathInfo: 'http://26.101.65.134/login?redirect=/files/',
-    docUrl: 'http://26.101.65.134/login?redirect=/files/',
+    pathInfo: 'https://files.kandangserver.my.id',
+    docUrl: 'https://files.kandangserver.my.id',
     requiresRadmin: true
   }
 ];

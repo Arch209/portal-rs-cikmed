@@ -11,6 +11,12 @@ let hrState = {
   hasSignature: false,
   submitting: false,
   lastResult: null,
+  // State TTD HRD
+  hrdTtdCanvas: null,
+  hrdTtdCtx: null,
+  hrdIsDrawing: false,
+  hrdHasSignature: false,
+  hrdQrMode: false,
   // State Dashboard HRD
   allRecords: [],
   loadingDashboard: false,
@@ -26,8 +32,9 @@ let hrState = {
   updatingStatusId: '',
   deletingRecordId: '',
   deleteModalRecord: null,
-  deleteAuthInput: sessionStorage.getItem('cikmed_hrd_pin') || '',
-  hrdPinUnlocked: sessionStorage.getItem('cikmed_hrd_pin') || ''
+  deleteAuthInput: '',
+  detailAuthRecord: null,
+  detailAuthInput: ''
 };
 
 const HR_UNITS = [
@@ -53,6 +60,9 @@ const HR_JENIS_CUTI_LIST = [
   'Cuti Melahirkan',
   'Cuti Alasan Penting'
 ];
+
+// Bersihkan sisa sandi lama dari sessionStorage jika sebelumnya sempat tersimpan
+try { sessionStorage.removeItem('cikmed_hrd_pin'); } catch (e) {}
 
 function openHrWorkspace(modeOrForm = 'form') {
   if (modeOrForm === 'hrd' || modeOrForm === 'dashboard') {
@@ -280,61 +290,22 @@ async function fetchHrDashboardData(showSuccessToast = false) {
   }
 }
 
-async function updateHrRecordStatus(uid, newStatus) {
-  const rec = hrState.allRecords.find(r => r.uid === uid);
-  if (!rec) return;
-
-  hrState.updatingStatusId = uid;
-  renderHrWorkspace();
-
-  try {
-    const res = await fetch(HR_API_URL, {
-      method: 'POST',
-      body: JSON.stringify({
-        action: 'updateStatus',
-        sheetName: rec.sheetName,
-        rowIndex: rec.rowIndex,
-        newStatus: newStatus
-      })
-    });
-    const json = await res.json();
-    if (!json || json.success === false) {
-      throw new Error(json?.error || 'Gagal memperbarui status.');
-    }
-
-    rec.status = newStatus;
-    rec.raw['Status'] = newStatus;
-    if (hrState.selectedDetailRecord && hrState.selectedDetailRecord.uid === uid) {
-      hrState.selectedDetailRecord.status = newStatus;
-    }
-    showToast(`Status ${rec.namaPemohon} diubah menjadi "${newStatus}".`, 'teal');
-  } catch (err) {
-    showToast('Gagal update status: ' + err.message, 'rose');
-  } finally {
-    hrState.updatingStatusId = '';
-    renderHrWorkspace();
-  }
-}
-
 function openHrDeleteModal(uid) {
   const rec = hrState.allRecords.find(r => r.uid === uid);
   if (!rec) return;
   hrState.deleteModalRecord = rec;
-  hrState.deleteAuthInput = hrState.hrdPinUnlocked || sessionStorage.getItem('cikmed_hrd_pin') || '';
+  hrState.deleteAuthInput = '';
   renderHrWorkspace();
   setTimeout(() => {
     const inp = document.getElementById('hr-delete-auth-input');
-    if (inp) {
-      inp.focus();
-      if (inp.value) inp.select();
-    }
+    if (inp) inp.focus();
   }, 30);
 }
 
 function closeHrDeleteModal() {
   if (hrState.deletingRecordId) return;
   hrState.deleteModalRecord = null;
-  hrState.deleteAuthInput = hrState.hrdPinUnlocked || '';
+  hrState.deleteAuthInput = '';
   renderHrWorkspace();
 }
 
@@ -354,8 +325,6 @@ async function confirmDeleteHrRecord(event) {
 
   if (kode !== 'hrd2026') {
     showToast('Sandi HRD salah! Gunakan sandi otorisasi HRD.', 'rose');
-    sessionStorage.removeItem('cikmed_hrd_pin');
-    hrState.hrdPinUnlocked = '';
     hrState.deleteAuthInput = '';
     if (inp) {
       inp.value = '';
@@ -383,14 +352,11 @@ async function confirmDeleteHrRecord(event) {
       throw new Error(json?.error || 'Gagal menghapus data.');
     }
 
-    sessionStorage.setItem('cikmed_hrd_pin', kode);
-    hrState.hrdPinUnlocked = kode;
-
     if (hrState.selectedDetailRecord && hrState.selectedDetailRecord.uid === rec.uid) {
       hrState.selectedDetailRecord = null;
     }
     hrState.deleteModalRecord = null;
-    hrState.deleteAuthInput = kode;
+    hrState.deleteAuthInput = '';
 
     showToast(json.message || `Data "${rec.namaPemohon}" berhasil dihapus.`, 'rose');
     await fetchHrDashboardData(false);
@@ -458,12 +424,59 @@ function resetHrDashboardFilters() {
 function openHrRecordDetailModal(uid) {
   const rec = hrState.allRecords.find(r => r.uid === uid);
   if (!rec) return;
-  hrState.selectedDetailRecord = rec;
+
+  hrState.detailAuthRecord = rec;
+  hrState.detailAuthInput = '';
   renderHrWorkspace();
+  setTimeout(() => {
+    const inp = document.getElementById('hr-detail-auth-input');
+    if (inp) inp.focus();
+  }, 30);
+}
+
+function closeHrDetailAuthModal() {
+  hrState.detailAuthRecord = null;
+  hrState.detailAuthInput = '';
+  renderHrWorkspace();
+}
+
+function confirmOpenHrDetail(event) {
+  if (event) event.preventDefault();
+  const rec = hrState.detailAuthRecord;
+  if (!rec) return;
+
+  const inp = document.getElementById('hr-detail-auth-input');
+  const kode = (inp ? inp.value : hrState.detailAuthInput).trim();
+
+  if (!kode) {
+    showToast('Masukkan sandi HRD terlebih dahulu.', 'rose');
+    if (inp) inp.focus();
+    return;
+  }
+
+  if (kode !== 'hrd2026') {
+    showToast('Sandi HRD salah! Akses detail & update status hanya untuk HRD.', 'rose');
+    hrState.detailAuthInput = '';
+    if (inp) {
+      inp.value = '';
+      inp.focus();
+    }
+    return;
+  }
+
+  hrState.detailAuthInput = '';
+  hrState.detailAuthRecord = null;
+  hrState.selectedDetailRecord = rec;
+  hrState.hrdHasSignature = false;
+  renderHrWorkspace();
+  setTimeout(initHrdCanvas, 40);
 }
 
 function closeHrRecordDetailModal() {
   hrState.selectedDetailRecord = null;
+  hrState.detailAuthInput = '';
+  hrState.deleteAuthInput = '';
+  hrState.hrdHasSignature = false;
   renderHrWorkspace();
 }
 
@@ -533,26 +546,11 @@ function renderHrDashboardHtml() {
   const all = hrState.allRecords;
   const filtered = getFilteredHrRecords();
 
-  const countByForm = (code) => all.filter(r => r.jenisForm === code).length;
-  const countCutiPegawai = countByForm('cuti_pegawai');
-  const countCutiDokter = countByForm('cuti_dokter');
-  const countTelat = countByForm('telat_pegawai') + countByForm('telat_dokter');
-  const countJadwal = countByForm('jadwal_dokter');
-  const countResign = countByForm('resign_pegawai') + countByForm('resign_dokter');
-  const countPending = all.filter(r => r.status.toLowerCase().includes('menunggu')).length;
-
-  const cutiBreakdownHtml = HR_JENIS_CUTI_LIST.map(jc => {
-    const total = all.filter(r => r.jenisCuti.toLowerCase() === jc.toLowerCase()).length;
-    const isActive = hrState.filterJenisCuti.toLowerCase() === jc.toLowerCase();
-    return `
-      <button type="button" onclick="updateHrFilter('filterJenisCuti', '${isActive ? 'all' : jc}')"
-        class="px-3.5 py-2.5 rounded-2xl border text-left transition-all ${isActive ? 'bg-sky-600 text-white border-sky-600 shadow-md' : 'bg-slate-500/5 hover:bg-slate-500/10'}"
-        style="${isActive ? '' : 'border-color: var(--card-divider)'}">
-        <p class="text-[11px] font-semibold ${isActive ? 'text-sky-100' : ''}" style="${isActive ? '' : 'color: var(--text-muted)'}">${jc}</p>
-        <p class="text-lg font-extrabold mt-0.5 ${isActive ? 'text-white' : ''}" style="${isActive ? '' : 'color: var(--text-primary)'}">${total} <span class="text-[11px] font-normal">Ajuan</span></p>
-      </button>
-    `;
-  }).join('');
+  const countByStatus = (keyword) => all.filter(r => (r.status || '').toLowerCase().includes(keyword)).length;
+  const countPending = countByStatus('menunggu');
+  const countDisetujui = countByStatus('setuju');
+  const countDitolak = countByStatus('tolak');
+  const countTercatat = countByStatus('catat');
 
   const tableRowsHtml = hrState.loadingDashboard
     ? `<tr><td colspan="6" class="text-center py-10 text-xs" style="color: var(--text-muted)"><div class="w-6 h-6 border-2 border-sky-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>Memuat data dari 7 sheet HR &amp; Pelayanan Medis...</td></tr>`
@@ -561,7 +559,6 @@ function renderHrDashboardHtml() {
       : filtered.length === 0
         ? `<tr><td colspan="6" class="text-center py-10 text-xs" style="color: var(--text-muted)">Tidak ada data pengajuan yang sesuai dengan filter.</td></tr>`
         : filtered.map(rec => {
-          const isUpdating = hrState.updatingStatusId === rec.uid;
           return `
             <tr class="hover:bg-slate-500/5 transition-colors">
               <td class="px-3.5 py-3 align-top whitespace-nowrap">
@@ -586,23 +583,19 @@ function renderHrDashboardHtml() {
                   : ''}
               </td>
               <td class="px-3.5 py-3 align-top whitespace-nowrap">
-                <select ${isUpdating ? 'disabled' : ''} onchange="updateHrRecordStatus('${rec.uid}', this.value)"
-                  class="px-2.5 py-1 rounded-xl border text-[11px] font-bold cursor-pointer ${getHrStatusBadgeClass(rec.status)}">
-                  <option value="Menunggu Approval" ${rec.status === 'Menunggu Approval' ? 'selected' : ''}>Menunggu Approval</option>
-                  <option value="Disetujui" ${rec.status === 'Disetujui' ? 'selected' : ''}>Disetujui</option>
-                  <option value="Ditolak" ${rec.status === 'Ditolak' ? 'selected' : ''}>Ditolak</option>
-                  <option value="Tercatat" ${rec.status === 'Tercatat' ? 'selected' : ''}>Tercatat</option>
-                </select>
+                <span class="inline-flex items-center px-3 py-1 rounded-full border text-[11px] font-bold ${getHrStatusBadgeClass(rec.status)}">
+                  ${escapeHrHtml(rec.status)}
+                </span>
               </td>
               <td class="px-3.5 py-3 align-top text-center whitespace-nowrap">
                 <div class="inline-flex items-center gap-1">
                   ${rec.pdfUrl
-                    ? `<a href="${escapeHrHtml(rec.pdfUrl)}" target="_blank" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-700" title="Buka PDF Pengajuan">PDF</a>`
+                    ? `<a href="${escapeHrHtml(rec.pdfUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-700" title="Buka PDF Pengajuan">PDF</a>`
                     : `<span class="px-2 py-1 rounded-lg bg-slate-500/10 text-[10px]" style="color: var(--text-muted)">No PDF</span>`}
                   ${rec.lampiranUrl
-                    ? `<a href="${escapeHrHtml(rec.lampiranUrl)}" target="_blank" class="px-2 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-bold hover:bg-sky-700" title="Lihat Lampiran">Lampiran</a>`
+                    ? `<a href="${escapeHrHtml(rec.lampiranUrl)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-bold hover:bg-sky-700" title="Lihat Lampiran">Lampiran</a>`
                     : ''}
-                  <button type="button" onclick="openHrRecordDetailModal('${rec.uid}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-[11px] font-bold hover:bg-slate-700">Detail</button>
+                  <button type="button" onclick="openHrRecordDetailModal('${rec.uid}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-[11px] font-bold hover:bg-slate-700" title="Buka Detail & Update Status (Sandi HRD)">Detail</button>
                   <button type="button" ${hrState.deletingRecordId === rec.uid ? 'disabled' : ''} onclick="openHrDeleteModal('${rec.uid}')"
                     class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 border border-rose-500/30 hover:bg-rose-600 hover:text-white text-[11px] font-bold transition disabled:opacity-50" title="Hapus Data (Sandi HRD)">
                     ${hrState.deletingRecordId === rec.uid ? '...' : 'Hapus'}
@@ -612,6 +605,48 @@ function renderHrDashboardHtml() {
             </tr>
           `;
         }).join('');
+
+  const detailAuthRec = hrState.detailAuthRecord;
+  const detailAuthModalHtml = detailAuthRec ? `
+    <div class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeHrDetailAuthModal()">
+      <form onsubmit="confirmOpenHrDetail(event)" class="bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-2xl bg-slate-900/10 text-slate-800 flex items-center justify-center shrink-0">
+              <i data-lucide="lock" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h4 class="text-sm font-bold text-slate-900">Akses Detail &amp; Update Status</h4>
+              <p class="text-[11px] text-slate-500">Khusus HRD untuk melihat detail &amp; mengubah status</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeHrDetailAuthModal()" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">✕</button>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs space-y-1">
+          <p class="font-bold text-slate-800">${escapeHrHtml(detailAuthRec.namaPemohon)} <span class="font-normal text-slate-500">(${escapeHrHtml(detailAuthRec.formMeta.short)})</span></p>
+          <p class="text-[11px] text-slate-600">${escapeHrHtml(detailAuthRec.unitAtauPoli)} • ${escapeHrHtml(detailAuthRec.periodeText)}</p>
+        </div>
+
+        <div>
+          <label for="hr-detail-auth-input" class="block text-xs font-bold text-slate-700 mb-1.5">Sandi Otorisasi HRD *</label>
+          <input type="password" id="hr-detail-auth-input" required autocomplete="off"
+            value="${escapeHrHtml(hrState.detailAuthInput)}"
+            oninput="hrState.detailAuthInput = this.value"
+            placeholder="Masukkan sandi HRD"
+            class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-800" />
+        </div>
+
+        <div class="pt-1 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeHrDetailAuthModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
+            <span>Buka Detail</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  ` : '';
 
   const detailRec = hrState.selectedDetailRecord;
   const detailModalHtml = detailRec ? `
@@ -628,7 +663,14 @@ function renderHrDashboardHtml() {
 
         <div class="space-y-2 text-xs">
           ${Object.entries(detailRec.raw)
-            .filter(([k]) => !k.startsWith('_') && k !== 'Link PDF' && k !== 'Lampiran Berkas')
+            .filter(([k, v]) => {
+              if (k.startsWith('_')) return false;
+              if (k === 'Link PDF' || k === 'Lampiran Berkas' || k === 'Nama HRD') return false;
+              const s = String(v || '');
+              if (s.includes('drive.google.com') || s.startsWith('data:image/')) return false;
+              if (k === 'Alasan Penolakan' && !s.trim()) return false;
+              return true;
+            })
             .map(([k, v]) => `
               <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100">
                 <span class="text-slate-500 shrink-0">${escapeHrHtml(k)}:</span>
@@ -637,21 +679,42 @@ function renderHrDashboardHtml() {
             `).join('')}
         </div>
 
+        <!-- Bagian TTD HRD -->
+        <div class="pt-3 border-t border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-bold text-slate-800">Tanda Tangan HRD (Wajib saat Disetujui/Ditolak)</label>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="openHrQrTtdModal('hrd')" class="px-2.5 py-1 rounded-xl bg-sky-600 text-white text-[11px] font-bold hover:bg-sky-700 cursor-pointer">
+                QR TTD HP
+              </button>
+              <button type="button" onclick="clearHrdSignature()" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-rose-600 text-[11px] font-bold cursor-pointer">
+                Hapus
+              </button>
+            </div>
+          </div>
+          <input type="text" id="hrd-approver-name" placeholder="Nama Pejabat / Staff HRD (opsional)"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-slate-800" />
+          <canvas id="hrd-ttd-canvas" class="w-full h-[140px] rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 block touch-none cursor-crosshair"></canvas>
+        </div>
+
         <div class="pt-2 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-1.5">
             <span class="text-xs font-bold text-slate-600">Status:</span>
-            <select onchange="updateHrRecordStatus('${detailRec.uid}', this.value)"
+            <select id="hrd-detail-status-select"
               class="px-2.5 py-1.5 rounded-xl border text-xs font-bold ${getHrStatusBadgeClass(detailRec.status)}">
               <option value="Menunggu Approval" ${detailRec.status === 'Menunggu Approval' ? 'selected' : ''}>Menunggu Approval</option>
               <option value="Disetujui" ${detailRec.status === 'Disetujui' ? 'selected' : ''}>Disetujui</option>
               <option value="Ditolak" ${detailRec.status === 'Ditolak' ? 'selected' : ''}>Ditolak</option>
               <option value="Tercatat" ${detailRec.status === 'Tercatat' ? 'selected' : ''}>Tercatat</option>
             </select>
+            <button type="button" ${hrState.updatingStatusId === detailRec.uid ? 'disabled' : ''} onclick="saveHrdApprovalWithTtd('${detailRec.uid}')"
+              class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold disabled:opacity-50">
+              ${hrState.updatingStatusId === detailRec.uid ? 'Menyimpan...' : 'Simpan & Update PDF'}
+            </button>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openHrDeleteModal('${detailRec.uid}')" class="px-3.5 py-2 rounded-xl bg-rose-500/15 text-rose-600 border border-rose-500/30 hover:bg-rose-600 hover:text-white text-xs font-bold transition">🗑️ Hapus</button>
-            ${detailRec.lampiranUrl ? `<a href="${escapeHrHtml(detailRec.lampiranUrl)}" target="_blank" class="px-3.5 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold">📎 Lampiran</a>` : ''}
-            ${detailRec.pdfUrl ? `<a href="${escapeHrHtml(detailRec.pdfUrl)}" target="_blank" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">📄 Buka PDF</a>` : ''}
+            ${detailRec.pdfUrl ? `<a href="${escapeHrHtml(detailRec.pdfUrl)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">📄 Buka PDF</a>` : `<span class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold">PDF Belum Ada</span>`}
             <button type="button" onclick="closeHrRecordDetailModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Tutup</button>
           </div>
         </div>
@@ -704,46 +767,27 @@ function renderHrDashboardHtml() {
 
   return `
     <div class="space-y-6">
-      <!-- KPI Cards Ringkasan -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
-        <div onclick="updateHrFilter('filterFormType', 'all')" class="cursor-pointer glass-card rounded-2xl p-3.5 border ${hrState.filterFormType === 'all' ? 'border-slate-900 ring-2 ring-slate-900/20' : ''}">
+      <!-- KPI Cards Ringkasan Status -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div onclick="updateHrFilter('filterStatus', 'all')" class="cursor-pointer glass-card rounded-2xl p-3.5 border ${hrState.filterStatus === 'all' ? 'border-slate-900 ring-2 ring-slate-900/20' : ''}">
           <p class="text-[11px] font-bold" style="color: var(--text-muted)">Total Semua</p>
           <p class="text-2xl font-extrabold mt-1" style="color: var(--text-primary)">${all.length}</p>
         </div>
         <div onclick="updateHrFilter('filterStatus', hrState.filterStatus === 'Menunggu Approval' ? 'all' : 'Menunggu Approval')" class="cursor-pointer glass-card rounded-2xl p-3.5 border ${hrState.filterStatus === 'Menunggu Approval' ? 'border-amber-600 ring-2 ring-amber-500/25' : ''}">
-          <p class="text-[11px] font-bold text-amber-600">Menunggu Acc</p>
+          <p class="text-[11px] font-bold text-amber-600">Menunggu Approval</p>
           <p class="text-2xl font-extrabold mt-1" style="color: var(--text-primary)">${countPending}</p>
         </div>
-        <div onclick="updateHrFilter('filterFormType', 'cuti_pegawai')" class="cursor-pointer glass-card rounded-2xl p-3.5 border ${hrState.filterFormType === 'cuti_pegawai' ? 'border-sky-600 ring-2 ring-sky-500/25' : ''}">
-          <p class="text-[11px] font-bold text-sky-600">Cuti Pegawai</p>
-          <p class="text-2xl font-extrabold mt-1" style="color: var(--text-primary)">${countCutiPegawai}</p>
+        <div onclick="updateHrFilter('filterStatus', hrState.filterStatus === 'Disetujui' ? 'all' : 'Disetujui')" class="cursor-pointer glass-card rounded-2xl p-3.5 border ${hrState.filterStatus === 'Disetujui' ? 'border-emerald-600 ring-2 ring-emerald-500/25' : ''}">
+          <p class="text-[11px] font-bold text-emerald-600">Disetujui</p>
+          <p class="text-2xl font-extrabold mt-1" style="color: var(--text-primary)">${countDisetujui}</p>
         </div>
-        <div onclick="updateHrFilter('filterFormType', 'cuti_dokter')" class="cursor-pointer glass-card rounded-2xl p-3.5 border ${hrState.filterFormType === 'cuti_dokter' ? 'border-indigo-600 ring-2 ring-indigo-500/25' : ''}">
-          <p class="text-[11px] font-bold text-indigo-600">Cuti Dokter</p>
-          <p class="text-2xl font-extrabold mt-1" style="color: var(--text-primary)">${countCutiDokter}</p>
+        <div onclick="updateHrFilter('filterStatus', hrState.filterStatus === 'Ditolak' ? 'all' : 'Ditolak')" class="cursor-pointer glass-card rounded-2xl p-3.5 border ${hrState.filterStatus === 'Ditolak' ? 'border-rose-600 ring-2 ring-rose-500/25' : ''}">
+          <p class="text-[11px] font-bold text-rose-600">Ditolak</p>
+          <p class="text-2xl font-extrabold mt-1" style="color: var(--text-primary)">${countDitolak}</p>
         </div>
-        <div onclick="updateHrFilter('filterFormType', 'telat_all')" class="cursor-pointer glass-card rounded-2xl p-3.5 border ${hrState.filterFormType === 'telat_all' ? 'border-orange-600 ring-2 ring-orange-500/25' : ''}">
-          <p class="text-[11px] font-bold text-orange-600">Izin Terlambat</p>
-          <p class="text-2xl font-extrabold mt-1" style="color: var(--text-primary)">${countTelat}</p>
-        </div>
-        <div onclick="updateHrFilter('filterFormType', 'jadwal_dokter')" class="cursor-pointer glass-card rounded-2xl p-3.5 border ${hrState.filterFormType === 'jadwal_dokter' ? 'border-purple-600 ring-2 ring-purple-500/25' : ''}">
-          <p class="text-[11px] font-bold text-purple-600">Jadwal Dokter</p>
-          <p class="text-2xl font-extrabold mt-1" style="color: var(--text-primary)">${countJadwal}</p>
-        </div>
-        <div onclick="updateHrFilter('filterFormType', 'resign_all')" class="cursor-pointer glass-card rounded-2xl p-3.5 border ${hrState.filterFormType === 'resign_all' ? 'border-rose-600 ring-2 ring-rose-500/25' : ''}">
-          <p class="text-[11px] font-bold text-rose-600">Resign</p>
-          <p class="text-2xl font-extrabold mt-1" style="color: var(--text-primary)">${countResign}</p>
-        </div>
-      </div>
-
-      <!-- Breakdown Jenis Cuti Pegawai -->
-      <div class="glass-card no-lift rounded-3xl p-5">
-        <div class="flex items-center justify-between mb-3">
-          <h4 class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-secondary)">Rincian Berdasarkan Jenis Cuti Pegawai (Klik untuk Filter)</h4>
-          ${hrState.filterJenisCuti !== 'all' ? `<button type="button" onclick="updateHrFilter('filterJenisCuti', 'all')" class="text-[11px] font-bold text-rose-600 hover:underline">✕ Hapus Filter Jenis Cuti</button>` : ''}
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          ${cutiBreakdownHtml}
+        <div onclick="updateHrFilter('filterStatus', hrState.filterStatus === 'Tercatat' ? 'all' : 'Tercatat')" class="cursor-pointer glass-card rounded-2xl p-3.5 border ${hrState.filterStatus === 'Tercatat' ? 'border-sky-600 ring-2 ring-sky-500/25' : ''}">
+          <p class="text-[11px] font-bold text-sky-600">Tercatat</p>
+          <p class="text-2xl font-extrabold mt-1" style="color: var(--text-primary)">${countTercatat}</p>
         </div>
       </div>
 
@@ -842,13 +886,14 @@ function renderHrDashboardHtml() {
         </div>
       </div>
     </div>
+    ${detailAuthModalHtml}
     ${detailModalHtml}
     ${deleteModalHtml}
   `;
 }
 
 // ============================================================================
-// SINKRONISASI TTD VIA SCAN QR HP
+// SINKRONISASI TTD VIA SCAN QR HP (PEMOHON & HRD)
 // ============================================================================
 function checkHrMobileTtdParam() {
   const params = new URLSearchParams(window.location.search);
@@ -866,49 +911,226 @@ function checkHrMobileTtdParam() {
   return true;
 }
 
-function getHrPortalBaseUrl() {
-  const basePath = window.location.pathname.replace(/\/[^\/]*$/, '/');
-  return window.location.origin + basePath + 'ttd.html';
-}
+function openHrQrTtdModal(target = 'pemohon') {
+  hrState.hrdQrMode = (target === 'hrd');
 
-function openHrQrTtdModal() {
-  if (!hrState.selectedForm) {
-    alert('Pilih jenis formulir terlebih dahulu.');
-    return;
+  let nama = 'Pemohon';
+  let unit = '-';
+  let formLabel = 'Pengajuan HR';
+  let alasan = '-';
+
+  if (target === 'hrd') {
+    const rec = hrState.selectedDetailRecord;
+    if (!rec) return;
+    nama = `HRD (Approval: ${rec.namaPemohon})`;
+    unit = rec.unitAtauPoli || '-';
+    formLabel = rec.formMeta ? rec.formMeta.label : 'Approval HRD';
+    alasan = rec.alasan || '-';
+  } else {
+    if (!hrState.selectedForm) {
+      alert('Pilih jenis formulir terlebih dahulu.');
+      return;
+    }
+    const formEl = document.querySelector('#workspace-container form') || document.querySelector('form');
+    const fd = formEl ? new FormData(formEl) : new FormData();
+    nama = (fd.get('nama') || fd.get('namaDokter') || 'Pemohon').toString().trim();
+    unit = (fd.get('unit') || fd.get('spesialis') || '-').toString().trim();
+    alasan = (fd.get('alasan') || '-').toString().trim();
+    const meta = HR_FORM_OPTIONS.find(o => o.value === hrState.selectedForm);
+    formLabel = meta ? meta.label : 'Pengajuan HR';
   }
 
-  const formEl = document.querySelector('#workspace-container form') || document.querySelector('form');
-  const fd = formEl ? new FormData(formEl) : new FormData();
-  const nama = (fd.get('nama') || fd.get('namaDokter') || 'Pemohon').toString().trim();
-  const unit = (fd.get('unit') || fd.get('spesialis') || '-').toString().trim();
-  const alasan = (fd.get('alasan') || '-').toString().trim();
-  const meta = HR_FORM_OPTIONS.find(o => o.value === hrState.selectedForm);
-
-  const token = 'HR' + Date.now().toString(36).toUpperCase();
+  const token = (target === 'hrd' ? 'HRD' : 'HR') + Date.now().toString(36).toUpperCase();
   hrState.qrSessionToken = token;
   hrState.qrModalOpen = true;
 
-  // URL pendek agar kamera HP langsung mendeteksi sebagai link browser (tanpa copas)
   const basePath = window.location.pathname.replace(/\/[^\/]*$/, '/');
   hrState.qrScanUrl = `${window.location.origin}${basePath}ttd.html#${token}`;
 
-  // Kirim ringkasan data form ke cache Apps Script untuk ditampilkan di HP
   fetch(HR_API_URL, {
     method: 'POST',
     body: JSON.stringify({
       action: 'initTtdSession',
       token: token,
-      meta: {
-        nama: nama || 'Pemohon',
-        unit: unit || '-',
-        formLabel: meta ? meta.label : 'Pengajuan HR',
-        keterangan: alasan || '-'
-      }
+      meta: { nama, unit, formLabel, keterangan: alasan }
     })
   }).catch(() => {});
 
   renderHrQrModalOverlay();
-  startHrTtdPolling(token);
+  startHrTtdPolling(token, target);
+}
+
+function startHrTtdPolling(token, target = 'pemohon') {
+  if (hrState.qrPollingTimer) clearInterval(hrState.qrPollingTimer);
+
+  hrState.qrPollingTimer = setInterval(async () => {
+    if (!hrState.qrModalOpen || hrState.qrSessionToken !== token) {
+      clearInterval(hrState.qrPollingTimer);
+      return;
+    }
+    try {
+      const res = await fetch(`${HR_API_URL}?action=getTtd&token=${encodeURIComponent(token)}&t=${Date.now()}`);
+      const json = await res.json();
+      if (json && json.success && json.found && json.ttdDataUrl) {
+        clearInterval(hrState.qrPollingTimer);
+        hrState.qrPollingTimer = null;
+        if (target === 'hrd') {
+          applyRemoteTtdToHrdCanvas(json.ttdDataUrl);
+        } else {
+          applyRemoteTtdToCanvas(json.ttdDataUrl);
+        }
+        closeHrQrTtdModal();
+        if (typeof playSoftChime === 'function') playSoftChime();
+        if (typeof showToast === 'function') showToast(`Tanda tangan ${target === 'hrd' ? 'HRD' : 'pemohon'} dari HP berhasil masuk!`, 'teal');
+      }
+    } catch (e) {}
+  }, 2500);
+}
+
+function initHrdCanvas() {
+  const canvas = document.getElementById('hrd-ttd-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width > 0 ? rect.width : 420;
+  canvas.height = 140;
+
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  hrState.hrdTtdCanvas = canvas;
+  hrState.hrdTtdCtx = ctx;
+  hrState.hrdIsDrawing = false;
+  hrState.hrdHasSignature = false;
+
+  const getPos = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+
+  canvas.onpointerdown = (e) => {
+    hrState.hrdIsDrawing = true;
+    const pos = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(pos.x, pos.y);
+  };
+  canvas.onpointermove = (e) => {
+    if (!hrState.hrdIsDrawing) return;
+    const pos = getPos(e);
+    ctx.lineTo(pos.x, pos.y);
+    ctx.stroke();
+    hrState.hrdHasSignature = true;
+  };
+  window.addEventListener('pointerup', () => {
+    if (!hrState.hrdIsDrawing) return;
+    hrState.hrdIsDrawing = false;
+    ctx.closePath();
+  });
+}
+
+function clearHrdSignature() {
+  if (!hrState.hrdTtdCanvas || !hrState.hrdTtdCtx) return;
+  hrState.hrdTtdCtx.clearRect(0, 0, hrState.hrdTtdCanvas.width, hrState.hrdTtdCanvas.height);
+  hrState.hrdHasSignature = false;
+}
+
+function applyRemoteTtdToHrdCanvas(dataUrl) {
+  const canvas = document.getElementById('hrd-ttd-canvas') || hrState.hrdTtdCanvas;
+  if (!canvas) return;
+  if (canvas.width === 0) {
+    canvas.width = canvas.offsetWidth || 420;
+    canvas.height = 140;
+  }
+  const ctx = canvas.getContext('2d');
+  const img = new Image();
+  img.onload = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const ratio = Math.min(canvas.width / img.width, canvas.height / img.height);
+    const w = img.width * ratio;
+    const h = img.height * ratio;
+    ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+    hrState.hrdTtdCanvas = canvas;
+    hrState.hrdTtdCtx = ctx;
+    hrState.hrdHasSignature = true;
+  };
+  img.src = dataUrl;
+}
+
+async function getKopSuratBase64() {
+  try {
+    const res = await fetch('bg/kop_surat.png');
+    if (!res.ok) return '';
+    const blob = await res.blob();
+    return await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result || '');
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return '';
+  }
+}
+
+async function saveHrdApprovalWithTtd(uid) {
+  const rec = hrState.allRecords.find(r => r.uid === uid);
+  if (!rec) return;
+
+  const sel = document.getElementById('hrd-detail-status-select');
+  const newStatus = sel ? sel.value : rec.status;
+  const namaHrdEl = document.getElementById('hrd-approver-name');
+  const namaHrd = namaHrdEl ? namaHrdEl.value.trim() : '';
+
+  if ((newStatus === 'Disetujui' || newStatus === 'Ditolak') && !hrState.hrdHasSignature) {
+    showToast('Silakan bubuhkan Tanda Tangan HRD (langsung atau via Scan QR HP) terlebih dahulu.', 'rose');
+    return;
+  }
+
+  hrState.updatingStatusId = uid;
+  renderHrWorkspace();
+
+  try {
+    const ttdHrdDataUrl = (hrState.hrdHasSignature && hrState.hrdTtdCanvas)
+      ? hrState.hrdTtdCanvas.toDataURL('image/png')
+      : '';
+
+    const kopSuratDataUrl = await getKopSuratBase64();
+    const res = await fetch(HR_API_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'updateStatus',
+        sheetName: rec.sheetName,
+        rowIndex: rec.rowIndex,
+        newStatus: newStatus,
+        namaHrd: namaHrd || 'HRD RS Cikarang Medika',
+        ttdHrdDataUrl: ttdHrdDataUrl,
+        kopSuratDataUrl: kopSuratDataUrl
+      })
+    });
+    const json = await res.json();
+    if (!json || json.success === false) {
+      throw new Error(json?.error || 'Gagal menyimpan approval HRD.');
+    }
+
+    rec.status = newStatus;
+    rec.raw['Status'] = newStatus;
+    if (json.pdfUrl) {
+      rec.pdfUrl = json.pdfUrl;
+      rec.raw['Link PDF'] = json.pdfUrl;
+    }
+    if (hrState.selectedDetailRecord && hrState.selectedDetailRecord.uid === uid) {
+      hrState.selectedDetailRecord.status = newStatus;
+      if (json.pdfUrl) hrState.selectedDetailRecord.pdfUrl = json.pdfUrl;
+    }
+    showToast(`Status & TTD HRD tersimpan${json.pdfUrl ? ' — PDF diperbarui!' : '.'}`, 'teal');
+  } catch (err) {
+    showToast('Gagal update: ' + err.message, 'rose');
+  } finally {
+    hrState.updatingStatusId = '';
+    renderHrWorkspace();
+    setTimeout(initHrdCanvas, 40);
+  }
 }
 
 function applyRemoteTtdToCanvas(dataUrl) {
@@ -945,30 +1167,6 @@ function closeHrQrTtdModal() {
   const existing = document.getElementById('hr-qr-modal-overlay');
   if (existing) existing.remove();
 }
-
-function startHrTtdPolling(token) {
-  if (hrState.qrPollingTimer) clearInterval(hrState.qrPollingTimer);
-
-  hrState.qrPollingTimer = setInterval(async () => {
-    if (!hrState.qrModalOpen || hrState.qrSessionToken !== token) {
-      clearInterval(hrState.qrPollingTimer);
-      return;
-    }
-    try {
-      const res = await fetch(`${HR_API_URL}?action=getTtd&token=${encodeURIComponent(token)}&t=${Date.now()}`);
-      const json = await res.json();
-      if (json && json.success && json.found && json.ttdDataUrl) {
-        clearInterval(hrState.qrPollingTimer);
-        hrState.qrPollingTimer = null;
-        applyRemoteTtdToCanvas(json.ttdDataUrl);
-        closeHrQrTtdModal();
-        if (typeof playSoftChime === 'function') playSoftChime();
-        if (typeof showToast === 'function') showToast('Tanda tangan dari HP berhasil masuk otomatis!', 'teal');
-      }
-    } catch (e) {}
-  }, 2500);
-}
-
 
 function renderHrQrModalOverlay() {
   const old = document.getElementById('hr-qr-modal-overlay');
@@ -1019,13 +1217,13 @@ function renderMobileTtdScreen() {
         <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
           <div class="w-10 h-10 rounded-2xl bg-sky-600 text-white flex items-center justify-center font-bold text-sm shrink-0">TTD</div>
           <div>
-            <h1 class="text-sm font-bold text-slate-900">Tanda Tangan Digital Pemohon</h1>
+            <h1 class="text-sm font-bold text-slate-900">Tanda Tangan Digital</h1>
             <p class="text-[11px] text-slate-500">RS Cikarang Medika • Sinkronisasi ke PC</p>
           </div>
         </div>
         <div class="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-200/80 text-xs space-y-1.5">
           <div class="flex justify-between gap-2"><span class="text-slate-500">Formulir:</span><span class="font-bold text-sky-800 text-right">${escapeHrHtml(info.formLabel)}</span></div>
-          <div class="flex justify-between gap-2"><span class="text-slate-500">Nama Pemohon:</span><span class="font-bold text-slate-900 text-right">${escapeHrHtml(info.nama)}</span></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">Nama:</span><span class="font-bold text-slate-900 text-right">${escapeHrHtml(info.nama)}</span></div>
           <div class="flex justify-between gap-2"><span class="text-slate-500">Unit / Poli:</span><span class="font-semibold text-slate-800 text-right">${escapeHrHtml(info.unit)}</span></div>
           <div class="pt-1 border-t border-sky-200/60">
             <span class="text-slate-500 block">Keterangan / Alasan:</span>
@@ -1036,7 +1234,7 @@ function renderMobileTtdScreen() {
           <div class="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2">
             <p class="text-2xl">✅</p>
             <p class="text-sm font-bold text-emerald-800">Tanda Tangan Berhasil Terkirim!</p>
-            <p class="text-xs text-emerald-700">Silakan cek layar PC/Laptop Anda—tanda tangan sudah otomatis terisi di formulir.</p>
+            <p class="text-xs text-emerald-700">Silakan cek layar PC/Laptop Anda—tanda tangan sudah otomatis terisi.</p>
           </div>
         ` : `
           <div>
@@ -1109,7 +1307,6 @@ if (checkHrMobileTtdParam()) {
     renderMobileTtdScreen();
   }
 }
-
 
 // ============================================================================
 // FORM PENGAJUAN HR (MODE 'form') & RENDER WORKSPACE UTAMA
@@ -1370,8 +1567,8 @@ function renderHrWorkspace() {
       <p class="font-bold text-emerald-700 text-sm">✅ ${hrState.lastResult.message}</p>
       <div class="flex flex-wrap items-center gap-2">
         ${hrState.lastResult.blobUrl ? `<a href="${hrState.lastResult.blobUrl}" download="${hrState.lastResult.pdfFileName}" class="ios-btn px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i><span>Unduh Ulang PDF</span></a>` : ''}
-        ${hrState.lastResult.pdfUrl ? `<a href="${hrState.lastResult.pdfUrl}" target="_blank" class="ios-btn sec-btn px-3.5 py-2 rounded-xl font-bold flex items-center gap-1.5"><i data-lucide="file-text" class="w-3.5 h-3.5 text-emerald-600"></i><span>Buka PDF di Drive</span></a>` : ''}
-        ${hrState.lastResult.lampiranUrl && hrState.lastResult.lampiranUrl !== '-' ? `<a href="${hrState.lastResult.lampiranUrl}" target="_blank" class="ios-btn sec-btn px-3.5 py-2 rounded-xl font-bold flex items-center gap-1.5"><i data-lucide="paperclip" class="w-3.5 h-3.5 text-sky-600"></i><span>Buka Lampiran di Drive</span></a>` : ''}
+        ${hrState.lastResult.pdfUrl ? `<a href="${hrState.lastResult.pdfUrl}" target="_blank" rel="noopener noreferrer" class="ios-btn sec-btn px-3.5 py-2 rounded-xl font-bold flex items-center gap-1.5"><i data-lucide="file-text" class="w-3.5 h-3.5 text-emerald-600"></i><span>Buka PDF di Drive</span></a>` : ''}
+        ${hrState.lastResult.lampiranUrl && hrState.lastResult.lampiranUrl !== '-' ? `<a href="${hrState.lastResult.lampiranUrl}" target="_blank" rel="noopener noreferrer" class="ios-btn sec-btn px-3.5 py-2 rounded-xl font-bold flex items-center gap-1.5"><i data-lucide="paperclip" class="w-3.5 h-3.5 text-sky-600"></i><span>Buka Lampiran di Drive</span></a>` : ''}
       </div>
     </div>` : '';
 
@@ -1398,7 +1595,7 @@ function renderHrWorkspace() {
           <div class="flex items-center justify-between mb-1.5 gap-2">
             <label class="block text-xs font-bold" style="color: var(--text-primary)">Tanda Tangan Pemohon *</label>
             <div class="flex items-center gap-1.5">
-              <button type="button" onclick="openHrQrTtdModal()" class="ios-btn px-2.5 py-1 rounded-xl bg-sky-600 text-white text-[11px] font-bold hover:bg-sky-700 flex items-center gap-1 shadow-sm cursor-pointer">
+              <button type="button" onclick="openHrQrTtdModal('pemohon')" class="ios-btn px-2.5 py-1 rounded-xl bg-sky-600 text-white text-[11px] font-bold hover:bg-sky-700 flex items-center gap-1 shadow-sm cursor-pointer">
                 <i data-lucide="qr-code" class="w-3 h-3"></i>
                 <span>Scan QR TTD di HP</span>
               </button>
@@ -1481,9 +1678,14 @@ async function submitHrForm(event) {
   btn.disabled = true;
   btn.innerHTML = '<span>Menyimpan & Membuat PDF...</span>';
 
+  const ttdSmallCanvas = document.createElement('canvas');
+  ttdSmallCanvas.width = 360;
+  ttdSmallCanvas.height = 120;
+  ttdSmallCanvas.getContext('2d').drawImage(hrState.ttdCanvas, 0, 0, 360, 120);
+
   const payload = {
     jenisForm: hrState.selectedForm,
-    ttdDataUrl: hrState.ttdCanvas.toDataURL('image/png'),
+    ttdDataUrl: ttdSmallCanvas.toDataURL('image/png'),
     lampiranBase64: '',
     lampiranMimeType: '',
     lampiranName: ''
@@ -1506,6 +1708,8 @@ async function submitHrForm(event) {
       return;
     }
   }
+
+  payload.kopSuratDataUrl = await getKopSuratBase64();
 
   try {
     const res = await fetch(HR_API_URL, {
