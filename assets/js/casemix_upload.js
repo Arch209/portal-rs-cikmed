@@ -196,18 +196,20 @@ async function handlePreviewCasemixFiles() {
   const bulan = document.getElementById('cm-bulan')?.value || 'JANUARI';
   const tahap = Number(document.getElementById('cm-tahap')?.value || 1);
 
-  if (!fileRajal || !fileRanap || !fileBahv) {
-    alert('Silakan pilih ke-3 file: Rekap Klaim Rajal, Rekap Klaim Ranap, dan PDF BAHV.');
+  // Hanya BAHV yang wajib; Rajal & Ranap opsional (kalau kosong dianggap 0)
+  if (!fileBahv) {
+    alert('Berkas BAHV (.pdf) wajib dipilih.');
     return;
   }
 
   const previewEl = document.getElementById('cm-preview-container');
-  previewEl.innerHTML = `<p class="text-xs font-semibold text-sky-600">Membaca 3 berkas...</p>`;
+  previewEl.innerHTML = `<p class="text-xs font-semibold text-sky-600">Membaca berkas...</p>`;
 
   try {
+    const emptyData = { pasienPengajuan: 0, tarifRs: 0, pengajuan: 0 };
     const [rj, ri, bahv] = await Promise.all([
-      parseCasemixExcel(fileRajal),
-      parseCasemixExcel(fileRanap),
+      fileRajal ? parseCasemixExcel(fileRajal) : Promise.resolve(emptyData),
+      fileRanap ? parseCasemixExcel(fileRanap) : Promise.resolve(emptyData),
       parseCasemixBahvPdf(fileBahv)
     ]);
 
@@ -256,7 +258,7 @@ async function handlePreviewCasemixFiles() {
           </thead>
           <tbody>
             <tr>
-              <td class="p-2.5 border font-bold">RAWAT JALAN</td>
+              <td class="p-2.5 border font-bold">RAWAT JALAN ${!fileRajal ? '<span class="text-[10px] font-normal text-slate-400">(tanpa file)</span>' : ''}</td>
               <td class="p-2.5 border text-right">${batch.rj.pasienPengajuan}</td>
               <td class="p-2.5 border text-right">${batch.rj.pasienDisetujui}</td>
               <td class="p-2.5 border text-right">${rp(batch.rj.pengajuan)}</td>
@@ -266,7 +268,7 @@ async function handlePreviewCasemixFiles() {
               <td class="p-2.5 border text-right">${rp(batch.rj.tidakLayak)}</td>
             </tr>
             <tr>
-              <td class="p-2.5 border font-bold">RAWAT INAP</td>
+              <td class="p-2.5 border font-bold">RAWAT INAP ${!fileRanap ? '<span class="text-[10px] font-normal text-slate-400">(tanpa file)</span>' : ''}</td>
               <td class="p-2.5 border text-right">${batch.ri.pasienPengajuan}</td>
               <td class="p-2.5 border text-right">${batch.ri.pasienDisetujui}</td>
               <td class="p-2.5 border text-right">${rp(batch.ri.pengajuan)}</td>
