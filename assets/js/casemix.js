@@ -951,6 +951,9 @@ function renderCasemixDashboardTab(body) {
 /**
  * TAB 2: TABEL MATRIKS REKAP TAHAP 1 - TAHAP 5 (DENGAN KOLOM TARIF RS)
  */
+/**
+- TAB 2: TABEL MATRIKS REKAP TAHAP 1 - TAHAP 5 (DENGAN KOLOM TARIF RS)
+ */
 function renderCasemixMatrixTab(body) {
   const stg = casemixState.selectedStageView;
 
@@ -988,19 +991,19 @@ function renderCasemixMatrixTab(body) {
         <table class="w-full text-xs border-collapse">
           <thead>
             <tr class="bg-sky-600 text-white">
-              <th class="p-2.5 text-left border-r border-sky-500">BULAN</th>
-              <th class="p-2.5 text-left border-r border-sky-500">JENIS RAWAT</th>
-              <th class="p-2.5 text-right border-r border-sky-500">JML PASIEN</th>
-              <th class="p-2.5 text-right border-r border-sky-500">PASIEN KLAIM (T${stg})</th>
-              <th class="p-2.5 text-right border-r border-sky-500">PENGAJUAN</th>
-              <th class="p-2.5 text-right border-r border-sky-500 bg-indigo-700/80">TARIF RS</th>
-              <th class="p-2.5 text-right border-r border-sky-500">DISETUJUI</th>
-              <th class="p-2.5 text-right border-r border-sky-500">PENDING</th>
-              <th class="p-2.5 text-right border-r border-sky-500">TIDAK LAYAK</th>
-              <th class="p-2.5 text-center">AKSI</th>
+              <th class="p-2.5 text-left align-middle whitespace-nowrap border-r border-sky-500">BULAN</th>
+              <th class="p-2.5 text-left align-middle whitespace-nowrap border-r border-sky-500">JENIS RAWAT</th>
+              <th class="p-2.5 text-right align-middle whitespace-nowrap border-r border-sky-500">JML PASIEN</th>
+              <th class="p-2.5 text-right align-middle whitespace-nowrap border-r border-sky-500">PASIEN KLAIM (T${stg})</th>
+              <th class="p-2.5 text-right align-middle whitespace-nowrap border-r border-sky-500">PENGAJUAN</th>
+              <th class="p-2.5 text-right align-middle whitespace-nowrap border-r border-sky-500 bg-indigo-700/80">TARIF RS</th>
+              <th class="p-2.5 text-right align-middle whitespace-nowrap border-r border-sky-500">DISETUJUI</th>
+              <th class="p-2.5 text-right align-middle whitespace-nowrap border-r border-sky-500">PENDING</th>
+              <th class="p-2.5 text-right align-middle whitespace-nowrap border-r border-sky-500">TIDAK LAYAK</th>
+              <th class="p-2.5 text-center align-middle whitespace-nowrap">AKSI</th>
             </tr>
           </thead>
-          <tbody class="divide-y" style="border-color: var(--card-divider)">
+          <tbody>
             ${groupedByMonth.map(grp => {
               const sRj = grp.rj.stages?.[stg] || { pasien: 0, pengajuan: 0, tarifRs: 0, disetujui: 0, pending: 0, tidakLayak: 0 };
               const sRi = grp.ri.stages?.[stg] || { pasien: 0, pengajuan: 0, tarifRs: 0, disetujui: 0, pending: 0, tidakLayak: 0 };
@@ -1014,17 +1017,17 @@ function renderCasemixMatrixTab(body) {
               const totTdkLayak = Number(sRj.tidakLayak || 0) + Number(sRi.tidakLayak || 0);
 
               return `
-                <tr>
-                  <td rowspan="3" class="p-2.5 font-extrabold align-middle border-r" style="border-color: var(--card-divider); color: var(--text-primary)">${grp.bulan}</td>
-                  <td class="p-2 font-semibold" style="color: var(--text-primary)">RAWAT JALAN</td>
-                  <td class="p-2 text-right">${Number(grp.rj.totalPasienPelayanan || 0).toLocaleString('id-ID')}</td>
-                  <td class="p-2 text-right">${Number(sRj.pasien || 0).toLocaleString('id-ID')}</td>
-                  <td class="p-2 text-right font-semibold">${formatRpCasemix(sRj.pengajuan)}</td>
-                  <td class="p-2 text-right font-semibold text-indigo-600">${formatRpCasemix(sRj.tarifRs)}</td>
-                  <td class="p-2 text-right text-emerald-600 font-semibold">${formatRpCasemix(sRj.disetujui)}</td>
-                  <td class="p-2 text-right text-amber-600 font-semibold">${formatRpCasemix(sRj.pending)}</td>
-                  <td class="p-2 text-right text-rose-600 font-semibold">${formatRpCasemix(sRj.tidakLayak)}</td>
-                  <td class="p-2 text-center">
+                <tr class="border-t-2 border-slate-400">
+                  <td rowspan="3" class="p-2.5 font-extrabold align-middle whitespace-nowrap border-r-2 border-b-2 border-slate-400 bg-slate-50" style="color: var(--text-primary)">${grp.bulan}</td>
+                  <td class="p-2 font-semibold align-middle whitespace-nowrap border-b border-slate-200" style="color: var(--text-primary)">RAWAT JALAN</td>
+                  <td class="p-2 text-right align-middle whitespace-nowrap border-b border-slate-200">${Number(grp.rj.totalPasienPelayanan || 0).toLocaleString('id-ID')}</td>
+                  <td class="p-2 text-right align-middle whitespace-nowrap border-b border-slate-200">${Number(sRj.pasien || 0).toLocaleString('id-ID')}</td>
+                  <td class="p-2 text-right font-semibold align-middle whitespace-nowrap border-b border-slate-200">${formatRpCasemix(sRj.pengajuan)}</td>
+                  <td class="p-2 text-right font-semibold text-indigo-600 align-middle whitespace-nowrap border-b border-slate-200">${formatRpCasemix(sRj.tarifRs)}</td>
+                  <td class="p-2 text-right text-emerald-600 font-semibold align-middle whitespace-nowrap border-b border-slate-200">${formatRpCasemix(sRj.disetujui)}</td>
+                  <td class="p-2 text-right text-amber-600 font-semibold align-middle whitespace-nowrap border-b border-slate-200">${formatRpCasemix(sRj.pending)}</td>
+                  <td class="p-2 text-right text-rose-600 font-semibold align-middle whitespace-nowrap border-b border-slate-200">${formatRpCasemix(sRj.tidakLayak)}</td>
+                  <td class="p-2 text-center align-middle whitespace-nowrap border-b border-slate-200">
                     <button onclick="prefillCasemixInput('${grp.bulan}', 'RAWAT JALAN', ${stg})"
                       class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-600 hover:bg-amber-500 hover:text-white font-bold text-[11px]">
                       Edit
@@ -1032,31 +1035,31 @@ function renderCasemixMatrixTab(body) {
                   </td>
                 </tr>
                 <tr>
-                  <td class="p-2 font-semibold" style="color: var(--text-primary)">RAWAT INAP</td>
-                  <td class="p-2 text-right">${Number(grp.ri.totalPasienPelayanan || 0).toLocaleString('id-ID')}</td>
-                  <td class="p-2 text-right">${Number(sRi.pasien || 0).toLocaleString('id-ID')}</td>
-                  <td class="p-2 text-right font-semibold">${formatRpCasemix(sRi.pengajuan)}</td>
-                  <td class="p-2 text-right font-semibold text-indigo-600">${formatRpCasemix(sRi.tarifRs)}</td>
-                  <td class="p-2 text-right text-emerald-600 font-semibold">${formatRpCasemix(sRi.disetujui)}</td>
-                  <td class="p-2 text-right text-amber-600 font-semibold">${formatRpCasemix(sRi.pending)}</td>
-                  <td class="p-2 text-right text-rose-600 font-semibold">${formatRpCasemix(sRi.tidakLayak)}</td>
-                  <td class="p-2 text-center">
+                  <td class="p-2 font-semibold align-middle whitespace-nowrap border-b border-slate-200" style="color: var(--text-primary)">RAWAT INAP</td>
+                  <td class="p-2 text-right align-middle whitespace-nowrap border-b border-slate-200">${Number(grp.ri.totalPasienPelayanan || 0).toLocaleString('id-ID')}</td>
+                  <td class="p-2 text-right align-middle whitespace-nowrap border-b border-slate-200">${Number(sRi.pasien || 0).toLocaleString('id-ID')}</td>
+                  <td class="p-2 text-right font-semibold align-middle whitespace-nowrap border-b border-slate-200">${formatRpCasemix(sRi.pengajuan)}</td>
+                  <td class="p-2 text-right font-semibold text-indigo-600 align-middle whitespace-nowrap border-b border-slate-200">${formatRpCasemix(sRi.tarifRs)}</td>
+                  <td class="p-2 text-right text-emerald-600 font-semibold align-middle whitespace-nowrap border-b border-slate-200">${formatRpCasemix(sRi.disetujui)}</td>
+                  <td class="p-2 text-right text-amber-600 font-semibold align-middle whitespace-nowrap border-b border-slate-200">${formatRpCasemix(sRi.pending)}</td>
+                  <td class="p-2 text-right text-rose-600 font-semibold align-middle whitespace-nowrap border-b border-slate-200">${formatRpCasemix(sRi.tidakLayak)}</td>
+                  <td class="p-2 text-center align-middle whitespace-nowrap border-b border-slate-200">
                     <button onclick="prefillCasemixInput('${grp.bulan}', 'RAWAT INAP', ${stg})"
                       class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-600 hover:bg-amber-500 hover:text-white font-bold text-[11px]">
                       Edit
                     </button>
                   </td>
                 </tr>
-                <tr class="bg-slate-500/10 font-extrabold">
-                  <td class="p-2" style="color: var(--text-primary)">TOTAL ${grp.bulan}</td>
-                  <td class="p-2 text-right">${totPel.toLocaleString('id-ID')}</td>
-                  <td class="p-2 text-right">${totPasienKlaim.toLocaleString('id-ID')}</td>
-                  <td class="p-2 text-right">${formatRpCasemix(totPengajuan)}</td>
-                  <td class="p-2 text-right text-indigo-600">${formatRpCasemix(totTarifRs)}</td>
-                  <td class="p-2 text-right text-emerald-600">${formatRpCasemix(totDisetujui)}</td>
-                  <td class="p-2 text-right text-amber-600">${formatRpCasemix(totPending)}</td>
-                  <td class="p-2 text-right text-rose-600">${formatRpCasemix(totTdkLayak)}</td>
-                  <td class="p-2 text-center opacity-50">—</td>
+                <tr class="bg-slate-200/70 font-extrabold border-b-2 border-slate-400">
+                  <td class="p-2 align-middle whitespace-nowrap" style="color: var(--text-primary)">TOTAL ${grp.bulan}</td>
+                  <td class="p-2 text-right align-middle whitespace-nowrap">${totPel.toLocaleString('id-ID')}</td>
+                  <td class="p-2 text-right align-middle whitespace-nowrap">${totPasienKlaim.toLocaleString('id-ID')}</td>
+                  <td class="p-2 text-right align-middle whitespace-nowrap">${formatRpCasemix(totPengajuan)}</td>
+                  <td class="p-2 text-right align-middle whitespace-nowrap text-indigo-600">${formatRpCasemix(totTarifRs)}</td>
+                  <td class="p-2 text-right align-middle whitespace-nowrap text-emerald-600">${formatRpCasemix(totDisetujui)}</td>
+                  <td class="p-2 text-right align-middle whitespace-nowrap text-amber-600">${formatRpCasemix(totPending)}</td>
+                  <td class="p-2 text-right align-middle whitespace-nowrap text-rose-600">${formatRpCasemix(totTdkLayak)}</td>
+                  <td class="p-2 text-center align-middle whitespace-nowrap opacity-50">—</td>
                 </tr>
               `;
             }).join('')}
