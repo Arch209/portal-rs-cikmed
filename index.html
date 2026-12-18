@@ -372,5 +372,16 @@
       }
     });
   </script>
+  <script>
+  // Efek smooth sliding glow pada klik menu sidebar
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('#main-sidebar .side-nav-item');
+    if (!btn) return;
+    document.querySelectorAll('#main-sidebar .side-nav-item').forEach(el => {
+      el.classList.remove('active');
+    });
+    btn.classList.add('active');
+  });
+</script>
 </body>
 </html>

@@ -980,3 +980,75 @@ body.reduce-motion .cmx-tooltip-box {
   opacity: 1 !important;
   transform: none !important;
 }
+
+/* =========================================================
+   SIDEBAR ACTIVE TAB — LURUS & RAPI DI DALAM KARTU
+   (Ganti hanya bagian ini, tidak mengubah tema di atas)
+   ========================================================= */
+#main-sidebar .sidebar-card {
+  padding: 12px !important;
+  overflow: hidden !important;
+}
+
+#main-sidebar .side-nav-item {
+  position: relative;
+  border-radius: 14px !important;
+  margin-right: 0 !important;
+  padding-right: 12px !important;
+}
+
+#main-sidebar .side-nav-item.active {
+  background: var(--bg-page) !important;
+  color: #141413 !important;
+  box-shadow: none !important;
+  border-radius: 14px !important;
+  margin-right: 0 !important;
+  padding-right: 12px !important;
+  z-index: 1;
+}
+
+#main-sidebar .side-nav-item.active,
+#main-sidebar .side-nav-item.active span,
+#main-sidebar .side-nav-item.active svg {
+  color: #141413 !important;
+}
+
+[data-theme="dark"] #main-sidebar .side-nav-item.active {
+  background: #0f172a !important;
+  color: #f8fafc !important;
+}
+
+[data-theme="dark"] #main-sidebar .side-nav-item.active,
+[data-theme="dark"] #main-sidebar .side-nav-item.active span,
+[data-theme="dark"] #main-sidebar .side-nav-item.active svg {
+  color: #f8fafc !important;
+}
+
+[data-theme="cikmed"] #main-sidebar .side-nav-item.active {
+  background: #C3D5E5 !important;
+  color: #162A3E !important;
+}
+
+[data-theme="cikmed"] #main-sidebar .side-nav-item.active,
+[data-theme="cikmed"] #main-sidebar .side-nav-item.active span,
+[data-theme="cikmed"] #main-sidebar .side-nav-item.active svg {
+  color: #162A3E !important;
+}
+
+#main-sidebar .side-nav-item.active::before,
+#main-sidebar .side-nav-item.active::after {
+  display: none !important;
+  content: none !important;
+}
+
+#main-sidebar .side-nav-item span[id^="count-"] {
+  flex-shrink: 0;
+  min-width: 24px;
+  text-align: center;
+  padding: 2px 6px !important;
+  border-radius: 9999px;
+}
+
+.sidebar-sliding-pill {
+  display: none !important;
+}

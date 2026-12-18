@@ -807,3 +807,55 @@ function toggleReduceMotion() {
     }
   }, { passive: true });
 })();
+
+// ============================================================================
+// SIDEBAR SLIDING PILL INDICATOR (Ala Admin Dashboard V40)
+// ============================================================================
+function syncSidebarPill() {
+  const sidebar = document.querySelector('#main-sidebar');
+  if (!sidebar) return;
+
+  const activeBtn = sidebar.querySelector('.side-nav-item.active');
+  const pill = sidebar.querySelector('.sidebar-sliding-pill');
+
+  // Kalau sedang di Dashboard Utama (kartu logo aktif), sembunyikan kapsul menu
+  if (!activeBtn || activeBtn.dataset.nav === 'dashboard-utama') {
+    if (pill) pill.style.opacity = '0';
+    return;
+  }
+
+  let activePill = pill;
+  if (!activePill) {
+    activePill = document.createElement('div');
+    activePill.className = 'sidebar-sliding-pill';
+    sidebar.querySelector('.overflow-y-auto')?.prepend(activePill);
+  }
+
+  const container = activeBtn.closest('.sidebar-card');
+  if (!container) return;
+
+  if (getComputedStyle(container).position === 'static') {
+    container.style.position = 'relative';
+  }
+  if (activePill.parentElement !== container) {
+    container.prepend(activePill);
+  }
+
+  activePill.style.transform = `translateY(${activeBtn.offsetTop}px)`;
+  activePill.style.height = `${activeBtn.offsetHeight}px`;
+  activePill.style.opacity = '1';
+}
+
+
+
+// Panggil di akhir selectSection() atau pantau perubahan DOM
+const _origSelectSection = window.selectSection;
+window.selectSection = function (sectionKey) {
+  _origSelectSection(sectionKey);
+  requestAnimationFrame(syncSidebarPill);
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(syncSidebarPill, 150);
+});
+window.addEventListener('resize', syncSidebarPill);

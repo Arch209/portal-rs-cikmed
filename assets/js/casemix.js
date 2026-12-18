@@ -16,6 +16,119 @@ const casemixState = {
   lastSync: null
 };
 
+const CASEMIX_EDIT_PASSWORD = 'casemix2026';
+
+function openCasemixPasswordModal(onSuccess) {
+  if (sessionStorage.getItem('casemix_edit_unlocked') === '1') {
+    if (typeof onSuccess === 'function') onSuccess();
+    return;
+  }
+
+  const modal = document.getElementById('app-modal');
+  const titleEl = document.getElementById('modal-title');
+  const extLink = document.getElementById('modal-ext-link');
+  const bodyEl = document.getElementById('modal-body');
+
+  if (!modal || !bodyEl) return;
+
+  if (titleEl) titleEl.textContent = 'Verifikasi Akses Edit Casemix';
+  if (extLink) extLink.classList.add('hidden');
+
+  bodyEl.innerHTML = `
+    <form id="cmx-pwd-form" class="p-6 space-y-4 max-w-md mx-auto">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0">
+          <i data-lucide="lock" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h4 class="text-sm font-extrabold text-slate-800">Data Terkunci</h4>
+          <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">
+            Masukkan password untuk membuka akses <b>Edit / Update</b> laporan klaim BPJS.
+          </p>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="cmx-pwd-input" class="block text-xs font-bold text-slate-700">Password</label>
+        <div class="relative">
+          <input
+            type="password"
+            id="cmx-pwd-input"
+            placeholder="Masukkan password..."
+            autocomplete="off"
+            required
+            class="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          />
+          <button
+            type="button"
+            id="cmx-pwd-toggle"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+            title="Tampilkan / Sembunyikan Password"
+          >
+            <i data-lucide="eye" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <p id="cmx-pwd-error" class="hidden text-[11px] font-bold text-rose-600 pt-0.5">
+          Password salah! Silakan coba lagi.
+        </p>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button
+          type="button"
+          onclick="closeModal()"
+          class="ios-btn sec-btn px-4 py-2 rounded-xl text-xs font-bold"
+        >
+          Batal
+        </button>
+        <button
+          type="submit"
+          class="ios-btn px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm"
+        >
+          Buka Akses
+        </button>
+      </div>
+    </form>
+  `;
+
+  modal.classList.remove('hidden');
+  if (typeof lucide !== 'undefined') lucide.createIcons({ root: bodyEl });
+
+  const inputEl = document.getElementById('cmx-pwd-input');
+  const errEl = document.getElementById('cmx-pwd-error');
+  const toggleBtn = document.getElementById('cmx-pwd-toggle');
+  const formEl = document.getElementById('cmx-pwd-form');
+
+  setTimeout(() => inputEl?.focus(), 60);
+
+  if (toggleBtn && inputEl) {
+    toggleBtn.onclick = () => {
+      const isPwd = inputEl.type === 'password';
+      inputEl.type = isPwd ? 'text' : 'password';
+      toggleBtn.innerHTML = `<i data-lucide="${isPwd ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+      if (typeof lucide !== 'undefined') lucide.createIcons({ root: toggleBtn });
+      inputEl.focus();
+    };
+  }
+
+  if (formEl) {
+    formEl.onsubmit = (e) => {
+      e.preventDefault();
+      const val = (inputEl?.value || '').trim();
+      if (val === CASEMIX_EDIT_PASSWORD) {
+        sessionStorage.setItem('casemix_edit_unlocked', '1');
+        closeModal();
+        if (typeof showToast === 'function') showToast('Akses Edit Casemix dibuka.', 'teal');
+        if (typeof onSuccess === 'function') onSuccess();
+      } else {
+        if (errEl) errEl.classList.remove('hidden');
+        inputEl?.classList.add('border-rose-500', 'ring-1', 'ring-rose-500');
+        inputEl?.select();
+      }
+    };
+  }
+}
+
 const CASEMIX_MONTHS = [
   'JANUARI', 'FEBRUARI', 'MARET', 'APRIL', 'MEI', 'JUNI',
   'JULI', 'AGUSTUS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'
@@ -215,6 +328,13 @@ function renderCasemixWorkspace(container = workspaceEl) {
 }
 
 function switchCasemixTab(tabName) {
+  if (tabName === 'input') {
+    openCasemixPasswordModal(() => {
+      casemixState.activeTab = 'input';
+      renderCasemixBody();
+    });
+    return;
+  }
   casemixState.activeTab = tabName;
   renderCasemixBody();
 }
@@ -274,8 +394,6 @@ function renderCasemixBody() {
     renderCasemixMatrixTab(body);
   } else if (casemixState.activeTab === 'input') {
     renderCasemixInputTab(body);
-  } else if (casemixState.activeTab === 'pending-log') {
-    renderCasemixPendingLogTab(body);
   } else if (casemixState.activeTab === 'pending-log') {
     renderCasemixPendingLogTab(body);
   } else if (casemixState.activeTab === 'upload') {
@@ -950,17 +1068,19 @@ function renderCasemixMatrixTab(body) {
 }
 
 function prefillCasemixInput(bulan, jenisRawat, tahap) {
-  casemixState.activeTab = 'input';
-  renderCasemixBody();
-  setTimeout(() => {
-    const elBulan = document.getElementById('inp-cmx-bulan');
-    const elJenis = document.getElementById('inp-cmx-jenis');
-    const elTahap = document.getElementById('inp-cmx-tahap');
-    if (elBulan) elBulan.value = bulan;
-    if (elJenis) elJenis.value = jenisRawat;
-    if (elTahap) elTahap.value = String(tahap);
-    loadExistingStageToForm();
-  }, 50);
+  openCasemixPasswordModal(() => {
+    casemixState.activeTab = 'input';
+    renderCasemixBody();
+    setTimeout(() => {
+      const elBulan = document.getElementById('inp-cmx-bulan');
+      const elJenis = document.getElementById('inp-cmx-jenis');
+      const elTahap = document.getElementById('inp-cmx-tahap');
+      if (elBulan) elBulan.value = bulan;
+      if (elJenis) elJenis.value = jenisRawat;
+      if (elTahap) elTahap.value = String(tahap);
+      loadExistingStageToForm();
+    }, 50);
+  });
 }
 
 /**

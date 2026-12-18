@@ -167,9 +167,20 @@ async function parseCasemixBahvPdf(file) {
     fullText += content.items.map(it => it.str).join(' ') + '\n';
   }
 
-  const cleanInt = (s) => parseInt(String(s || '0').replace(/\D/g, ''), 10) || 0;
+  // Bersihkan angka: handle format 1.234.567, 1,234,567, atau 0 / -
+  const cleanInt = (s) => {
+    const t = String(s || '').trim();
+    if (!t || t === '-') return 0;
+    return parseInt(t.replace(/[^\d]/g, ''), 10) || 0;
+  };
+
+  // Tangkap angka dengan titik/koma ribuan atau tanda '-'
+  const numToken = '([\\d.,]+|-)';
   const extractRow = (label) => {
-    const re = new RegExp(label + '\\s+(\\d+)\\s+([\\d\\.]+)\\s+(\\d+)\\s+([\\d\\.]+)', 'i');
+    const re = new RegExp(
+      label + '\\s+' + numToken + '\\s+' + numToken + '\\s+' + numToken + '\\s+' + numToken,
+      'i'
+    );
     const m = fullText.match(re);
     if (!m) return { rjKasus: 0, rjBiaya: 0, riKasus: 0, riBiaya: 0 };
     return {
@@ -213,6 +224,22 @@ async function handlePreviewCasemixFiles() {
       parseCasemixBahvPdf(fileBahv)
     ]);
 
+    // Pengaman: jika pending dari PDF terindikasi angka jumlah kasus (< 1000) atau meleset jauh,
+    // hitung otomatis dari Pengajuan - Disetujui - Tidak Layak
+    const rjTdkLayak = bahv.tidakLayak.rjBiaya + bahv.dispute.rjBiaya;
+    const riTdkLayak = bahv.tidakLayak.riBiaya + bahv.dispute.riBiaya;
+
+    const rjExpectedPending = Math.max(0, rj.pengajuan - bahv.layak.rjBiaya - rjTdkLayak);
+    const riExpectedPending = Math.max(0, ri.pengajuan - bahv.layak.riBiaya - riTdkLayak);
+
+    const rjPendingFinal = (rjExpectedPending > 0 && bahv.pending.rjBiaya > 0 && bahv.pending.rjBiaya < 1000)
+      ? rjExpectedPending
+      : bahv.pending.rjBiaya;
+
+    const riPendingFinal = (riExpectedPending > 0 && bahv.pending.riBiaya > 0 && bahv.pending.riBiaya < 1000)
+      ? riExpectedPending
+      : bahv.pending.riBiaya;
+
     const batch = {
       action: 'saveCasemixBatch',
       year,
@@ -224,8 +251,8 @@ async function handlePreviewCasemixFiles() {
         pengajuan: rj.pengajuan,
         tarifRs: rj.tarifRs,
         disetujui: bahv.layak.rjBiaya,
-        pending: bahv.pending.rjBiaya,
-        tidakLayak: bahv.tidakLayak.rjBiaya + bahv.dispute.rjBiaya
+        pending: rjPendingFinal,
+        tidakLayak: rjTdkLayak
       },
       ri: {
         pasienPengajuan: ri.pasienPengajuan,
@@ -233,8 +260,8 @@ async function handlePreviewCasemixFiles() {
         pengajuan: ri.pengajuan,
         tarifRs: ri.tarifRs,
         disetujui: bahv.layak.riBiaya,
-        pending: bahv.pending.riBiaya,
-        tidakLayak: bahv.tidakLayak.riBiaya + bahv.dispute.riBiaya
+        pending: riPendingFinal,
+        tidakLayak: riTdkLayak
       }
     };
 
