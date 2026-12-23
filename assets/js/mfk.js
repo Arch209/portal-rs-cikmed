@@ -59,7 +59,7 @@ function getMfkUnitAndRoomOptionsHtml(selectedVal = '', includeAllOption = false
 async function fetchMfkTickets(showToastOnManual = false, monthOverride = '') {
   if (typeof MFK_API_URL === 'undefined' || !MFK_API_URL) {
     console.warn('MFK_API_URL belum didefinisikan.');
-    if (typeof currentSection !== 'undefined' && currentSection === 'mfk-workspace') {
+    if (typeof currentSection !== 'undefined' && currentSection === 'mfk-workspace' && mfkState.subTab === 'dashboard') {
       renderMfkWorkspace();
     }
     return;
@@ -105,8 +105,12 @@ async function fetchMfkTickets(showToastOnManual = false, monthOverride = '') {
         showToast(`Data periode ${data.activeMonth} berhasil diperbarui.`, 'teal');
       }
 
+      // Jangan render ulang workspace saat user sedang mengetik di form-unit atau panel-umum
+      const isEditingForm = mfkState.subTab === 'form-unit' || mfkState.subTab === 'panel-umum';
       if (typeof currentSection !== 'undefined' && currentSection === 'mfk-workspace') {
-        renderMfkWorkspace();
+        if (!isEditingForm || showToastOnManual) {
+          renderMfkWorkspace();
+        }
       } else if (typeof SECTION_META !== 'undefined' && SECTION_META[currentSection]?.type === 'apps' && typeof renderContent === 'function') {
         renderContent();
       }
@@ -115,7 +119,7 @@ async function fetchMfkTickets(showToastOnManual = false, monthOverride = '') {
     console.error('Gagal mengambil data MFK:', err);
     const syncEl = document.getElementById('sync-status-text');
     if (syncEl) syncEl.textContent = 'Offline / Cek Koneksi API';
-    if (typeof currentSection !== 'undefined' && currentSection === 'mfk-workspace') {
+    if (typeof currentSection !== 'undefined' && currentSection === 'mfk-workspace' && mfkState.subTab === 'dashboard') {
       renderMfkWorkspace();
     }
   } finally {
