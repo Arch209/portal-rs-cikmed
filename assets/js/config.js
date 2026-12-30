@@ -588,6 +588,12 @@ const SECTION_META = {
     title: 'Survey Budaya Keselamatan Pasien',
     desc: 'Pengisian kuesioner 12 dimensi budaya keselamatan pasien & rekapitulasi otomatis ke Google Spreadsheet per bulan/tahun.'
   },
+  'absensi-workspace': {
+    title: 'Data Absensi Karyawan',
+    badge: 'Sumber Daya Manusia & Tata Usaha',
+    desc: 'Rekap kehadiran fingerprint, lembur, kekurangan jam kerja, dan pengaturan shift/Karu.',
+    type: 'absensi-workspace'
+  },
   'fasilitas': {
     badge: 'Manajemen Fasilitas & Keselamatan',
     title: 'Fasilitas & IPSRS (MFK)',

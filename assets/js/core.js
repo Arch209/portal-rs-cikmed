@@ -317,7 +317,7 @@ function selectSection(sectionKey) {
     : (sectionKey === 'ranap-workspace' ? 'pelayanan'
     : (sectionKey === 'casemix-workspace' ? 'casemix'
     : (sectionKey === 'rekred-workspace' ? 'kredensialing'
-    : ((sectionKey === 'hr-workspace' || sectionKey === 'notulensi-workspace') ? 'sdm' : sectionKey)))));
+    : ((sectionKey === 'hr-workspace' || sectionKey === 'notulensi-workspace' || sectionKey === 'absensi-workspace') ? 'sdm' : sectionKey)))));
 
   document.querySelectorAll('[data-nav]').forEach(el => {
     el.classList.toggle('active', el.dataset.nav === activeNavKey);
@@ -344,6 +344,7 @@ function selectSection(sectionKey) {
     'perizinan-workspace',
     'hr-workspace',
     'notulensi-workspace',
+    'absensi-workspace',
     'server-lokal'
   ];
   document.getElementById('global-search-wrapper').style.display =
@@ -461,6 +462,11 @@ function renderContent() {
   if (meta.type === 'notulensi-workspace') {
     if (typeof renderNotulensiWorkspace === 'function') renderNotulensiWorkspace();
     else openNotulensiWorkspace();
+    return;
+  }
+  if (meta.type === 'absensi-workspace') {
+    if (typeof renderAbsensiWorkspace === 'function') renderAbsensiWorkspace();
+    else if (typeof openAbsensiWorkspace === 'function') openAbsensiWorkspace('rekap');
     return;
   }
   if (meta.type === 'cp-workspace') {
@@ -738,8 +744,17 @@ function openAppAction(appId, mode) {
   const app = APPS_DATA.find(a => a.id === appId);
   if (!app) return;
 
+  // Langsung buka workspace Absensi di dalam portal (tanpa popup iframe)
+  if (appId === 'absensi' || app.title.toLowerCase().includes('absensi')) {
+    if (typeof openAbsensiWorkspace === 'function') {
+      openAbsensiWorkspace('rekap');
+      return;
+    }
+  }
+
   modal.classList.remove('hidden');
   modalTitle.textContent = app.title;
+  // ... kode sisanya biarkan seperti semula
 
   if (mode === 'web' && app.webUrl) {
     modalExtLink.href = app.webUrl;
