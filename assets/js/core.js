@@ -312,12 +312,12 @@ function selectSection(sectionKey) {
   const meta = SECTION_META[sectionKey];
 
   const activeNavKey = (sectionKey === 'mfk-workspace' || sectionKey === 'kebersihan-workspace' || sectionKey === 'med-equip-risk-workspace' || sectionKey === 'risk-register-workspace')
-  ? 'fasilitas'
-  : ((sectionKey === 'ipcn-workspace' || sectionKey === 'cp-workspace' || sectionKey === 'budaya-workspace') ? 'mutu'
-  : (sectionKey === 'ranap-workspace' ? 'pelayanan'
-  : (sectionKey === 'casemix-workspace' ? 'casemix'
-  : (sectionKey === 'rekred-workspace' ? 'kredensialing'
-  : ((sectionKey === 'hr-workspace' || sectionKey === 'notulensi-workspace') ? 'sdm' : sectionKey)))));
+    ? 'fasilitas'
+    : ((sectionKey === 'ipcn-workspace' || sectionKey === 'cp-workspace' || sectionKey === 'budaya-workspace' || sectionKey === 'identifikasi-workspace' || sectionKey === 'mutu-inm' || sectionKey === 'mutu-imp') ? 'mutu'
+    : (sectionKey === 'ranap-workspace' ? 'pelayanan'
+    : (sectionKey === 'casemix-workspace' ? 'casemix'
+    : (sectionKey === 'rekred-workspace' ? 'kredensialing'
+    : ((sectionKey === 'hr-workspace' || sectionKey === 'notulensi-workspace') ? 'sdm' : sectionKey)))));
 
   document.querySelectorAll('[data-nav]').forEach(el => {
     el.classList.toggle('active', el.dataset.nav === activeNavKey);
@@ -336,6 +336,7 @@ function selectSection(sectionKey) {
     'risk-register-workspace',
     'ipcn-workspace',
     'budaya-workspace',
+    'identifikasi-workspace',
     'cp-workspace',
     'ranap-workspace',
     'casemix-workspace',
@@ -425,14 +426,14 @@ function renderContent() {
     return;
   }
   if (meta.type === 'dashboard-utama') {
-  if (typeof renderDashboardUtama === 'function') renderDashboardUtama();
-  return;
-}
+    if (typeof renderDashboardUtama === 'function') renderDashboardUtama();
+    return;
+  }
   if (meta.type === 'med-equip-risk-workspace') {
-  if (typeof renderMedEquipRiskWorkspace === 'function') renderMedEquipRiskWorkspace();
-  else if (typeof openMedEquipRiskWorkspace === 'function') openMedEquipRiskWorkspace('dashboard');
-  return;
-}
+    if (typeof renderMedEquipRiskWorkspace === 'function') renderMedEquipRiskWorkspace();
+    else if (typeof openMedEquipRiskWorkspace === 'function') openMedEquipRiskWorkspace('dashboard');
+    return;
+  }
   if (meta.type === 'risk-medis-workspace') {
     if (typeof renderRiskMedisWorkspace === 'function') renderRiskMedisWorkspace();
     else if (typeof openRiskMedisWorkspace === 'function') openRiskMedisWorkspace('dashboard');
@@ -441,6 +442,11 @@ function renderContent() {
   if (meta.type === 'ipcn-workspace') {
     if (typeof renderIpcnWorkspace === 'function') renderIpcnWorkspace();
     else openIpcnWorkspace('form');
+    return;
+  }
+  if (meta.type === 'identifikasi-workspace') {
+    if (typeof renderIdentifikasiWorkspace === 'function') renderIdentifikasiWorkspace();
+    else if (typeof openIdentifikasiWorkspace === 'function') openIdentifikasiWorkspace('form');
     return;
   }
   if (meta.type === 'hr-workspace') {
@@ -497,14 +503,93 @@ function renderContent() {
     return;
   }
 
+  // HALAMAN UTAMA MUTU: TAMPILKAN 2 KATEGORI SAJA (INM & IMP)
+  if (currentSection === 'mutu') {
+    const inmCount = APPS_DATA.filter(a => a.category === 'mutu' && a.subCategory === 'inm').length;
+    const impCount = APPS_DATA.filter(a => a.category === 'mutu' && a.subCategory === 'imp').length;
+
+    workspaceEl.innerHTML = `
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div onclick="selectSection('mutu-inm')" class="card-animate glass-card rounded-3xl p-6 cursor-pointer hover:scale-[1.01] transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-3 mb-4">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white flex items-center justify-center shadow-md">
+                <i data-lucide="award" class="w-7 h-7"></i>
+              </div>
+              <span class="text-xs font-bold px-3 py-1 rounded-full bg-teal-500/10 text-teal-600 border border-teal-500/25">
+                ${inmCount} Sub-Modul
+              </span>
+            </div>
+            <h3 class="text-lg font-extrabold" style="color: var(--text-primary)">Indikator Mutu Nasional (INM)</h3>
+            <p class="text-xs mt-1.5 leading-relaxed" style="color: var(--text-muted)">
+              Identifikasi Pasien, APD, Cuci Tangan, Resiko Jatuh, CP, Kepuasan Visit Dokter, Nilai Kritis Lab, Fornas, dan lainnya.
+            </p>
+          </div>
+          <div class="mt-5 pt-4 card-divider flex items-center justify-between text-xs font-bold text-teal-600">
+            <span>Buka Daftar Sub-Modul</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </div>
+        </div>
+
+        <div onclick="selectSection('mutu-imp')" class="card-animate glass-card rounded-3xl p-6 cursor-pointer hover:scale-[1.01] transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-3 mb-4">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-md">
+                <i data-lucide="star" class="w-7 h-7"></i>
+              </div>
+              <span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 border border-amber-500/25">
+                ${impCount > 0 ? impCount + ' Sub-Modul' : 'Belum Ada Sub-Modul'}
+              </span>
+            </div>
+            <h3 class="text-lg font-extrabold" style="color: var(--text-primary)">Indikator Mutu Prioritas (IMP)</h3>
+            <p class="text-xs mt-1.5 leading-relaxed" style="color: var(--text-muted)">
+              Kumpulan sub-modul indikator mutu prioritas RS Cikarang Medika (saat ini masih dikosongkan).
+            </p>
+          </div>
+          <div class="mt-5 pt-4 card-divider flex items-center justify-between text-xs font-bold text-amber-600">
+            <span>Buka Halaman IMP</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </div>
+        </div>
+      </div>
+    `;
+    if (typeof lucide !== 'undefined') lucide.createIcons({ root: workspaceEl });
+    return;
+  }
+
   if (meta.type === 'apps') {
     const filtered = APPS_DATA.filter(app => {
       const matchCat = meta.cat === 'all' || app.category === meta.cat;
+      const matchSubCat = !meta.subCat || app.subCategory === meta.subCat;
       const matchText = app.title.toLowerCase().includes(keyword) ||
                         app.subtitle.toLowerCase().includes(keyword) ||
                         app.description.toLowerCase().includes(keyword);
-      return matchCat && matchText;
+      return matchCat && matchSubCat && matchText;
     });
+
+    const backBar = (currentSection === 'mutu-inm' || currentSection === 'mutu-imp')
+      ? `<div class="mb-5">
+           <button onclick="selectSection('mutu')" class="ios-btn sec-btn px-4 py-2 rounded-2xl text-xs font-bold flex items-center gap-1.5">
+             <i data-lucide="arrow-left" class="w-4 h-4"></i>
+             <span>Kembali ke Mutu & Keselamatan</span>
+           </button>
+         </div>`
+      : '';
+
+    if (filtered.length === 0) {
+      workspaceEl.innerHTML = `
+        ${backBar}
+        <div class="glass-card no-lift rounded-3xl p-10 text-center max-w-lg mx-auto">
+          <div class="w-14 h-14 rounded-2xl bg-slate-500/10 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="folder-open" class="w-7 h-7"></i>
+          </div>
+          <h3 class="text-base font-bold" style="color: var(--text-primary)">Belum Ada Sub-Modul</h3>
+          <p class="text-xs mt-1" style="color: var(--text-muted)">Daftar sub-modul untuk kategori ini masih dikosongkan.</p>
+        </div>
+      `;
+      if (typeof lucide !== 'undefined') lucide.createIcons({ root: workspaceEl });
+      return;
+    }
 
     const cardsHtml = filtered.map((app, index) => {
       let actionButtons = '';
@@ -515,12 +600,14 @@ function renderContent() {
         actionButtons = `<button onclick="openMfkWorkspace('form-unit')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 flex items-center justify-center gap-1.5 shadow-md shadow-rose-600/25"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i><span>Lapor Rusak</span></button><button onclick="openMfkWorkspace('dashboard')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1 shadow-md"><i data-lucide="activity" class="w-3.5 h-3.5 text-teal-400"></i><span>Dashboard</span>${pendingBadge}</button>`;
       } else if (app.isRiskMedisApp) {
         actionButtons = `<button onclick="openMedEquipRiskWorkspace('form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 flex items-center justify-center gap-1.5 shadow-md shadow-rose-600/25"><i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i><span>Input Risiko Alat</span></button><button onclick="openMedEquipRiskWorkspace('dashboard')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="activity" class="w-3.5 h-3.5 text-rose-400"></i><span>Dashboard</span></button>`;
-        } else if (app.isKebersihanApp) {
+      } else if (app.isKebersihanApp) {
         actionButtons = `<button onclick="openKebersihanWorkspace('form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i><span>Isi Ceklis Jumat</span></button><button onclick="openKebersihanWorkspace('riwayat')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="printer" class="w-3.5 h-3.5 text-emerald-400"></i><span>Riwayat & Print</span></button>`;
       } else if (app.isRiskRegisterApp) {
         actionButtons = `<button onclick="openRiskRegisterWorkspace('form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 flex items-center justify-center gap-1.5 shadow-md shadow-amber-600/25"><i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i><span>Input K3 / Risiko</span></button><button onclick="openRiskRegisterWorkspace('dashboard')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="shield-alert" class="w-3.5 h-3.5 text-amber-400"></i><span>Dashboard</span></button>`;
       } else if (app.isIpcnApp) {
         actionButtons = `<button onclick="openIpcnWorkspace('form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i><span>Isi Supervisi</span></button><button onclick="openIpcnWorkspace('dashboard')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-teal-400"></i><span>Dashboard</span></button>`;
+      } else if (app.isIdentifikasiApp) {
+        actionButtons = `<button onclick="openIdentifikasiWorkspace('form')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-sky-600 text-white text-xs font-semibold hover:bg-sky-700 flex items-center justify-center gap-1.5 shadow-md shadow-sky-600/25"><i data-lucide="file-edit" class="w-3.5 h-3.5"></i><span>Isi Indikator</span></button><button onclick="openIdentifikasiWorkspace('dashboard')" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 flex items-center justify-center gap-1.5 shadow-md"><i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-sky-400"></i><span>Dashboard</span></button><button onclick="openIdentifikasiSpreadsheet()" title="Buka Spreadsheet (Password)" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center"><i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-500"></i></button>`;
       } else if (app.isRanapApp) {
         actionButtons = `<button onclick="openRanapWorkspace()" class="ios-btn flex-1 py-2.5 px-3 rounded-xl bg-cyan-600 text-white text-xs font-semibold hover:bg-cyan-700 flex items-center justify-center gap-1.5 shadow-md shadow-cyan-600/25"><i data-lucide="activity" class="w-3.5 h-3.5"></i><span>Dashboard Ranap</span></button><a href="${app.sheetUrl}" target="_blank" class="ios-btn sec-btn py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center" title="Buka Spreadsheet Asli"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-500"></i></a>`;
       } else if (app.isCpApp) {
@@ -544,7 +631,7 @@ function renderContent() {
       return `<div style="animation-delay: ${index * 30}ms" class="card-animate glass-card rounded-3xl p-5 flex flex-col justify-between"><div><div class="flex items-start justify-between gap-3 mb-4"><div class="app-icon-box w-12 h-12 rounded-2xl ${app.iconBg} text-white flex items-center justify-center shrink-0"><i data-lucide="${app.icon}" class="w-6 h-6"></i></div><span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${app.badgeColor}">${app.badge}</span></div><h3 class="text-base font-bold leading-snug" style="color: var(--text-primary)">${app.title}</h3><p class="text-xs font-medium mt-0.5" style="color: var(--text-accent)">${app.subtitle}</p><p class="text-xs mt-2.5 leading-relaxed" style="color: var(--text-muted)">${app.description}</p></div><div class="mt-5 pt-4 card-divider flex items-center gap-2">${actionButtons}</div></div>`;
     }).join('');
 
-    workspaceEl.innerHTML = `<div id="content-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">${cardsHtml}</div>`;
+    workspaceEl.innerHTML = `${backBar}<div id="content-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">${cardsHtml}</div>`;
   } else {
     const filteredDocs = DOCUMENTS_DATA.filter(doc => {
       const matchSec = doc.section === meta.docSection;
@@ -592,7 +679,7 @@ function updateSidebarAppCounts() {
 
   setCount('count-all', APPS_DATA.length);
   setCount('count-fasilitas', APPS_DATA.filter(app => app.category === 'fasilitas').length);
-  setCount('count-mutu', APPS_DATA.filter(app => app.category === 'mutu').length);
+  setCount('count-mutu', 2); // 2 Kategori: INM & IMP
   setCount('count-pelayanan', APPS_DATA.filter(app => app.category === 'pelayanan').length);
   setCount('count-sdm', APPS_DATA.filter(app => app.category === 'sdm').length);
   setCount('count-casemix', APPS_DATA.filter(app => app.category === 'casemix').length);
@@ -612,22 +699,22 @@ async function renderNasWorkspace() {
         <i data-lucide="hard-drive" class="w-7 h-7"></i>
       </div>
       <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 text-xs font-bold">
-  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-  Domain Publik Terhubung (files.kandangserver.my.id)
-</span>
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        Domain Publik Terhubung (files.kandangserver.my.id)
+      </span>
 
-<div class="mt-5 flex flex-wrap items-center justify-center gap-3">
-  <a href="https://files.kandangserver.my.id/files/" target="_blank" rel="noopener noreferrer"
-    class="ios-btn px-5 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm">
-    <i data-lucide="external-link" class="w-4 h-4"></i>
-    <span>Buka FileBrowser Quantum Sekarang</span>
-  </a>
-  <button onclick="navigator.clipboard.writeText('https://files.kandangserver.my.id/files/'); showToast?.('URL FileBrowser disalin!', 'teal')"
-    class="ios-btn sec-btn px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-1.5">
-    <i data-lucide="copy" class="w-4 h-4"></i>
-    <span>Salin URL</span>
-  </button>
-</div>
+      <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+        <a href="https://files.kandangserver.my.id/files/" target="_blank" rel="noopener noreferrer"
+          class="ios-btn px-5 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm">
+          <i data-lucide="external-link" class="w-4 h-4"></i>
+          <span>Buka FileBrowser Quantum Sekarang</span>
+        </a>
+        <button onclick="navigator.clipboard.writeText('https://files.kandangserver.my.id/files/'); showToast?.('URL FileBrowser disalin!', 'teal')"
+          class="ios-btn sec-btn px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-1.5">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          <span>Salin URL</span>
+        </button>
+      </div>
     </div>`;
   } catch (err) {
     workspaceEl.innerHTML = `<div class="glass-card no-lift rounded-3xl p-8 text-center max-w-xl mx-auto"><div class="w-14 h-14 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center mx-auto mb-4"><i data-lucide="wifi-off" class="w-7 h-7"></i></div><h3 class="text-lg font-bold" style="color: var(--text-primary)">Radmin VPN Belum Nyala atau Tidak Terhubung</h3><p class="text-xs mt-1.5 leading-relaxed" style="color: var(--text-muted)">Direktori berkas berada di IP privat <b>https://files.kandangserver.my.id/</b> dan tidak dapat dimuat tanpa koneksi Radmin VPN yang aktif.</p><div class="mt-5 p-4 rounded-2xl bg-slate-500/10 border border-slate-400/20 text-left space-y-2 text-xs" style="color: var(--text-secondary)"><p class="font-bold" style="color: var(--text-primary)">Langkah Mengatasi:</p><p>1. Buka aplikasi <b>Radmin VPN</b> di komputer Anda, lalu klik tombol <b>Power (ON)</b> hingga berwarna biru.</p><p>2. Pastikan jaringan <b>RS Cikarang Medika</b> di daftar Radmin berstatus <b>Online</b>.</p><p>3. Pastikan koneksi internet (Wi-Fi / LAN) komputer Anda aktif, lalu klik tombol di bawah.</p></div><div class="mt-6 flex flex-wrap items-center justify-center gap-2.5"><button onclick="renderNasWorkspace()" class="ios-btn px-5 py-2.5 rounded-2xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 flex items-center gap-1.5 shadow-md shadow-teal-600/25"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Cek Koneksi & Muat Ulang</span></button><a href="${targetUrl}" target="_blank" class="ios-btn sec-btn px-4 py-2.5 rounded-2xl text-xs font-semibold flex items-center gap-1.5"><span>Paksa Buka Tab Baru</span><i data-lucide="external-link" class="w-3.5 h-3.5"></i></a></div></div>`;
@@ -845,8 +932,6 @@ function syncSidebarPill() {
   activePill.style.height = `${activeBtn.offsetHeight}px`;
   activePill.style.opacity = '1';
 }
-
-
 
 // Panggil di akhir selectSection() atau pantau perubahan DOM
 const _origSelectSection = window.selectSection;

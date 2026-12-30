@@ -598,8 +598,8 @@ function renderRiskRegisterFormHtml() {
   `).join('');
 
   return `
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <form id="form-risk-register" class="lg:col-span-2 glass-card no-lift rounded-3xl p-6 space-y-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <form id="form-risk-register" class="lg:col-span-8 glass-card no-lift rounded-3xl p-6 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-4" style="border-color: var(--card-divider)">
           <div>
             <div class="flex items-center gap-2">
@@ -758,7 +758,7 @@ function renderRiskRegisterFormHtml() {
         </div>
       </form>
 
-      <div class="space-y-5">
+      <div class="lg:col-span-4 space-y-5">
         <div class="glass-card no-lift rounded-3xl p-5 space-y-3">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center">
@@ -1253,8 +1253,8 @@ function renderRiskRegisterDashboardHtml() {
       </button>
     </div>
 
-    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
-      <div class="xl:col-span-2 glass-card no-lift rounded-3xl p-5 flex flex-col justify-between">
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6 items-start">
+      <div class="xl:col-span-2 glass-card no-lift rounded-3xl p-5">  
         <div>
           <div class="flex flex-wrap items-center gap-2.5 mb-4">
             <input id="rr-search-input" type="text" value="${riskRegisterState.searchQuery}"
@@ -1285,9 +1285,9 @@ function renderRiskRegisterDashboardHtml() {
             </select>
           </div>
 
-          <div class="overflow-x-auto rounded-2xl border" style="border-color: var(--table-border)">
+          <div class="overflow-x-auto overflow-y-auto max-h-[540px] rounded-2xl border" style="border-color: var(--table-border)">
             <table class="spreadsheet-table text-left w-full">
-              <thead class="bg-slate-500/10 text-[11px] font-extrabold uppercase" style="color: var(--text-secondary)">
+              <thead class="sticky top-0 z-10 backdrop-blur-md bg-slate-100/95 text-[11px] font-extrabold uppercase" style="color: var(--text-secondary)">
                 <tr>
                   <th class="px-2.5 py-2.5 text-center w-9">No</th>
                   <th class="px-2.5 py-2.5">Tanggal / Pelapor / Lokasi</th>

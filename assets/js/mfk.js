@@ -377,7 +377,7 @@ function renderMfkWorkspace() {
       <select onchange="fetchMfkTickets(true, this.value)" class="form-input px-3 py-2 rounded-2xl text-xs font-semibold shadow-sm focus:outline-none">${monthOptions}</select>
       <button onclick="fetchMfkTickets(true)" class="ios-btn sec-btn px-3 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5" title="Sinkronkan Data"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Sync</span></button>
       <button onclick="printMonthlyMfkReport()" class="ios-btn sec-btn px-3 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5" title="Cetak Laporan Bulanan MFK (A4)"><i data-lucide="printer" class="w-3.5 h-3.5 text-teal-600"></i><span>Cetak A4</span></button>
-      <a href="https://docs.google.com/spreadsheets/d/1X_B7sb21MCYw4zTs8vX9pcxoe_hDyiFKNzlJHxIJv3E/edit?gid=159580129#gid=159580129" target="_blank" class="ios-btn sec-btn px-3 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5" title="Lihat Spreadsheet Asli"><i data-lucide="table" class="w-3.5 h-3.5 text-emerald-600"></i><span class="hidden sm:inline">Sheet</span></a>
+      <button type="button" onclick="openMfkSpreadsheet()" class="ios-btn sec-btn px-3 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5" title="Lihat Spreadsheet Asli"><i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-600"></i><span class="hidden sm:inline">Sheet</span></button>
       <button onclick="selectSection('fasilitas')" class="ios-btn sec-btn px-3.5 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i><span>Kembali</span></button>
     </div>
   </div>`;
@@ -656,10 +656,10 @@ function renderMfkWorkspace() {
           </select>
         </div>
 
-        <div class="overflow-x-auto rounded-2xl border border-slate-200/60">
+        <div class="overflow-x-auto overflow-y-auto max-h-[540px] rounded-2xl border border-slate-200/60">
           <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-500/10 text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--text-secondary)">
+            <thead class="sticky top-0 z-10 backdrop-blur-md bg-slate-100/95">
+              <tr class="text-[11px] font-extrabold uppercase tracking-wider border-b border-slate-200/70" style="color: var(--text-secondary)">
                 <th class="py-3 px-3 text-center w-12">NO</th>
                 <th class="py-3 px-3">TANGGAL / UNIT</th>
                 <th class="py-3 px-3">ASET &amp; URAIAN KERUSAKAN</th>
@@ -1339,4 +1339,73 @@ function printMonthlyMfkReport() {
   win.document.close();
   win.focus();
   setTimeout(() => win.print(), 350);
+}
+
+function openMfkSpreadsheet() {
+  const sheetUrl = 'https://docs.google.com/spreadsheets/d/1X_B7sb21MCYw4zTs8vX9pcxoe_hDyiFKNzlJHxIJv3E/edit?gid=159580129#gid=159580129';
+
+  const targetModal = typeof modal !== 'undefined' && modal ? modal : document.getElementById('app-modal');
+  const targetExt = typeof modalExtLink !== 'undefined' && modalExtLink ? modalExtLink : document.getElementById('modal-ext-link');
+  const targetTitle = typeof modalTitle !== 'undefined' && modalTitle ? modalTitle : document.getElementById('modal-title');
+  const targetBody = typeof modalBody !== 'undefined' && modalBody ? modalBody : document.getElementById('modal-body');
+
+  if (!targetModal || !targetBody) return;
+
+  targetModal.classList.remove('hidden');
+  if (targetExt) targetExt.classList.add('hidden');
+  if (targetTitle) targetTitle.textContent = 'Akses Spreadsheet Laporan Kerusakan (MFK)';
+
+  targetBody.innerHTML = `<form onsubmit="confirmOpenMfkSpreadsheet(event, '${sheetUrl}')" class="p-5 sm:p-6 space-y-4">
+    <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs space-y-1">
+      <p class="font-extrabold text-rose-700">Proteksi Spreadsheet</p>
+      <p class="text-slate-700">Masukkan password Bagian Umum / MFK untuk membuka Spreadsheet <b>Laporan Kerusakan Fasilitas RS</b>.</p>
+    </div>
+
+    <div>
+      <label for="mfk-sheet-password" class="block text-xs font-bold mb-1.5 text-slate-800">Password Otorisasi MFK *</label>
+      <input
+        type="password"
+        id="mfk-sheet-password"
+        required
+        autocomplete="off"
+        placeholder="Masukkan password..."
+        class="form-input w-full px-3.5 py-2.5 rounded-2xl text-sm font-semibold"
+      />
+    </div>
+
+    <div class="pt-2 flex items-center justify-end gap-2.5">
+      <button type="button" onclick="closeModal()" class="ios-btn sec-btn px-4 py-2.5 rounded-2xl text-xs font-semibold">Batal</button>
+      <button type="submit" class="ios-btn px-5 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-lg shadow-emerald-600/25 flex items-center gap-1.5">
+        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+        <span>Buka Spreadsheet</span>
+      </button>
+    </div>
+  </form>`;
+
+  if (typeof lucide !== 'undefined') lucide.createIcons({ root: targetBody });
+  setTimeout(() => document.getElementById('mfk-sheet-password')?.focus(), 80);
+}
+
+function confirmOpenMfkSpreadsheet(e, sheetUrl) {
+  e.preventDefault();
+  const pwInput = document.getElementById('mfk-sheet-password');
+  const pass = pwInput ? pwInput.value.trim() : '';
+
+  if (pass === 'mfk2026') {
+    if (typeof closeModal === 'function') {
+      closeModal();
+    } else {
+      const targetModal = typeof modal !== 'undefined' && modal ? modal : document.getElementById('app-modal');
+      if (targetModal) targetModal.classList.add('hidden');
+    }
+    window.open(sheetUrl, '_blank');
+  } else {
+    if (typeof showToast === 'function') {
+      showToast('Password salah! Akses ke Spreadsheet MFK ditolak.', 'rose');
+    }
+    if (pwInput) {
+      pwInput.value = '';
+      pwInput.focus();
+    }
+  }
 }

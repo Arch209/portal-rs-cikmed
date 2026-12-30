@@ -7,16 +7,16 @@ const NOTULENSI_API_URL = 'https://script.google.com/macros/s/AKfycbxaiiANiYyjnU
 const CASEMIX_API_URL = 'https://script.google.com/macros/s/AKfycbzMakq9yJTxxP4QzpRN3fdKXl4_vYdcy3F-FkQhdv3NeG38CkH4lxMuRTz_bc_6f2XkIA/exec';
 const CASEMIX_PENDING_API_URL = 'https://script.google.com/macros/s/AKfycbwUUmP7HDj_FapamgfriI3FOZQWxUItwBAbNJcnMy0KWJL9as_U_Q8AYf3PR2DFhvMp/exec';
 const IPCN_API_URL = 'https://script.google.com/macros/s/AKfycbynzkntliXZTr1enwp1I1Li68fTM5ImftO0j13H6nrIXhshuohd8ytBEivFen8WUH8p/exec';
-const PERIZINAN_API_URL = 'https://script.google.com/macros/s/AKfycbzLI_kdHsYM4MIrWebVuGXuFCxSv-gEBJgNpavT8C8cFSmPbxTLlH47QngHGupHEP7B0g/exec'
+const PERIZINAN_API_URL = 'https://script.google.com/macros/s/AKfycbzLI_kdHsYM4MIrWebVuGXuFCxSv-gEBJgNpavT8C8cFSmPbxTLlH47QngHGupHEP7B0g/exec';
 const CP_SPREADSHEET_URL = 'https://docs.google.com/spreadsheets/d/1behi8nbxwKaJ9Lz8SWetE5oVb1pnLM6ZaEapUOmq87A/edit?gid=1476709560#gid=1476709560';
 const CP_PENUNJANG_MASTER_URL = 'https://docs.google.com/spreadsheets/d/1_oghWInVlWKy57KovLFMycVwoQlqxnZn2vojlL_Lg4U/edit?gid=1958436024#gid=1958436024';
-const CP_API_URL = 'https://script.google.com/macros/s/AKfycbwL62Z7KtLYfTta2FhiYlGzUHOR2qps7m6KtKhYLZroWRU0exxeDV-kdBfH38IbMc8c/exec'
+const CP_API_URL = 'https://script.google.com/macros/s/AKfycbwL62Z7KtLYfTta2FhiYlGzUHOR2qps7m6KtKhYLZroWRU0exxeDV-kdBfH38IbMc8c/exec';
 const BUDAYA_KESELAMATAN_SPREADSHEET_URL = 'https://docs.google.com/spreadsheets/d/1BExYMr5fXLB7P-vqOzvuFyTpuVc3ZdFjMlfqvKOoUxw/edit?usp=sharing';
 const BUDAYA_KESELAMATAN_API_URL = 'https://script.google.com/macros/s/AKfycbyAPJyA6LinNfdvsEO2j0DYi9-ROUM6cDZ5LkHtFg_7pwo4EP94_sXpJHA7vKYMGy2oDA/exec';
 const RISK_REGISTER_API_URL = 'https://script.google.com/macros/s/AKfycbxwN8M7y4iq7w91hVGUtcvT-0WvUsxYimigf5t9jZf71hx-0BKgr5imXz4ZzeaUxRIf/exec';
 const MED_EQUIP_RISK_API_URL = 'https://script.google.com/macros/s/AKfycbx3K0HbKBQXo3NUebbqynM6y5mbjTf5TekDG6UGgNxbCokEkr30ldfeBbhvz9joWCfZVQ/exec';
-
-
+const IDENTIFIKASI_API_URL = 'https://script.google.com/macros/s/AKfycbxsZ3gl97l7e-bVQCJ8IVJYvsDhP192TE3KdiWz6A4QZabx7kCkRi2ooAo7Ag3KE3zwYQ/exec';
+const IDENTIFIKASI_SPREADSHEET_URL = 'https://docs.google.com/spreadsheets/d/1xaiFr4Lc7xM0pyG1q-Pu5uGsIaZYuVXTHHhUsR2IoBk/edit?gid=0#gid=0';
 
 // ============================================================================
 // KONFIGURASI FOLDER GOOGLE DRIVE PERIZINAN & LEGALITAS (3 LAMAN TERPISAH)
@@ -93,7 +93,7 @@ const APPS_DATA = [
     badgeColor: 'bg-amber-500/15 text-amber-700 border-amber-500/30',
     isRiskRegisterApp: true
   },
-    {
+  {
     id: 'risk-register-alat-medis',
     title: 'Risk Register Alat Medis (MFK)',
     subtitle: 'Manajemen Risiko Peralatan Medis & IPSRS',
@@ -107,7 +107,7 @@ const APPS_DATA = [
     sheetUrl: 'https://docs.google.com/spreadsheets/d/GANTI_ID_SHEET_RISK_MEDIS_ANDA/edit'
   },
   {
-    id: 'kebersihan-jumat', 
+    id: 'kebersihan-jumat',
     title: 'Supervisi Kebersihan & Lingkungan (Jumat Keliling)',
     subtitle: 'Bagian Umum, PPI & Manajemen RS',
     category: 'fasilitas',
@@ -119,11 +119,15 @@ const APPS_DATA = [
     sheetUrl: 'https://docs.google.com/spreadsheets/d/GANTI_ID_SPREADSHEET_KEBERSIHAN_ANDA',
     isKebersihanApp: true
   },
+
+  // ==================== INDIKATOR MUTU NASIONAL (INM) ====================
   {
     id: 'identifikasi',
-    title: 'Ketepatan Identifikasi Pasien',
-    subtitle: 'Indikator Keselamatan Pasien (SKP 1)',
+    title: 'Identifikasi Pasien',
+    subtitle: 'INM • Keselamatan Pasien (SKP 1)',
     category: 'mutu',
+    subCategory: 'inm',
+    isIdentifikasiApp: 'true',
     badge: 'Google Form & Rekap',
     badgeColor: 'bg-sky-500/10 text-sky-500 border-sky-500/25',
     icon: 'user-check',
@@ -133,23 +137,37 @@ const APPS_DATA = [
     sheetUrl: 'https://docs.google.com/spreadsheets/d/1MoUD67iViyXAs9pdTyRVnzmIjTzrSorgIKPA0ywgOqA/edit?usp=drive_link'
   },
   {
-    id: 'budaya-keselamatan',
+    id: 'supervisi-ipcn',
     category: 'mutu',
-    isBudayaApp: true,
-    title: 'Survey Budaya Keselamatan Pasien',
-    subtitle: 'Komite Mutu • Kuesioner 12 Dimensi',
-    description: 'Pengisian kuesioner budaya keselamatan pasien (skala 1–5) dan rekapitulasi skor 12 dimensi otomatis per bulan/tahun (Sep 2026 – 2027+).',
-    badge: 'Mutu & Budaya',
+    subCategory: 'inm',
+    isIpcnApp: true,
+    title: 'APD (Supervisi APD & IPCN)',
+    subtitle: 'INM • Komite PPI • Monitoring Kepatuhan Unit',
+    description: 'Input observasi kepatuhan APD ruangan oleh IPCN/IPCLN dan pantau persentase kepatuhan per unit secara real-time.',
+    badge: 'PPI / IPCN',
     badgeColor: 'bg-teal-500/15 text-teal-600 border-teal-500/30',
-    icon: 'heart-handshake',
-    iconBg: 'bg-gradient-to-br from-teal-500 to-cyan-600',
-    sheetUrl: BUDAYA_KESELAMATAN_SPREADSHEET_URL
+    icon: 'shield-check',
+    iconBg: 'bg-gradient-to-br from-teal-500 to-emerald-600'
+  },
+  {
+    id: 'cuci-tangan',
+    title: 'Cuci Tangan',
+    subtitle: 'INM • Kepatuhan Kebersihan Tangan (Hand Hygiene)',
+    category: 'mutu',
+    subCategory: 'inm',
+    badge: 'Segera Hadir',
+    badgeColor: 'bg-slate-500/10 text-slate-500 border-slate-500/25',
+    icon: 'droplets',
+    iconBg: 'bg-gradient-to-br from-cyan-400 to-sky-500',
+    description: 'Pemantauan kepatuhan 5 momen cuci tangan tenaga kesehatan di seluruh unit.',
+    sheetUrl: '#'
   },
   {
     id: 'jatuh',
-    title: 'Pasien Risiko Jatuh Tinggi',
-    subtitle: 'Indikator Keselamatan Pasien (SKP 6)',
+    title: 'Resiko Jatuh',
+    subtitle: 'INM • Keselamatan Pasien (SKP 6)',
     category: 'mutu',
+    subCategory: 'inm',
     badge: 'Google Form & Rekap',
     badgeColor: 'bg-amber-500/10 text-amber-500 border-amber-500/25',
     icon: 'shield-alert',
@@ -159,43 +177,126 @@ const APPS_DATA = [
     sheetUrl: 'https://docs.google.com/spreadsheets/d/1d3w6tKj_t4YFmWgTB7G_IIFcyKxfmsAXWnzx18aJBl0/edit?usp=drive_link'
   },
   {
-    id: 'indikator',
-    title: 'Indikator Mutu Prioritas RS',
-    subtitle: 'Komite Mutu & Akreditasi 2026',
-    category: 'mutu',
-    badge: 'Google Spreadsheet',
-    badgeColor: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/25',
-    icon: 'bar-chart-3',
-    iconBg: 'bg-gradient-to-br from-emerald-400 to-teal-500',
-    description: 'Input Numerator & Denominator harian unit (VK-PONEK, OK, Lab, Ranap, ICU-HCU) standar 2026.',
-    sheetUrl: 'https://docs.google.com/spreadsheets/d/1CiGTQg8VXfaDvw1Sc3xP5Rqy1Puksvcjo85hapXOtZ8/edit?gid=0#gid=0',
-    formUrl: null
-  },
-  {
-    id: 'supervisi-ipcn',
-    category: 'mutu',
-    isIpcnApp: true,
-    title: 'Supervisi APD & IPCN Terpadu',
-    subtitle: 'Komite PPI • Monitoring Kepatuhan Unit',
-    description: 'Input observasi supervisi ruangan oleh IPCN/IPCLN dan pantau persentase kepatuhan per unit secara real-time.',
-    badge: 'PPI / IPCN',
-    badgeColor: 'bg-teal-500/15 text-teal-600 border-teal-500/30',
-    icon: 'shield-check',
-    iconBg: 'bg-gradient-to-br from-teal-500 to-emerald-600'
-  },
-  {
     id: 'clinical-pathway',
     category: 'mutu',
+    subCategory: 'inm',
     isCpApp: true,
-    title: 'Audit Kepatuhan Clinical Pathway (CP)',
-    subtitle: 'Komite Mutu • Evaluasi Berkas Casemix',
-    description: 'Hitung persentase kepatuhan CP rawat inap dari berkas Casemix terhadap standar CP di Google Spreadsheet (deteksi diagnosa di luar CP & substitusi obat zat aktif sama).',
+    title: 'CP (Clinical Pathway)',
+    subtitle: 'INM • Evaluasi Berkas Casemix',
+    description: 'Hitung persentase kepatuhan CP rawat inap dari berkas Casemix terhadap standar CP di Google Spreadsheet.',
     badge: 'Mutu & CP',
     badgeColor: 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30',
     icon: 'file-check-2',
     iconBg: 'bg-gradient-to-br from-emerald-500 to-teal-600',
     sheetUrl: CP_SPREADSHEET_URL
   },
+  {
+    id: 'kepuasan-visit-dokter',
+    title: 'Kepuasan Visit Dokter',
+    subtitle: 'INM • Kepatuhan Waktu Visite Dokter',
+    category: 'mutu',
+    subCategory: 'inm',
+    badge: 'Segera Hadir',
+    badgeColor: 'bg-slate-500/10 text-slate-500 border-slate-500/25',
+    icon: 'stethoscope',
+    iconBg: 'bg-gradient-to-br from-indigo-400 to-blue-500',
+    description: 'Pemantauan ketepatan waktu visite dokter spesialis / DPJP.',
+    sheetUrl: '#'
+  },
+  {
+    id: 'nilai-kritis-lab',
+    title: 'Hasil Nilai Kritis Laboratorium',
+    subtitle: 'INM • Pelaporan Hasil Kritis Lab',
+    category: 'mutu',
+    subCategory: 'inm',
+    badge: 'Segera Hadir',
+    badgeColor: 'bg-slate-500/10 text-slate-500 border-slate-500/25',
+    icon: 'flask-conical',
+    iconBg: 'bg-gradient-to-br from-rose-400 to-red-500',
+    description: 'Monitoring kecepatan pelaporan hasil nilai kritis laboratorium (< 30 menit).',
+    sheetUrl: '#'
+  },
+  {
+    id: 'kepatuhan-fornas',
+    title: 'Kepatuhan Penggunaan Fornas',
+    subtitle: 'INM • Formularium Nasional',
+    category: 'mutu',
+    subCategory: 'inm',
+    badge: 'Segera Hadir',
+    badgeColor: 'bg-slate-500/10 text-slate-500 border-slate-500/25',
+    icon: 'pill',
+    iconBg: 'bg-gradient-to-br from-emerald-400 to-green-600',
+    description: 'Pemantauan kepatuhan peresepan obat sesuai Formularium Nasional.',
+    sheetUrl: '#'
+  },
+  {
+    id: 'penundaan-operasi-elektif',
+    title: 'Penundaan Operasi Elektif',
+    subtitle: 'INM • Instalasi Bedah (OK)',
+    category: 'mutu',
+    subCategory: 'inm',
+    badge: 'Segera Hadir',
+    badgeColor: 'bg-slate-500/10 text-slate-500 border-slate-500/25',
+    icon: 'clock-alert',
+    iconBg: 'bg-gradient-to-br from-orange-400 to-amber-600',
+    description: 'Pencatatan dan evaluasi penundaan jadwal operasi elektif.',
+    sheetUrl: '#'
+  },
+  {
+    id: 'sc-emergency',
+    title: 'Waktu Tanggap SC Emergency',
+    subtitle: 'INM • Operasi Seksio Sesarea Emergensi',
+    category: 'mutu',
+    subCategory: 'inm',
+    badge: 'Segera Hadir',
+    badgeColor: 'bg-slate-500/10 text-slate-500 border-slate-500/25',
+    icon: 'siren',
+    iconBg: 'bg-gradient-to-br from-pink-500 to-rose-600',
+    description: 'Pemantauan waktu tanggap tindakan SC emergensi (target ≤ 30 menit).',
+    sheetUrl: '#'
+  },
+  {
+    id: 'waktu-tunggu-rajal',
+    title: 'Waktu Tunggu Rawat Jalan',
+    subtitle: 'INM • Pelayanan Poliklinik',
+    category: 'mutu',
+    subCategory: 'inm',
+    badge: 'Segera Hadir',
+    badgeColor: 'bg-slate-500/10 text-slate-500 border-slate-500/25',
+    icon: 'hourglass',
+    iconBg: 'bg-gradient-to-br from-sky-400 to-indigo-500',
+    description: 'Pemantauan durasi tunggu pasien rawat jalan sejak daftar hingga diperiksa dokter.',
+    sheetUrl: '#'
+  },
+  {
+    id: 'waktu-tanggap-komplain',
+    title: 'Waktu Tanggap Komplain',
+    subtitle: 'INM • Penanganan Keluhan Pasien',
+    category: 'mutu',
+    subCategory: 'inm',
+    badge: 'Segera Hadir',
+    badgeColor: 'bg-slate-500/10 text-slate-500 border-slate-500/25',
+    icon: 'message-square-warning',
+    iconBg: 'bg-gradient-to-br from-violet-400 to-purple-600',
+    description: 'Monitoring kecepatan dan ketepatan tindak lanjut komplain pasien/keluarga.',
+    sheetUrl: '#'
+  },
+  {
+    id: 'budaya-keselamatan',
+    category: 'mutu',
+    subCategory: 'inm',
+    isBudayaApp: true,
+    title: 'Survey Kepuasan Pasien / Budaya Keselamatan',
+    subtitle: 'INM • Komite Mutu • Kuesioner 12 Dimensi',
+    description: 'Pengisian kuesioner budaya keselamatan pasien (skala 1–5) dan rekapitulasi skor otomatis per bulan/tahun.',
+    badge: 'Mutu & Budaya',
+    badgeColor: 'bg-teal-500/15 text-teal-600 border-teal-500/30',
+    icon: 'heart-handshake',
+    iconBg: 'bg-gradient-to-br from-teal-500 to-cyan-600',
+    sheetUrl: BUDAYA_KESELAMATAN_SPREADSHEET_URL
+  },
+
+  // ==================== PELAYANAN, SDM & CASEMIX ====================
   {
     id: 'ranap2026',
     title: 'Laporan Pasien Rawat Inap 2026',
@@ -295,7 +396,7 @@ const APPS_DATA = [
     iconBg: 'bg-gradient-to-br from-amber-500 to-orange-600',
     description: 'Rekapitulasi berkas penagihan Jamkesda Kabupaten Bekasi, status verifikasi Dinkes, dan realisasi pembayaran.',
     sheetUrl: '#'
-  },
+  }
 ];
 
 const DOCUMENTS_DATA = [
@@ -443,9 +544,31 @@ const SECTION_META = {
   'mutu': {
     badge: 'Komite Mutu & Keselamatan Pasien',
     title: 'Mutu & Keselamatan Pasien',
-    desc: 'Pemantauan indikator sasaran keselamatan pasien (SKP) dan indikator mutu prioritas RS 2026.',
+    desc: 'Pilih kategori Indikator Mutu Nasional (INM) atau Indikator Mutu Prioritas (IMP).',
     type: 'apps',
     cat: 'mutu'
+  },
+  'mutu-inm': {
+    badge: 'Komite Mutu • Indikator Mutu Nasional',
+    title: 'Indikator Mutu Nasional (INM)',
+    desc: '13 indikator nasional mutu pelayanan RS Cikarang Medika 2026.',
+    type: 'apps',
+    cat: 'mutu',
+    subCat: 'inm'
+  },
+  'identifikasi-workspace': {
+    badge: 'INM • Sasaran Keselamatan Pasien (SKP 1)',
+    title: 'Ketepatan Identifikasi Pasien',
+    desc: 'Form pemantauan web langsung, dashboard grafik real-time, dan arsip Spreadsheet terproteksi password.',
+    type: 'identifikasi-workspace'
+  },
+  'mutu-imp': {
+    badge: 'Komite Mutu • Indikator Mutu Prioritas',
+    title: 'Indikator Mutu Prioritas (IMP)',
+    desc: 'Sub-modul indikator mutu prioritas RS (masih dalam penyusunan).',
+    type: 'apps',
+    cat: 'mutu',
+    subCat: 'imp'
   },
   'ipcn-workspace': {
     type: 'ipcn-workspace',
@@ -472,7 +595,7 @@ const SECTION_META = {
     type: 'apps',
     cat: 'fasilitas'
   },
-    'risk-register-workspace': {
+  'risk-register-workspace': {
     title: 'Risk Register K3 & Kecelakaan Kerja',
     badge: 'Manajemen Fasilitas & Keselamatan',
     desc: 'Pelaporan insiden kecelakaan kerja & identifikasi potensi bahaya RS (25 kategori), matriks skor D × P, dan mitigasi.',
